@@ -5,12 +5,16 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.quietstack.sb4.inventory.BuildModel;
+import io.quietstack.sb4.inventory.BuildPlugin;
+import io.quietstack.sb4.inventory.Dependency;
+import io.quietstack.sb4.inventory.GradleModel;
 import io.quietstack.sb4.inventory.PomModel;
 import io.quietstack.sb4.model.Finding;
 import io.quietstack.sb4.model.RuleInfo;
 import io.quietstack.sb4.model.Severity;
 import io.quietstack.sb4.rules.AbstractJavaLineRule;
-import io.quietstack.sb4.rules.AbstractPomRule;
+import io.quietstack.sb4.rules.AbstractBuildFileRule;
 import io.quietstack.sb4.rules.AbstractRule;
 import io.quietstack.sb4.rules.Rule;
 import io.quietstack.sb4.source.FileKind;
@@ -21,7 +25,7 @@ public final class ToolchainRules {
     }
 
     /** JDK-009. */
-    public static final class LegacyBytecodeLibraries extends AbstractPomRule {
+    public static final class LegacyBytecodeLibraries extends AbstractBuildFileRule {
         /** groupId, artifactId prefix, minimum version (null = every version is a finding), note. */
         record Library(String groupId, String artifactPrefix, String minimumVersion, String note) {
         }
@@ -63,7 +67,8 @@ public final class ToolchainRules {
         }
 
         @Override
-        protected void onDependency(PomModel.Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
+        protected void onDependency(Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
+            BuildModel model = ctx.facts().buildFile(ctx.file().relativePath());
             for (Library library : LIBRARIES) {
                 if (!library.groupId().equals(dependency.groupId()) || !dependency.artifactId().startsWith(library.artifactPrefix())) {
                     continue;
@@ -71,14 +76,17 @@ public final class ToolchainRules {
                 if (exactArtifact(library) && !dependency.artifactId().equals(library.artifactPrefix())) {
                     continue;
                 }
-                String version = resolveVersion(dependency.version(), ctx.facts().pom(ctx.file().relativePath()));
+                String version = model.resolvePlaceholder(dependency.version());
                 if (version == null) {
                     String parent = ctx.facts().bootParentVersion();
                     Integer parentMajor = parent == null ? null : JdkRuleSupport.javaMajor(parent);
                     if ("lombok".equals(library.artifactPrefix()) && parentMajor != null && parentMajor <= 2) {
-                        out.add(finding(ctx, dependency.line(),
-                                "org.projectlombok:lombok has no version: spring-boot-starter-parent " + parent + " manages 1.18.24 or older, which fails on JDK 21 — "
-                                        + "set <lombok.version>1.18.30</lombok.version> (or newer)" + scope(dependency), Severity.P0));
+                        String managed = model.isGradle()
+                                ? "the Spring Boot Gradle plugin " + parent + " (with io.spring.dependency-management) manages 1.18.24 or older, which fails on JDK 21 — "
+                                        + "pin 1.18.30 or newer in libs.versions.toml"
+                                : "spring-boot-starter-parent " + parent + " manages 1.18.24 or older, which fails on JDK 21 — "
+                                        + "set <lombok.version>1.18.30</lombok.version> (or newer)";
+                        out.add(finding(ctx, dependency.line(), "org.projectlombok:lombok has no version: " + managed + scope(dependency), Severity.P0));
                     }
                     continue;
                 }
@@ -90,18 +98,8 @@ public final class ToolchainRules {
             }
         }
 
-        private static String scope(PomModel.Dependency dependency) {
+        private static String scope(Dependency dependency) {
             return dependency.isTestScope() ? " (test scope)" : "";
-        }
-
-        /** Resolves a {@code ${property}} version against the POM's own properties; inherited properties stay unresolved (null). */
-        static String resolveVersion(String version, PomModel pom) {
-            if (version == null || !version.matches("\\$\\{[A-Za-z0-9_.-]+}")) {
-                return version;
-            }
-            String key = version.substring(2, version.length() - 1);
-            String resolved = pom == null ? null : pom.properties().get(key);
-            return resolved == null || resolved.isBlank() ? null : resolved.trim();
         }
 
         /** Lombok, fastjson and Javassist are single artifacts; cglib, asm, groovy, kryo and byte-buddy are families with a shared prefix. */
@@ -124,24 +122,24 @@ public final class ToolchainRules {
                 JdkRuleSupport.RECIPE_JAKARTA_EE10, JdkRuleSupport.BOOT3_MIGRATION);
 
         public JavaxAnnotationRemnants() {
-            super(INFO, FileKind.JAVA, FileKind.POM);
+            super(INFO, FileKind.JAVA, FileKind.POM, FileKind.GRADLE_BUILD);
         }
 
         @Override
         public List<Finding> scan(Rule.ScanContext ctx) {
-            if (ctx.file().kind() == FileKind.POM) {
-                return scanPom(ctx);
+            if (ctx.file().kind() == FileKind.JAVA) {
+                return new JavaPart().scan(ctx);
             }
-            return new JavaPart().scan(ctx);
+            return scanBuildFile(ctx);
         }
 
-        private List<Finding> scanPom(Rule.ScanContext ctx) {
+        private List<Finding> scanBuildFile(Rule.ScanContext ctx) {
             List<Finding> out = new ArrayList<>();
-            PomModel pom = ctx.facts().pom(ctx.file().relativePath());
-            if (pom == null) {
+            BuildModel model = ctx.facts().buildFile(ctx.file().relativePath());
+            if (model == null) {
                 return out;
             }
-            for (PomModel.Dependency dependency : pom.dependencies()) {
+            for (Dependency dependency : model.dependencies()) {
                 if (dependency.coordinates().equals("javax.annotation:javax.annotation-api")) {
                     out.add(finding(ctx, dependency.line(),
                             "javax.annotation:javax.annotation-api is only needed while javax.annotation imports remain: it is not managed by Boot 3/4 and it hides the "
@@ -194,14 +192,15 @@ public final class ToolchainRules {
         static final String COMPILER_MIN = "3.11.0";
         static final String SUREFIRE_MIN = "3.0.0";
         static final RuleInfo INFO = JdkRuleSupport.meta("JDK-019", "pinned-toolchain",
-                "Maven compiler pinned to source/target 1.8 (or release < 17), maven-compiler-plugin < 3.11, maven-surefire-plugin < 3.0, or a base image below JDK 21",
+                "Maven or Gradle compiler pinned below release 17 (source/target 1.8, sourceCompatibility 1.8, toolchain 8), maven-compiler-plugin < 3.11, maven-surefire-plugin < 3.0, Gradle wrapper < 8.5, or a base image below JDK 21",
                 Severity.P1, 0.3,
                 "Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); "
-                        + "pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+                        + "in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and "
+                        + "maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
                 JdkRuleSupport.RECIPE_UPGRADE_JAVA21, JdkRuleSupport.JEP_247);
 
         public PinnedToolchain() {
-            super(INFO, FileKind.POM, FileKind.DOCKERFILE);
+            super(INFO, FileKind.POM, FileKind.GRADLE_BUILD, FileKind.DOCKERFILE);
         }
 
         @Override
@@ -209,12 +208,15 @@ public final class ToolchainRules {
             if (ctx.file().kind() == FileKind.DOCKERFILE) {
                 return scanDockerfile(ctx);
             }
+            if (ctx.file().kind() == FileKind.GRADLE_BUILD) {
+                return scanGradle(ctx);
+            }
             List<Finding> out = new ArrayList<>();
             PomModel pom = ctx.facts().pom(ctx.file().relativePath());
             if (pom == null) {
                 return out;
             }
-            for (PomModel.Plugin plugin : pom.plugins()) {
+            for (BuildPlugin plugin : pom.plugins()) {
                 onPlugin(plugin, ctx, pom, out);
             }
             List<String> lines = ctx.file().lines();
@@ -242,7 +244,45 @@ public final class ToolchainRules {
             return out;
         }
 
-        private void onPlugin(PomModel.Plugin plugin, Rule.ScanContext ctx, PomModel pom, List<Finding> out) {
+        /** Gradle: sourceCompatibility / targetCompatibility without --release, toolchains below 17 and wrapper distributions that cannot run on JDK 21. */
+        private List<Finding> scanGradle(Rule.ScanContext ctx) {
+            List<Finding> out = new ArrayList<>();
+            GradleModel model = ctx.facts().gradle(ctx.file().relativePath());
+            if (model == null) {
+                return out;
+            }
+            boolean releaseConfigured = model.toolchainPins().stream().anyMatch(pin -> pin.kind() == GradleModel.PinKind.RELEASE);
+            for (GradleModel.ToolchainPin pin : model.toolchainPins()) {
+                Integer major = JdkRuleSupport.javaMajor(pin.value());
+                if (pin.kind() == GradleModel.PinKind.SOURCE_TARGET && !releaseConfigured) {
+                    out.add(finding(ctx, pin.line(),
+                            pin.name() + " = " + pin.value() + " on a JDK 21/25 build: javac still links against the JDK running the build (no --release guard, JEP 247), so code "
+                                    + "using newer APIs compiles and fails on older JDKs — replace with options.release.set(21) on the JavaCompile tasks or a "
+                                    + "JavaLanguageVersion.of(21) toolchain", Severity.P1));
+                } else if (pin.kind() == GradleModel.PinKind.RELEASE && major != null && major < 17) {
+                    out.add(finding(ctx, pin.line(),
+                            pin.name() + " " + pin.value() + " pins the build to Java " + major + ": Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 "
+                                    + "(toolchain { languageVersion = JavaLanguageVersion.of(21) }) before touching the base image", Severity.P1));
+                } else if (pin.kind() == GradleModel.PinKind.GRADLE_WRAPPER) {
+                    String needed;
+                    if (GradleModel.compareGradleVersion(pin.value(), 7, 3) < 0) {
+                        needed = "Gradle 7.3 is the first release that runs on JDK 17 and 8.5 the first that runs on JDK 21";
+                    } else if (GradleModel.compareGradleVersion(pin.value(), 8, 5) < 0) {
+                        needed = "Gradle 8.5 is the first release that runs on JDK 21 (the JDK 21/25 target)";
+                    } else {
+                        continue;
+                    }
+                    out.add(finding(ctx, pin.line(),
+                            "gradle-wrapper.properties pins Gradle " + pin.value() + ", which cannot run the build on the target JDK: " + needed
+                                    + " — the build dies before compiling ('Unsupported class file major version'); regenerate the wrapper with a current Gradle",
+                            Severity.P1));
+                }
+            }
+            out.sort(java.util.Comparator.comparingInt(Finding::line).thenComparing(Finding::message));
+            return out;
+        }
+
+        private void onPlugin(BuildPlugin plugin, Rule.ScanContext ctx, PomModel pom, List<Finding> out) {
             String minimum = null;
             String note = null;
             boolean surefire = false;

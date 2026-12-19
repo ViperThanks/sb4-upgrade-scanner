@@ -1,0 +1,155 @@
+name: 'SB4 Upgrade Scanner'
+description: >-
+  Static readiness scan for the JDK 8/11/17 → 21/25 and Spring Boot 3 → 4 migration funnel.
+  Scans Maven (pom.xml) and Gradle (build.gradle, build.gradle.kts, libs.versions.toml) projects, writes
+  findings.json, executive-summary.md, findings.md, report.html and a SARIF 2.1.0 file that is uploaded to
+  GitHub Code Scanning. Deterministic, local, zero network at scan time.
+author: 'ViperThanks'
+branding:
+  icon: 'search'
+  color: 'orange'
+
+inputs:
+  path:
+    description: >-
+      Project directory to scan (Maven or Gradle layout), relative to the GitHub workspace. SARIF paths are
+      relative to this directory.
+    required: false
+    default: '.'
+  profile:
+    description: 'Rule family to run: all (default), sb4 (Spring Boot 3 → 4 rules only) or jdk8-to-25 (JDK rules only).'
+    required: false
+    default: 'all'
+  fail-on:
+    description: >-
+      Fail the job (exit 1) when findings at this severity or above exist: P0, P1 or P2. Leave empty to never
+      fail; the SARIF upload still happens.
+    required: false
+    default: 'P0'
+  upload-sarif:
+    description: 'Upload sb4-findings.sarif to GitHub Code Scanning (the job needs `security-events: write`).'
+    required: false
+    default: 'true'
+  java-version:
+    description: 'JDK used to run the scanner: 21 or newer.'
+    required: false
+    default: '21'
+  version:
+    description: 'Scanner release whose shaded CLI jar is downloaded; when the asset is missing the jar is built from this checkout.'
+    required: false
+    default: '0.3.0'
+
+outputs:
+  findings-count:
+    description: 'Total number of findings.'
+    value: ${{ steps.scan.outputs.findings-count }}
+  p0-count:
+    description: 'P0 findings (compile failure or context cannot start).'
+    value: ${{ steps.scan.outputs.p0-count }}
+  p1-count:
+    description: 'P1 findings (runtime behaviour changes).'
+    value: ${{ steps.scan.outputs.p1-count }}
+  p2-count:
+    description: 'P2 findings (maintenance risk).'
+    value: ${{ steps.scan.outputs.p2-count }}
+  sarif-path:
+    description: 'Absolute path of the SARIF 2.1.0 file (also suitable for actions/upload-artifact).'
+    value: ${{ steps.scan.outputs.sarif-path }}
+  report-dir:
+    description: 'Directory with findings.json, executive-summary.md, findings.md and report.html.'
+    value: ${{ steps.scan.outputs.report-dir }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+
+    - name: Fetch the scanner jar
+      id: jar
+      shell: bash
+      run: |
+        set -euo pipefail
+        version="${{ inputs.version }}"
+        dir="$RUNNER_TEMP/sb4-upgrade-scanner"
+        mkdir -p "$dir"
+        jar="$dir/sb4-cli-$version-shaded.jar"
+        url="https://github.com/ViperThanks/sb4-upgrade-scanner/releases/download/v$version/sb4-cli-$version-shaded.jar"
+        if curl -fsSL --retry 3 -o "$jar" "$url"; then
+          echo "downloaded $url"
+        else
+          echo "release asset v$version not available yet; building the shaded jar from the action checkout"
+          src="$RUNNER_TEMP/sb4-upgrade-scanner-src"
+          mkdir -p "$src"
+          cp -R "$GITHUB_ACTION_PATH"/. "$src"/
+          mvn -B -q -DskipTests -f "$src/pom.xml" package
+          cp "$src/sb4-cli/target/sb4-cli-$version-shaded.jar" "$jar"
+        fi
+        echo "jar=$jar" >> "$GITHUB_OUTPUT"
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        SCAN_PROFILE: ${{ inputs.profile }}
+        SCAN_FAIL_ON: ${{ inputs.fail-on }}
+        SCAN_JAR: ${{ steps.jar.outputs.jar }}
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/sb4-report"
+        rm -rf "$out"
+        mkdir -p "$out"
+        args=(scan "$SCAN_PATH" --out "$out" --format json,md,html,sarif --profile "$SCAN_PROFILE")
+        if [ -n "$SCAN_FAIL_ON" ]; then
+          args+=(--fail-on "$SCAN_FAIL_ON")
+        fi
+        status=0
+        java -jar "$SCAN_JAR" "${args[@]}" || status=$?
+        if [ ! -f "$out/findings.json" ]; then
+          echo "::error::sb4-upgrade-scanner produced no findings.json (exit code $status)"
+          exit "$status"
+        fi
+        count() { grep -o "\"$1\": *[0-9]*" "$out/findings.json" | head -1 | grep -o '[0-9]*$'; }
+        p0=$(count P0)
+        p1=$(count P1)
+        p2=$(count P2)
+        total=$(count total)
+        {
+          echo "findings-count=$total"
+          echo "p0-count=$p0"
+          echo "p1-count=$p1"
+          echo "p2-count=$p2"
+          echo "sarif-path=$out/sb4-findings.sarif"
+          echo "report-dir=$out"
+          echo "scan-status=$status"
+        } >> "$GITHUB_OUTPUT"
+        {
+          echo "## sb4-upgrade-scanner ${{ inputs.version }} — $total findings (P0=$p0 P1=$p1 P2=$p2)"
+          echo
+          cat "$out/executive-summary.md"
+        } >> "$GITHUB_STEP_SUMMARY"
+        echo "findings=$total p0=$p0 p1=$p1 p2=$p2 scan-exit=$status"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: ${{ inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-path }}
+        category: sb4-upgrade-scanner
+
+    - name: Apply the fail-on threshold
+      shell: bash
+      run: |
+        status="${{ steps.scan.outputs.scan-status }}"
+        if [ "$status" = "2" ]; then
+          echo "::error::sb4-upgrade-scanner found findings at ${{ inputs.fail-on }} or above (${{ steps.scan.outputs.findings-count }} findings, SARIF uploaded to Code Scanning)"
+          exit 1
+        elif [ "$status" != "0" ]; then
+          echo "::error::sb4-upgrade-scanner failed with exit code $status"
+          exit "$status"
+        fi
+        echo "threshold ${{ inputs.fail-on }} not met; ${{ steps.scan.outputs.findings-count }} findings recorded"

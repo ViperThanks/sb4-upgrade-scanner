@@ -17,7 +17,7 @@ public final class ProjectLoader {
     /** Directories that never contain first-party source worth scanning. */
     public static final Set<String> SKIPPED_DIRS = Set.of(
             "target", "build", "out", ".git", ".gradle", ".idea", ".vscode", "node_modules", ".mvn",
-            "expected-output", "expected-jdk8-output", ".sb4probe", "dist", "generated-sources");
+            "expected-output", "expected-jdk8-output", "expected-gradle-output", ".sb4probe", "dist", "generated-sources");
 
     private static final long MAX_FILE_BYTES = 4L * 1024 * 1024;
 

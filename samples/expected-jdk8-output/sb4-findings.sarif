@@ -1,0 +1,3987 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "sb4-upgrade-scanner",
+          "version": "0.3.0",
+          "semanticVersion": "0.3.0",
+          "informationUri": "https://github.com/ViperThanks/sb4-upgrade-scanner",
+          "rules": [
+            {
+              "id": "JDK-001",
+              "name": "spring-factories-autoconfiguration",
+              "shortDescription": {
+                "text": "META-INF/spring.factories still registers auto-configurations under EnableAutoConfiguration (silently dropped since Boot 3)"
+              },
+              "fullDescription": {
+                "text": "META-INF/spring.factories still registers auto-configurations under EnableAutoConfiguration (silently dropped since Boot 3). Move every listed class to META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports (one fully qualified name per line) and delete the EnableAutoConfiguration key from spring.factories. The other keys (ApplicationListener, EnvironmentPostProcessor, ...) stay."
+              },
+              "help": {
+                "text": "Move every listed class to META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports (one fully qualified name per line) and delete the EnableAutoConfiguration key from spring.factories. The other keys (ApplicationListener, EnvironmentPostProcessor, ...) stay."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.5,
+                "openRewriteRecipe": "org.openrewrite.java.spring.boot3.UpgradeSpringBoot_3_0"
+              }
+            },
+            {
+              "id": "JDK-002",
+              "name": "jvm-flags-removed",
+              "shortDescription": {
+                "text": "JVM flags removed before JDK 21 in Dockerfiles, launch scripts and manifests (CMS, PermGen, legacy GC logging)"
+              },
+              "fullDescription": {
+                "text": "JVM flags removed before JDK 21 in Dockerfiles, launch scripts and manifests (CMS, PermGen, legacy GC logging). Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently."
+              },
+              "help": {
+                "text": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently."
+              },
+              "helpUri": "https://openjdk.org/jeps/363",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.2
+              }
+            },
+            {
+              "id": "JDK-003",
+              "name": "jdk8-ee-internal-packages",
+              "shortDescription": {
+                "text": "Java EE packages and JDK 8 internals removed from the JDK (javax.xml.bind, javax.xml.ws, javax.activation, CORBA, sun.misc.BASE64*, com.sun.image.codec)"
+              },
+              "fullDescription": {
+                "text": "Java EE packages and JDK 8 internals removed from the JDK (javax.xml.bind, javax.xml.ws, javax.activation, CORBA, sun.misc.BASE64*, com.sun.image.codec). Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO."
+              },
+              "help": {
+                "text": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO."
+              },
+              "helpUri": "https://openjdk.org/jeps/320",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.4,
+                "openRewriteRecipe": "org.openrewrite.java.migrate.jakarta.JakartaEE10"
+              }
+            },
+            {
+              "id": "JDK-004",
+              "name": "security-manager-thread-stop",
+              "shortDescription": {
+                "text": "SecurityManager / AccessController (JEP 411, disabled by JEP 486) and Thread.stop()/suspend()/resume()"
+              },
+              "fullDescription": {
+                "text": "SecurityManager / AccessController (JEP 411, disabled by JEP 486) and Thread.stop()/suspend()/resume(). Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime)."
+              },
+              "help": {
+                "text": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime)."
+              },
+              "helpUri": "https://openjdk.org/jeps/411",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.5
+              }
+            },
+            {
+              "id": "JDK-005",
+              "name": "sun-misc-unsafe",
+              "shortDescription": {
+                "text": "Direct sun.misc.Unsafe memory and field access (JEP 471 deprecation, JEP 498 terminal warnings in JDK 24)"
+              },
+              "fullDescription": {
+                "text": "Direct sun.misc.Unsafe memory and field access (JEP 471 deprecation, JEP 498 terminal warnings in JDK 24). Replace field offsets and off-heap access with VarHandle (JEP 456) or the FFM API (JEP 454); for library code upgrade the library instead of patching it. Run the service with -XX:+WarnUnsafeMemoryAccess=false only as a short-term bridge, never as the fix."
+              },
+              "help": {
+                "text": "Replace field offsets and off-heap access with VarHandle (JEP 456) or the FFM API (JEP 454); for library code upgrade the library instead of patching it. Run the service with -XX:+WarnUnsafeMemoryAccess=false only as a short-term bridge, never as the fix."
+              },
+              "helpUri": "https://openjdk.org/jeps/471",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 1
+              }
+            },
+            {
+              "id": "JDK-009",
+              "name": "legacy-bytecode-libraries",
+              "shortDescription": {
+                "text": "Bytecode/reflection libraries incompatible with JDK 21/25 (Lombok \u003c 1.18.30, fastjson 1.x, cglib, ASM \u003c 9.5, Groovy \u003c 4, Javassist \u003c 3.29, Kryo \u003c 5.4, Byte Buddy \u003c 1.14.9)"
+              },
+              "fullDescription": {
+                "text": "Bytecode/reflection libraries incompatible with JDK 21/25 (Lombok \u003c 1.18.30, fastjson 1.x, cglib, ASM \u003c 9.5, Groovy \u003c 4, Javassist \u003c 3.29, Kryo \u003c 5.4, Byte Buddy \u003c 1.14.9). Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump."
+              },
+              "help": {
+                "text": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump."
+              },
+              "helpUri": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.5,
+                "openRewriteRecipe": "org.openrewrite.maven.UpgradeDependencyVersion"
+              }
+            },
+            {
+              "id": "JDK-012",
+              "name": "javax-annotation-remnants",
+              "shortDescription": {
+                "text": "javax.annotation.PostConstruct/PreDestroy/Resource/Generated/Nullable (left the JDK in 11; Boot 3+ only processes jakarta.annotation, JSR-305 has no successor)"
+              },
+              "fullDescription": {
+                "text": "javax.annotation.PostConstruct/PreDestroy/Resource/Generated/Nullable (left the JDK in 11; Boot 3+ only processes jakarta.annotation, JSR-305 has no successor). Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable."
+              },
+              "help": {
+                "text": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.2,
+                "openRewriteRecipe": "org.openrewrite.java.migrate.jakarta.JakartaEE10"
+              }
+            },
+            {
+              "id": "JDK-013",
+              "name": "jvm-container-memory",
+              "shortDescription": {
+                "text": "Container JVM memory misconfiguration: removed -XX:+UseCGroupMemoryLimitForHeap, or a hardcoded -Xmx with no -XX:MaxRAMPercentage"
+              },
+              "fullDescription": {
+                "text": "Container JVM memory misconfiguration: removed -XX:+UseCGroupMemoryLimitForHeap, or a hardcoded -Xmx with no -XX:MaxRAMPercentage. Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it."
+              },
+              "help": {
+                "text": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it."
+              },
+              "helpUri": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.3
+              }
+            },
+            {
+              "id": "SB4-015",
+              "name": "mock-bean-removed",
+              "shortDescription": {
+                "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+              },
+              "fullDescription": {
+                "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean. Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes."
+              },
+              "help": {
+                "text": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "testing",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-mockito-bean"
+              }
+            },
+            {
+              "id": "JDK-006",
+              "name": "reflection-jdk-internals",
+              "shortDescription": {
+                "text": "setAccessible(true) without --add-opens (InaccessibleObjectException since JDK 17, JEP 403) or Class.forName on sun.*/com.sun.* classes"
+              },
+              "fullDescription": {
+                "text": "setAccessible(true) without --add-opens (InaccessibleObjectException since JDK 17, JEP 403) or Class.forName on sun.*/com.sun.* classes. Open the exact package in every launch file: --add-opens java.base/java.lang=ALL-UNNAMED (and --add-exports for internal classes), or replace the reflection with a supported API. Class.forName(\"sun.*\") is not fixed by flags — move to the public API."
+              },
+              "help": {
+                "text": "Open the exact package in every launch file: --add-opens java.base/java.lang=ALL-UNNAMED (and --add-exports for internal classes), or replace the reflection with a supported API. Class.forName(\"sun.*\") is not fixed by flags — move to the public API."
+              },
+              "helpUri": "https://openjdk.org/jeps/403",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.5
+              }
+            },
+            {
+              "id": "JDK-007",
+              "name": "cldr-locale-shift",
+              "shortDescription": {
+                "text": "SimpleDateFormat / DateFormat.get*Instance with the implicit default or a zh_CN locale (CLDR is the default locale data since JDK 9, JEP 252)"
+              },
+              "fullDescription": {
+                "text": "SimpleDateFormat / DateFormat.get*Instance with the implicit default or a zh_CN locale (CLDR is the default locale data since JDK 9, JEP 252). For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently."
+              },
+              "help": {
+                "text": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently."
+              },
+              "helpUri": "https://openjdk.org/jeps/252",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.3
+              }
+            },
+            {
+              "id": "JDK-008",
+              "name": "default-charset-utf8",
+              "shortDescription": {
+                "text": "Charset-dependent I/O without an explicit charset (JEP 400: the default charset is UTF-8 since JDK 18, the platform encoding before)"
+              },
+              "fullDescription": {
+                "text": "Charset-dependent I/O without an explicit charset (JEP 400: the default charset is UTF-8 since JDK 18, the platform encoding before). Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards."
+              },
+              "help": {
+                "text": "Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards."
+              },
+              "helpUri": "https://openjdk.org/jeps/400",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.2
+              }
+            },
+            {
+              "id": "JDK-010",
+              "name": "finalize-override",
+              "shortDescription": {
+                "text": "finalize() override (deprecated for removal by JEP 421 in JDK 18)"
+              },
+              "fullDescription": {
+                "text": "finalize() override (deprecated for removal by JEP 421 in JDK 18). Use try-with-resources / AutoCloseable for scarce resources and java.lang.ref.Cleaner for native memory; delete the finalize() override. Finalizers run on a single thread with no ordering guarantee and JDK 18+ prints a warning on first use."
+              },
+              "help": {
+                "text": "Use try-with-resources / AutoCloseable for scarce resources and java.lang.ref.Cleaner for native memory; delete the finalize() override. Finalizers run on a single thread with no ordering guarantee and JDK 18+ prints a warning on first use."
+              },
+              "helpUri": "https://openjdk.org/jeps/421",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.5
+              }
+            },
+            {
+              "id": "JDK-011",
+              "name": "boxed-constructor",
+              "shortDescription": {
+                "text": "new Integer/Long/Double/Boolean/... constructors (terminally deprecated since JDK 16, JEP 390)"
+              },
+              "fullDescription": {
+                "text": "new Integer/Long/Double/Boolean/... constructors (terminally deprecated since JDK 16, JEP 390). Replace with the valueOf factory (Integer.valueOf(x) and friends): identical semantics, cached for small values, and the constructors are marked for removal."
+              },
+              "help": {
+                "text": "Replace with the valueOf factory (Integer.valueOf(x) and friends): identical semantics, cached for small values, and the constructors are marked for removal."
+              },
+              "helpUri": "https://openjdk.org/jeps/390",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "org.openrewrite.java.migrate.Java8toJava21"
+              }
+            },
+            {
+              "id": "JDK-014",
+              "name": "url-constructor-deprecated",
+              "shortDescription": {
+                "text": "new URL(String) constructors are deprecated since JDK 20 (checked MalformedURLException, DNS in equals/hashCode)"
+              },
+              "fullDescription": {
+                "text": "new URL(String) constructors are deprecated since JDK 20 (checked MalformedURLException, DNS in equals/hashCode). Use URI.create(spec).toURL() (IllegalArgumentException on a bad spec instead of a checked exception) or new URI(...).toURL() when the spec is user input; compare URLs via URI, not URL.equals."
+              },
+              "help": {
+                "text": "Use URI.create(spec).toURL() (IllegalArgumentException on a bad spec instead of a checked exception) or new URI(...).toURL() when the spec is user input; compare URLs via URI, not URL.equals."
+              },
+              "helpUri": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URL.html",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.1
+              }
+            },
+            {
+              "id": "JDK-015",
+              "name": "nashorn-removed",
+              "shortDescription": {
+                "text": "Nashorn usage: jdk.nashorn.* imports or ScriptEngineManager.getEngineByName(\"nashorn\"/\"javascript\") (removed in JDK 15, JEP 372)"
+              },
+              "fullDescription": {
+                "text": "Nashorn usage: jdk.nashorn.* imports or ScriptEngineManager.getEngineByName(\"nashorn\"/\"javascript\") (removed in JDK 15, JEP 372). Add GraalJS (org.graalvm.js:js, polyglot) and the org.graalvm.js:js-scriptengine adapter if the scripts stay, or port the logic to Java. On JDK 15+ getEngineByName returns null and the NPE surfaces at the first script call in production."
+              },
+              "help": {
+                "text": "Add GraalJS (org.graalvm.js:js, polyglot) and the org.graalvm.js:js-scriptengine adapter if the scripts stay, or port the logic to Java. On JDK 15+ getEngineByName returns null and the NPE surfaces at the first script call in production."
+              },
+              "helpUri": "https://openjdk.org/jeps/372",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 1
+              }
+            },
+            {
+              "id": "JDK-016",
+              "name": "jdk-internal-api-usage",
+              "shortDescription": {
+                "text": "javax.xml.soap, sun.reflect.Reflection, sun.nio.ch.DirectBuffer and com.sun.xml.internal usage (removed from the JDK or strongly encapsulated)"
+              },
+              "fullDescription": {
+                "text": "javax.xml.soap, sun.reflect.Reflection, sun.nio.ch.DirectBuffer and com.sun.xml.internal usage (removed from the JDK or strongly encapsulated). Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix."
+              },
+              "help": {
+                "text": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix."
+              },
+              "helpUri": "https://openjdk.org/jeps/261",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.5,
+                "openRewriteRecipe": "org.openrewrite.java.migrate.jakarta.JakartaEE10"
+              }
+            },
+            {
+              "id": "JDK-017",
+              "name": "jvm-zgc-generational",
+              "shortDescription": {
+                "text": "ZGC mode not pinned: -XX:+UseZGC without -XX:+ZGenerational (JDK 21 runs non-generational), or -XX:-ZGenerational (ignored since JDK 24)"
+              },
+              "fullDescription": {
+                "text": "ZGC mode not pinned: -XX:+UseZGC without -XX:+ZGenerational (JDK 21 runs non-generational), or -XX:-ZGenerational (ignored since JDK 24). Pin the mode for the fleet: JDK 21 needs -XX:+UseZGC -XX:+ZGenerational (JEP 439), JDK 23+ defaults to generational (JEP 474) and JDK 24+ ignores the flag with a warning (JEP 490). Remove -XX:-ZGenerational and keep the flag set identical across environments."
+              },
+              "help": {
+                "text": "Pin the mode for the fleet: JDK 21 needs -XX:+UseZGC -XX:+ZGenerational (JEP 439), JDK 23+ defaults to generational (JEP 474) and JDK 24+ ignores the flag with a warning (JEP 490). Remove -XX:-ZGenerational and keep the flag set identical across environments."
+              },
+              "helpUri": "https://openjdk.org/jeps/490",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.1
+              }
+            },
+            {
+              "id": "JDK-019",
+              "name": "pinned-toolchain",
+              "shortDescription": {
+                "text": "Maven or Gradle compiler pinned below release 17 (source/target 1.8, sourceCompatibility 1.8, toolchain 8), maven-compiler-plugin \u003c 3.11, maven-surefire-plugin \u003c 3.0, Gradle wrapper \u003c 8.5, or a base image below JDK 21"
+              },
+              "fullDescription": {
+                "text": "Maven or Gradle compiler pinned below release 17 (source/target 1.8, sourceCompatibility 1.8, toolchain 8), maven-compiler-plugin \u003c 3.11, maven-surefire-plugin \u003c 3.0, Gradle wrapper \u003c 8.5, or a base image below JDK 21. Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag."
+              },
+              "help": {
+                "text": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag."
+              },
+              "helpUri": "https://openjdk.org/jeps/247",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "org.openrewrite.java.migrate.UpgradeToJava21"
+              }
+            },
+            {
+              "id": "JDK-020",
+              "name": "exit-exec-finalizers",
+              "shortDescription": {
+                "text": "System.exit in service code, Runtime.exec(String) (deprecated since JDK 18) and the removed runFinalizersOnExit / deprecated runFinalization"
+              },
+              "fullDescription": {
+                "text": "System.exit in service code, Runtime.exec(String) (deprecated since JDK 18) and the removed runFinalizersOnExit / deprecated runFinalization. Return SpringApplication.exit(ctx) from main (or throw from a runner) instead of System.exit so graceful shutdown, @PreDestroy and pool drain run; use ProcessBuilder(...).start() for commands; delete runFinalizersOnExit (compile error since JDK 11) and runFinalization (JEP 421)."
+              },
+              "help": {
+                "text": "Return SpringApplication.exit(ctx) from main (or throw from a runner) instead of System.exit so graceful shutdown, @PreDestroy and pool drain run; use ProcessBuilder(...).start() for commands; delete runFinalizersOnExit (compile error since JDK 11) and runFinalization (JEP 421)."
+              },
+              "helpUri": "https://openjdk.org/jeps/421",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.3
+              }
+            },
+            {
+              "id": "SB4-001",
+              "name": "starter-web-mvc",
+              "shortDescription": {
+                "text": "spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4"
+              },
+              "fullDescription": {
+                "text": "spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4. Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are)."
+              },
+              "help": {
+                "text": "Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are)."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "starters",
+                "unitHours": 0.1,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-starters"
+              }
+            },
+            {
+              "id": "SB4-024",
+              "name": "javax-remnants",
+              "shortDescription": {
+                "text": "Java EE javax.* imports have no place on the Jakarta EE 11 classpath"
+              },
+              "fullDescription": {
+                "text": "Java EE javax.* imports have no place on the Jakarta EE 11 classpath. Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it."
+              },
+              "help": {
+                "text": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it."
+              },
+              "helpUri": "https://jakarta.ee/specifications/11/",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jakarta",
+                "unitHours": 0.1,
+                "openRewriteRecipe": "org.openrewrite.java.migrate.jakarta.JakartaEE10"
+              }
+            },
+            {
+              "id": "SB4-027",
+              "name": "boot4-moved-properties",
+              "shortDescription": {
+                "text": "Spring Boot 4 moved or removed this configuration key"
+              },
+              "fullDescription": {
+                "text": "Spring Boot 4 moved or removed this configuration key. Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup."
+              },
+              "help": {
+                "text": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "properties",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-properties"
+              }
+            },
+            {
+              "id": "JDK-018",
+              "name": "legacy-date-formatting",
+              "shortDescription": {
+                "text": "java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8)"
+              },
+              "fullDescription": {
+                "text": "java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8). Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data."
+              },
+              "help": {
+                "text": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data."
+              },
+              "helpUri": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/SimpleDateFormat.html",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.3
+              }
+            },
+            {
+              "id": "SB4-026",
+              "name": "jpa-deprecated-properties",
+              "shortDescription": {
+                "text": "Hibernate/JPA properties that no longer exist or no longer have an effect"
+              },
+              "fullDescription": {
+                "text": "Hibernate/JPA properties that no longer exist or no longer have an effect. Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored."
+              },
+              "help": {
+                "text": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored."
+              },
+              "helpUri": "https://hibernate.org/orm/documentation/",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "persistence",
+                "unitHours": 0.1,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-hibernate-7"
+              }
+            },
+            {
+              "id": "SB4-030",
+              "name": "vt-threadlocal-footprint",
+              "shortDescription": {
+                "text": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads"
+              },
+              "fullDescription": {
+                "text": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads. Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors."
+              },
+              "help": {
+                "text": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors."
+              },
+              "helpUri": "https://openjdk.org/jeps/506",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "virtual-threads",
+                "unitHours": 0.5
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "endTimeUtc": "2026-12-19T19:29:51.051351Z",
+          "properties": {
+            "profile": "all",
+            "rulesEvaluated": 55
+          }
+        }
+      ],
+      "columnKind": "utf16CodeUnits",
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file:///"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "JDK-001",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "spring.factories auto-configuration registration was removed in Boot 3.0 (deprecated since 2.7): the 2 class(es) listed here are never loaded, so their beans are silently missing at runtime — list them in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/META-INF/spring.factories",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-001:src/main/resources/META-INF/spring.factories:1"
+          },
+          "properties": {
+            "remediation": "Move every listed class to META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports (one fully qualified name per line) and delete the EnableAutoConfiguration key from spring.factories. The other keys (ApplicationListener, EnvironmentPostProcessor, ...) stay.",
+            "unitHours": 0.5,
+            "snippet": "org.springframework.boot.autoconfigure.EnableAutoConfiguration=\\"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+UseConcMarkSweepGC was removed in JDK 14 (JEP 363): JDK 21/25 refuses to start with 'Unrecognized VM option UseConcMarkSweepGC', so the container crash-loops; use -XX:+UseG1GC (default) or -XX:+UseZGC"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:Dockerfile:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "ENV JAVA_OPTS=\"-Xmx768m -XX:+UseConcMarkSweepGC -XX:MaxPermSize=256m\""
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:MaxPermSize=256m was removed in JDK 8 (JEP 122): JDK 21/25 refuses to start with 'Unrecognized VM option MaxPermSize', so the container crash-loops; use -XX:MaxMetaspaceSize"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:Dockerfile:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "ENV JAVA_OPTS=\"-Xmx768m -XX:+UseConcMarkSweepGC -XX:MaxPermSize=256m\""
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+UseConcMarkSweepGC was removed in JDK 14 (JEP 363): JDK 21/25 refuses to start with 'Unrecognized VM option UseConcMarkSweepGC', so the container crash-loops; use -XX:+UseG1GC (default) or -XX:+UseZGC"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Procfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:Procfile:1"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "web: java -XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:MaxPermSize=256m -Xmx512m -Djava.security.egd=file:/dev/./urandom -jar target/legacy…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+UseParNewGC was removed in JDK 14 (JEP 363): JDK 21/25 refuses to start with 'Unrecognized VM option UseParNewGC', so the container crash-loops; use none (G1, ZGC and Parallel need no ParNew flag)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Procfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:Procfile:1"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "web: java -XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:MaxPermSize=256m -Xmx512m -Djava.security.egd=file:/dev/./urandom -jar target/legacy…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:MaxPermSize=256m was removed in JDK 8 (JEP 122): JDK 21/25 refuses to start with 'Unrecognized VM option MaxPermSize', so the container crash-loops; use -XX:MaxMetaspaceSize"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Procfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:Procfile:1"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "web: java -XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:MaxPermSize=256m -Xmx512m -Djava.security.egd=file:/dev/./urandom -jar target/legacy…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+AggressiveOpts was removed in JDK 11: JDK 21/25 refuses to start with 'Unrecognized VM option AggressiveOpts', so the container crash-loops; use none (its optimisations became defaults)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"-XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:+CMSParallelRemarkEnabled -XX:PermSize=128m -XX:MaxPermSize=256m -XX:+AggressiveOpt…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+CMSParallelRemarkEnabled was removed in JDK 14 (JEP 363): JDK 21/25 refuses to start with 'Unrecognized VM option CMSParallelRemarkEnabled', so the container crash-loops; use -XX:+UseG1GC (default) or -XX:+UseZGC"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"-XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:+CMSParallelRemarkEnabled -XX:PermSize=128m -XX:MaxPermSize=256m -XX:+AggressiveOpt…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+UseConcMarkSweepGC was removed in JDK 14 (JEP 363): JDK 21/25 refuses to start with 'Unrecognized VM option UseConcMarkSweepGC', so the container crash-loops; use -XX:+UseG1GC (default) or -XX:+UseZGC"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"-XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:+CMSParallelRemarkEnabled -XX:PermSize=128m -XX:MaxPermSize=256m -XX:+AggressiveOpt…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+UseParNewGC was removed in JDK 14 (JEP 363): JDK 21/25 refuses to start with 'Unrecognized VM option UseParNewGC', so the container crash-loops; use none (G1, ZGC and Parallel need no ParNew flag)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"-XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:+CMSParallelRemarkEnabled -XX:PermSize=128m -XX:MaxPermSize=256m -XX:+AggressiveOpt…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:MaxPermSize=256m was removed in JDK 8 (JEP 122): JDK 21/25 refuses to start with 'Unrecognized VM option MaxPermSize', so the container crash-loops; use -XX:MaxMetaspaceSize"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"-XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:+CMSParallelRemarkEnabled -XX:PermSize=128m -XX:MaxPermSize=256m -XX:+AggressiveOpt…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:PermSize=128m was removed in JDK 8 (JEP 122): JDK 21/25 refuses to start with 'Unrecognized VM option PermSize', so the container crash-loops; use -XX:MaxMetaspaceSize"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:8"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"-XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:+CMSParallelRemarkEnabled -XX:PermSize=128m -XX:MaxPermSize=256m -XX:+AggressiveOpt…"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+PrintGCDateStamps was removed in JDK 9 (JEP 158): JDK 21/25 refuses to start with 'Unrecognized VM option PrintGCDateStamps', so the container crash-loops; use -Xlog:gc* with the time decorator"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:10"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"$JAVA_OPTS -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintGCTimeStamps -XX:+TraceClassLoading\""
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+PrintGCTimeStamps was removed in JDK 9 (JEP 158): JDK 21/25 refuses to start with 'Unrecognized VM option PrintGCTimeStamps', so the container crash-loops; use -Xlog:gc* with the uptime decorator"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:10"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"$JAVA_OPTS -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintGCTimeStamps -XX:+TraceClassLoading\""
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+TraceClassLoading was removed in JDK 9 (JEP 158): JDK 21/25 refuses to start with 'Unrecognized VM option TraceClassLoading', so the container crash-loops; use -Xlog:class+load=info"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:10"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"$JAVA_OPTS -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintGCTimeStamps -XX:+TraceClassLoading\""
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "-XX:+UseBiasedLocking was removed in JDK 18 (JEP 374): JDK 21/25 refuses to start with 'Unrecognized VM option UseBiasedLocking', so the container crash-loops; use none (biased locking is disabled since JDK 15)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:14"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"$JAVA_OPTS -XX:+UseBiasedLocking -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp\""
+          }
+        },
+        {
+          "ruleId": "JDK-003",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "javax.xml.bind:jaxb-api:2.2.11 — 2.2.11 predates the JDK 11-compatible 2.3 line; Java EE JAXB API: the JDK stopped shipping JAXB in 11 (JEP 320), so this jar needs a matching runtime (org.glassfish.jaxb:jaxb-runtime 2.3+) or the first marshal call fails with 'Implementation of JAXB-API has not been found'; for Boot 3/4 switch to jakarta.xml.bind:jakarta.xml.bind-api"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 51
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-003:pom.xml:51"
+          },
+          "properties": {
+            "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+            "unitHours": 0.4,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-003",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "javax.xml.bind.* — JAXB left the JDK in 11 (JEP 320) — add jakarta.xml.bind:jakarta.xml.bind-api and switch the import to jakarta.xml.bind"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-003:src/main/java/com/example/billing/model/Invoice.java:3"
+          },
+          "properties": {
+            "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+            "unitHours": 0.4,
+            "snippet": "import javax.xml.bind.JAXBContext;"
+          }
+        },
+        {
+          "ruleId": "JDK-003",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "javax.xml.bind.* — JAXB left the JDK in 11 (JEP 320) — add jakarta.xml.bind:jakarta.xml.bind-api and switch the import to jakarta.xml.bind"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-003:src/main/java/com/example/billing/model/Invoice.java:4"
+          },
+          "properties": {
+            "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+            "unitHours": 0.4,
+            "snippet": "import javax.xml.bind.JAXBException;"
+          }
+        },
+        {
+          "ruleId": "JDK-003",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "javax.xml.bind.* — JAXB left the JDK in 11 (JEP 320) — add jakarta.xml.bind:jakarta.xml.bind-api and switch the import to jakarta.xml.bind"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-003:src/main/java/com/example/billing/model/Invoice.java:5"
+          },
+          "properties": {
+            "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+            "unitHours": 0.4,
+            "snippet": "import javax.xml.bind.annotation.XmlElement;"
+          }
+        },
+        {
+          "ruleId": "JDK-003",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "javax.xml.bind.* — JAXB left the JDK in 11 (JEP 320) — add jakarta.xml.bind:jakarta.xml.bind-api and switch the import to jakarta.xml.bind"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-003:src/main/java/com/example/billing/model/Invoice.java:6"
+          },
+          "properties": {
+            "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+            "unitHours": 0.4,
+            "snippet": "import javax.xml.bind.annotation.XmlRootElement;"
+          }
+        },
+        {
+          "ruleId": "JDK-003",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "sun.misc.BASE64Encoder — never a supported API and gone since JDK 9 — use java.util.Base64.getEncoder()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-003:src/main/java/com/example/billing/service/InvoiceService.java:5"
+          },
+          "properties": {
+            "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+            "unitHours": 0.4,
+            "snippet": "import sun.misc.BASE64Encoder;"
+          }
+        },
+        {
+          "ruleId": "JDK-004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "AccessController is terminally deprecated (JEP 411) and a no-op once a SecurityManager cannot be installed (JEP 486, JDK 24): code relying on it for privilege separation silently runs unprivileged — delete the privileged block or move to a real sandbox"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-004:src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java:3"
+          },
+          "properties": {
+            "remediation": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime).",
+            "unitHours": 0.5,
+            "snippet": "import java.security.AccessController;"
+          }
+        },
+        {
+          "ruleId": "JDK-004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "PrivilegedAction is terminally deprecated (JEP 411) and a no-op once a SecurityManager cannot be installed (JEP 486, JDK 24): code relying on it for privilege separation silently runs unprivileged — delete the privileged block or move to a real sandbox"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-004:src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java:4"
+          },
+          "properties": {
+            "remediation": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime).",
+            "unitHours": 0.5,
+            "snippet": "import java.security.PrivilegedAction;"
+          }
+        },
+        {
+          "ruleId": "JDK-004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "SecurityManager is terminally deprecated (JEP 411) and permanently disabled in JDK 24 (JEP 486): System.setSecurityManager throws UnsupportedOperationException and getSecurityManager() always returns null — remove the check and the policy code"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-004:src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java:10"
+          },
+          "properties": {
+            "remediation": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime).",
+            "unitHours": 0.5,
+            "snippet": "SecurityManager security = System.getSecurityManager();"
+          }
+        },
+        {
+          "ruleId": "JDK-004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "AccessController is terminally deprecated (JEP 411) and a no-op once a SecurityManager cannot be installed (JEP 486, JDK 24): code relying on it for privilege separation silently runs unprivileged — delete the privileged block or move to a real sandbox"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-004:src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java:15"
+          },
+          "properties": {
+            "remediation": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime).",
+            "unitHours": 0.5,
+            "snippet": "return AccessController.doPrivileged((PrivilegedAction\u003cString\u003e) () -\u003e System.getProperty(\"user.home\"));"
+          }
+        },
+        {
+          "ruleId": "JDK-004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "Thread.stop() throws UnsupportedOperationException since JDK 19 (JEP 411) and stop(Throwable) is gone — signal cancellation with interrupt() and cooperative checks instead of forcing the thread to die"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-004:src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java:19"
+          },
+          "properties": {
+            "remediation": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime).",
+            "unitHours": 0.5,
+            "snippet": "worker.stop();"
+          }
+        },
+        {
+          "ruleId": "JDK-004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "Thread.suspend() was removed in JDK 20 (JEP 411) — compile error on JDK 21/25; replace the suspend/resume pair with a lock, latch or BlockingQueue handshake"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-004:src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java:23"
+          },
+          "properties": {
+            "remediation": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime).",
+            "unitHours": 0.5,
+            "snippet": "worker.suspend();"
+          }
+        },
+        {
+          "ruleId": "JDK-004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "Thread.resume() was removed in JDK 20 (JEP 411) — compile error on JDK 21/25; replace the suspend/resume pair with a lock, latch or BlockingQueue handshake"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-004:src/main/java/com/example/billing/security/LegacyPolicyEnforcer.java:27"
+          },
+          "properties": {
+            "remediation": "Remove the SecurityManager, Policy and AccessController.doPrivileged code: JDK 24+ throws UnsupportedOperationException from System.setSecurityManager and doPrivileged no longer restricts anything. Replace Thread.stop/suspend/resume with interrupt() and cooperative cancellation (suspend/resume are compile errors on 21/25, stop() throws at runtime).",
+            "unitHours": 0.5,
+            "snippet": "worker.resume();"
+          }
+        },
+        {
+          "ruleId": "JDK-005",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "sun.misc.Unsafe — sun.misc.Unsafe memory-access methods are deprecated for removal (JEP 471, JDK 23) and print a terminal warning on first use in JDK 24+ (JEP 498); offsets taken from JDK 8 field layouts (String.value, ArrayList.elementData) silently point at the wrong fields on 21/25 — use VarHandle (JEP 456) or the FFM API (JEP 454)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-005:src/main/java/com/example/billing/service/PdfExportService.java:4"
+          },
+          "properties": {
+            "remediation": "Replace field offsets and off-heap access with VarHandle (JEP 456) or the FFM API (JEP 454); for library code upgrade the library instead of patching it. Run the service with -XX:+WarnUnsafeMemoryAccess=false only as a short-term bridge, never as the fix.",
+            "unitHours": 1,
+            "snippet": "import sun.misc.Unsafe;"
+          }
+        },
+        {
+          "ruleId": "JDK-005",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": ".objectFieldOffset( — sun.misc.Unsafe memory-access methods are deprecated for removal (JEP 471, JDK 23) and print a terminal warning on first use in JDK 24+ (JEP 498); offsets taken from JDK 8 field layouts (String.value, ArrayList.elementData) silently point at the wrong fields on 21/25 — use VarHandle (JEP 456) or the FFM API (JEP 454)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 48
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-005:src/main/java/com/example/billing/service/PdfExportService.java:48"
+          },
+          "properties": {
+            "remediation": "Replace field offsets and off-heap access with VarHandle (JEP 456) or the FFM API (JEP 454); for library code upgrade the library instead of patching it. Run the service with -XX:+WarnUnsafeMemoryAccess=false only as a short-term bridge, never as the fix.",
+            "unitHours": 1,
+            "snippet": "return UNSAFE.objectFieldOffset(f);"
+          }
+        },
+        {
+          "ruleId": "JDK-005",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "theUnsafe — sun.misc.Unsafe memory-access methods are deprecated for removal (JEP 471, JDK 23) and print a terminal warning on first use in JDK 24+ (JEP 498); offsets taken from JDK 8 field layouts (String.value, ArrayList.elementData) silently point at the wrong fields on 21/25 — use VarHandle (JEP 456) or the FFM API (JEP 454)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 53
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-005:src/main/java/com/example/billing/service/PdfExportService.java:53"
+          },
+          "properties": {
+            "remediation": "Replace field offsets and off-heap access with VarHandle (JEP 456) or the FFM API (JEP 454); for library code upgrade the library instead of patching it. Run the service with -XX:+WarnUnsafeMemoryAccess=false only as a short-term bridge, never as the fix.",
+            "unitHours": 1,
+            "snippet": "Field theUnsafe = Unsafe.class.getDeclaredField(\"theUnsafe\");"
+          }
+        },
+        {
+          "ruleId": "JDK-005",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "theUnsafe — sun.misc.Unsafe memory-access methods are deprecated for removal (JEP 471, JDK 23) and print a terminal warning on first use in JDK 24+ (JEP 498); offsets taken from JDK 8 field layouts (String.value, ArrayList.elementData) silently point at the wrong fields on 21/25 — use VarHandle (JEP 456) or the FFM API (JEP 454)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 54
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-005:src/main/java/com/example/billing/service/PdfExportService.java:54"
+          },
+          "properties": {
+            "remediation": "Replace field offsets and off-heap access with VarHandle (JEP 456) or the FFM API (JEP 454); for library code upgrade the library instead of patching it. Run the service with -XX:+WarnUnsafeMemoryAccess=false only as a short-term bridge, never as the fix.",
+            "unitHours": 1,
+            "snippet": "theUnsafe.setAccessible(true);"
+          }
+        },
+        {
+          "ruleId": "JDK-005",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "theUnsafe — sun.misc.Unsafe memory-access methods are deprecated for removal (JEP 471, JDK 23) and print a terminal warning on first use in JDK 24+ (JEP 498); offsets taken from JDK 8 field layouts (String.value, ArrayList.elementData) silently point at the wrong fields on 21/25 — use VarHandle (JEP 456) or the FFM API (JEP 454)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 55
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-005:src/main/java/com/example/billing/service/PdfExportService.java:55"
+          },
+          "properties": {
+            "remediation": "Replace field offsets and off-heap access with VarHandle (JEP 456) or the FFM API (JEP 454); for library code upgrade the library instead of patching it. Run the service with -XX:+WarnUnsafeMemoryAccess=false only as a short-term bridge, never as the fix.",
+            "unitHours": 1,
+            "snippet": "return (Unsafe) theUnsafe.get(null);"
+          }
+        },
+        {
+          "ruleId": "JDK-009",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "org.projectlombok:lombok:1.18.20 — Lombok hooks javac internals: versions before 1.18.30 fail on JDK 21 (NoSuchFieldError on JCImport, 'Unable to load class file') — set lombok.version to 1.18.30 or later"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-009:pom.xml:40"
+          },
+          "properties": {
+            "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+            "unitHours": 0.5,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-009",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "com.alibaba:fastjson:1.2.83 — fastjson 1.x is out of maintenance and its Unsafe/ASM paths choke on JDK 21 class files (major 65) — move to com.alibaba.fastjson2:fastjson2"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 46
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-009:pom.xml:46"
+          },
+          "properties": {
+            "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+            "unitHours": 0.5,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-009",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "com.esotericsoftware:kryo:5.2.1 — Kryo 5.4 is the first release that supports JDK 21 (Unsafe access paths and record support fixed); older releases fail with IllegalAccessError or corrupt data on 17+ — upgrade to 5.4 or later"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 72
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-009:pom.xml:72"
+          },
+          "properties": {
+            "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+            "unitHours": 0.5,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-009",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "cglib:cglib:3.3.0 — the standalone CGLIB library is dead (3.3.0, 2019) and embeds an ASM release that cannot read JDK 17+ class files; Spring 6+/Boot 3 ship their own repackaged cglib — remove it or switch to Byte Buddy"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 77
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-009:pom.xml:77"
+          },
+          "properties": {
+            "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+            "unitHours": 0.5,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-009",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "org.ow2.asm:asm:7.1 — ASM 9.5 is the first release that parses Java 21 class files (major 65); older versions throw 'Unsupported class file major version 65' at runtime — upgrade to 9.6 or later"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 82
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-009:pom.xml:82"
+          },
+          "properties": {
+            "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+            "unitHours": 0.5,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-009",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "org.javassist:javassist:3.28.0-GA — Javassist 3.29 added Java 21 class file support; older versions throw IOException 'invalid constant type' or 'unsupported major version' on JDK 21+ — upgrade to 3.29.0-GA or later"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 87
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-009:pom.xml:87"
+          },
+          "properties": {
+            "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+            "unitHours": 0.5,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-009",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "org.codehaus.groovy:groovy:3.0.9 — Groovy 3.x predates JDK 17: its class reader rejects class files above major 60 and its metaclass caching breaks on 21 — upgrade to Groovy 4.0.x"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 93
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-009:pom.xml:93"
+          },
+          "properties": {
+            "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+            "unitHours": 0.5,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-012",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "javax.annotation.PostConstruct: Boot 3+ processes only jakarta.annotation.PostConstruct — the javax variant compiles but the lifecycle callback is never invoked; switch the import to jakarta.annotation.PostConstruct"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-012:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:7"
+          },
+          "properties": {
+            "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+            "unitHours": 0.2,
+            "snippet": "import javax.annotation.PostConstruct;"
+          }
+        },
+        {
+          "ruleId": "JDK-012",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "javax.annotation.PreDestroy: Boot 3+ processes only jakarta.annotation.PreDestroy — the javax variant compiles but the lifecycle callback is never invoked; switch the import to jakarta.annotation.PreDestroy"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-012:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:8"
+          },
+          "properties": {
+            "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+            "unitHours": 0.2,
+            "snippet": "import javax.annotation.PreDestroy;"
+          }
+        },
+        {
+          "ruleId": "JDK-012",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "javax.annotation.Resource: Boot 3+ injects only jakarta.annotation.Resource — javax @Resource fields stay null at runtime; switch the import to jakarta.annotation.Resource"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-012:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:9"
+          },
+          "properties": {
+            "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+            "unitHours": 0.2,
+            "snippet": "import javax.annotation.Resource;"
+          }
+        },
+        {
+          "ruleId": "JDK-013",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {
+            "text": "-XX:+UseCGroupMemoryLimitForHeap was obsoleted in JDK 13 (container awareness is automatic since JDK 10): JDK 21/25 refuses to start with 'Unrecognized VM option', so the pod crash-loops — delete it and size the heap with -XX:MaxRAMPercentage"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-013:start.sh:12"
+          },
+          "properties": {
+            "remediation": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it.",
+            "unitHours": 0.3,
+            "snippet": "JAVA_OPTS=\"$JAVA_OPTS -XX:+UnlockExperimentalVMOptions -XX:+UseCGroupMemoryLimitForHeap -Xms512m -Xmx512m\""
+          }
+        },
+        {
+          "ruleId": "SB4-015",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {
+            "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/billing/service/InvoiceServiceTest.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-015:src/test/java/com/example/billing/service/InvoiceServiceTest.java:8"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+            "unitHours": 0.05,
+            "snippet": "import org.springframework.boot.test.mock.mockito.MockBean;"
+          }
+        },
+        {
+          "ruleId": "SB4-015",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {
+            "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/billing/service/InvoiceServiceTest.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-015:src/test/java/com/example/billing/service/InvoiceServiceTest.java:15"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+            "unitHours": 0.05,
+            "snippet": "@MockBean"
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "-XX:+PrintGCDetails was removed in JDK 9 (JEP 158): JDK 21/25 only keeps a deprecated alias that emits -Xlog:gc*:file=gc.log:time,uptime,level,tags unified logging instead of the legacy format, so GC log parsers and alerts keyed on the old lines stop working; use -Xlog:gc*:file=gc.log:time,uptime,level,tags"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/k8s/deployment.yaml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:deploy/k8s/deployment.yaml:32"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "value: \"-XX:+PrintGCDetails -XX:+UseZGC -Xmx1g\""
+          }
+        },
+        {
+          "ruleId": "JDK-002",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "-XX:+PrintGCDetails was removed in JDK 9 (JEP 158): JDK 21/25 only keeps a deprecated alias that emits -Xlog:gc*:file=gc.log:time,uptime,level,tags unified logging instead of the legacy format, so GC log parsers and alerts keyed on the old lines stop working; use -Xlog:gc*:file=gc.log:time,uptime,level,tags"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-002:start.sh:10"
+          },
+          "properties": {
+            "remediation": "Delete the flag from every launch file; `sb4scan facts` lists the -Xlog or collector replacement for each one. Start the exact command line on the target JDK before the rollout: the fatal ones abort with 'Unrecognized VM option', the others only warn and change behaviour silently.",
+            "unitHours": 0.2,
+            "snippet": "JAVA_OPTS=\"$JAVA_OPTS -XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintGCTimeStamps -XX:+TraceClassLoading\""
+          }
+        },
+        {
+          "ruleId": "JDK-003",
+          "ruleIndex": 2,
+          "level": "warning",
+          "message": {
+            "text": "javax.xml.soap:javax.xml.soap-api:1.4.0 — Java EE SAAJ API: the JDK stopped shipping it in 11 (JEP 320) and it needs a runtime (com.sun.xml.messaging.saaj:saaj-impl) — use jakarta.xml.soap:jakarta.xml.soap-api"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 56
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-003:pom.xml:56"
+          },
+          "properties": {
+            "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+            "unitHours": 0.4,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-006",
+          "ruleIndex": 9,
+          "level": "warning",
+          "message": {
+            "text": ".setAccessible(true) on a JDK-internal member throws InaccessibleObjectException since JDK 17 (JEP 403: --illegal-access=permit is gone) — add --add-opens \u003cmodule\u003e/\u003cpackage\u003e=ALL-UNNAMED to every launch file; none of the Dockerfiles, scripts or manifests carries --add-opens"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 47
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-006:src/main/java/com/example/billing/service/PdfExportService.java:47"
+          },
+          "properties": {
+            "remediation": "Open the exact package in every launch file: --add-opens java.base/java.lang=ALL-UNNAMED (and --add-exports for internal classes), or replace the reflection with a supported API. Class.forName(\"sun.*\") is not fixed by flags — move to the public API.",
+            "unitHours": 0.5,
+            "snippet": "f.setAccessible(true);"
+          }
+        },
+        {
+          "ruleId": "JDK-006",
+          "ruleIndex": 9,
+          "level": "warning",
+          "message": {
+            "text": ".setAccessible(true) on a JDK-internal member throws InaccessibleObjectException since JDK 17 (JEP 403: --illegal-access=permit is gone) — add --add-opens \u003cmodule\u003e/\u003cpackage\u003e=ALL-UNNAMED to every launch file; none of the Dockerfiles, scripts or manifests carries --add-opens"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 54
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-006:src/main/java/com/example/billing/service/PdfExportService.java:54"
+          },
+          "properties": {
+            "remediation": "Open the exact package in every launch file: --add-opens java.base/java.lang=ALL-UNNAMED (and --add-exports for internal classes), or replace the reflection with a supported API. Class.forName(\"sun.*\") is not fixed by flags — move to the public API.",
+            "unitHours": 0.5,
+            "snippet": "theUnsafe.setAccessible(true);"
+          }
+        },
+        {
+          "ruleId": "JDK-006",
+          "ruleIndex": 9,
+          "level": "warning",
+          "message": {
+            "text": ".setAccessible(true) on a JDK-internal member throws InaccessibleObjectException since JDK 17 (JEP 403: --illegal-access=permit is gone) — add --add-opens \u003cmodule\u003e/\u003cpackage\u003e=ALL-UNNAMED to every launch file; none of the Dockerfiles, scripts or manifests carries --add-opens"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/util/FieldAccessor.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-006:src/main/java/com/example/billing/util/FieldAccessor.java:13"
+          },
+          "properties": {
+            "remediation": "Open the exact package in every launch file: --add-opens java.base/java.lang=ALL-UNNAMED (and --add-exports for internal classes), or replace the reflection with a supported API. Class.forName(\"sun.*\") is not fixed by flags — move to the public API.",
+            "unitHours": 0.5,
+            "snippet": "f.setAccessible(true);"
+          }
+        },
+        {
+          "ruleId": "JDK-007",
+          "ruleIndex": 10,
+          "level": "warning",
+          "message": {
+            "text": "new SimpleDateFormat with the implicit default locale: since JDK 9 the default locale data is CLDR (JEP 252), so AM/PM markers, weekday and month names for the default (zh_CN) locale differ from the JDK 8 JRE data — pass Locale.ROOT for machine formats or use DateTimeFormatter.ofPattern(pattern, Locale.ROOT)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-007:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:18"
+          },
+          "properties": {
+            "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+            "unitHours": 0.3,
+            "snippet": "private static final SimpleDateFormat INVOICE_DATE = new SimpleDateFormat(\"dd/MM/yyyy\");"
+          }
+        },
+        {
+          "ruleId": "JDK-007",
+          "ruleIndex": 10,
+          "level": "warning",
+          "message": {
+            "text": "new SimpleDateFormat with the implicit default locale: since JDK 9 the default locale data is CLDR (JEP 252), so AM/PM markers, weekday and month names for the default (zh_CN) locale differ from the JDK 8 JRE data — pass Locale.ROOT for machine formats or use DateTimeFormatter.ofPattern(pattern, Locale.ROOT)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-007:src/main/java/com/example/billing/service/InvoiceService.java:32"
+          },
+          "properties": {
+            "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+            "unitHours": 0.3,
+            "snippet": "SimpleDateFormat fmt = new SimpleDateFormat(\"yyyy-MM-dd HH:mm:ss\");"
+          }
+        },
+        {
+          "ruleId": "JDK-007",
+          "ruleIndex": 10,
+          "level": "warning",
+          "message": {
+            "text": "DateFormat.getDateTimeInstance() with no locale argument: the result follows the default locale data, which is CLDR since JDK 9 (JEP 252) — zh_CN date/time strings change between JDK 8 and 21/25; pass Locale.ROOT (or the target locale) and verify the output"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 34
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-007:src/main/java/com/example/billing/service/InvoiceService.java:34"
+          },
+          "properties": {
+            "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+            "unitHours": 0.3,
+            "snippet": "String header = DateFormat.getDateTimeInstance().format(new java.util.Date());"
+          }
+        },
+        {
+          "ruleId": "JDK-007",
+          "ruleIndex": 10,
+          "level": "warning",
+          "message": {
+            "text": "new SimpleDateFormat with Locale.CHINA: CLDR (default since JDK 9, JEP 252) renders zh_CN differently from the JDK 8 JRE data (上午/下午 vs AM/PM, 星期一 vs 周一, week starting Monday) — pin the symbols with an explicit DateTimeFormatter"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/web/InvoiceController.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-007:src/main/java/com/example/billing/web/InvoiceController.java:21"
+          },
+          "properties": {
+            "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+            "unitHours": 0.3,
+            "snippet": "private final SimpleDateFormat timestamp = new SimpleDateFormat(\"yyyyMMddHHmmss\", Locale.CHINA);"
+          }
+        },
+        {
+          "ruleId": "JDK-008",
+          "ruleIndex": 11,
+          "level": "warning",
+          "message": {
+            "text": "new String(document) decodes with the default charset: UTF-8 since JDK 18 (JEP 400) but the platform encoding before, so byte[] produced elsewhere (GBK, ISO-8859-1) turn into mojibake after the upgrade — use new String(bytes, StandardCharsets.UTF_8)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 25
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-008:src/main/java/com/example/billing/service/InvoiceService.java:25"
+          },
+          "properties": {
+            "remediation": "Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards.",
+            "unitHours": 0.2,
+            "snippet": "String payload = new String(document);"
+          }
+        },
+        {
+          "ruleId": "JDK-008",
+          "ruleIndex": 11,
+          "level": "warning",
+          "message": {
+            "text": "new FileReader(file) decodes with the default charset (UTF-8 since JDK 18, JEP 400; platform encoding before) — use new FileReader(file, charset)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 37
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-008:src/main/java/com/example/billing/service/InvoiceService.java:37"
+          },
+          "properties": {
+            "remediation": "Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards.",
+            "unitHours": 0.2,
+            "snippet": "FileReader reader = new FileReader(new File(\"/opt/billing/templates/invoice.txt\"));"
+          }
+        },
+        {
+          "ruleId": "JDK-008",
+          "ruleIndex": 11,
+          "level": "warning",
+          "message": {
+            "text": "getBytes() without a charset used the platform encoding on JDK 8–17 and UTF-8 since JDK 18 (JEP 400): on a GBK/ISO-8859-1 host the bytes change — pass StandardCharsets.UTF_8 or the charset the protocol requires"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 60
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-008:src/main/java/com/example/billing/service/InvoiceService.java:60"
+          },
+          "properties": {
+            "remediation": "Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards.",
+            "unitHours": 0.2,
+            "snippet": "return (\"\u003cinvoice\u003e\u003cnumber\u003e\" + invoice.getNumber() + \"\u003c/number\u003e\u003c/invoice\u003e\").getBytes();"
+          }
+        },
+        {
+          "ruleId": "JDK-008",
+          "ruleIndex": 11,
+          "level": "warning",
+          "message": {
+            "text": "new FileWriter(...) encodes with the default charset (UTF-8 since JDK 18, JEP 400; platform encoding before) — use new FileWriter(file, charset) (the (file, append) overload still uses the default charset)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-008:src/main/java/com/example/billing/service/PdfExportService.java:23"
+          },
+          "properties": {
+            "remediation": "Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards.",
+            "unitHours": 0.2,
+            "snippet": "FileWriter writer = new FileWriter(out.toFile());"
+          }
+        },
+        {
+          "ruleId": "JDK-008",
+          "ruleIndex": 11,
+          "level": "warning",
+          "message": {
+            "text": "new InputStreamReader(in/out) uses the default charset (UTF-8 since JDK 18, JEP 400; platform encoding before) — pass the charset the peer expects, e.g. new InputStreamReader(in, StandardCharsets.UTF_8)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 30
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-008:src/main/java/com/example/billing/service/PdfExportService.java:30"
+          },
+          "properties": {
+            "remediation": "Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards.",
+            "unitHours": 0.2,
+            "snippet": "InputStreamReader reader = new InputStreamReader(in);"
+          }
+        },
+        {
+          "ruleId": "JDK-008",
+          "ruleIndex": 11,
+          "level": "warning",
+          "message": {
+            "text": "Charset.defaultCharset() is always UTF-8 since JDK 18 (JEP 400) regardless of LANG/LC_ALL, while JDK 8–17 returned the platform encoding — code that branches on it takes a different path after the upgrade; compare against the explicit charset instead"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/PdfExportService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-008:src/main/java/com/example/billing/service/PdfExportService.java:40"
+          },
+          "properties": {
+            "remediation": "Pass the charset the protocol or file format requires: new String(bytes, StandardCharsets.UTF_8), String.getBytes(StandardCharsets.UTF_8), new FileReader(file, charset), new FileWriter(file, charset), new InputStreamReader(in, charset). On JDK 8–17 the default followed LANG/LC_ALL (GBK, ANSI, ...), so files written before the upgrade decode differently afterwards.",
+            "unitHours": 0.2,
+            "snippet": "Charset platform = Charset.defaultCharset();"
+          }
+        },
+        {
+          "ruleId": "JDK-010",
+          "ruleIndex": 12,
+          "level": "warning",
+          "message": {
+            "text": "finalize() override is deprecated for removal (JEP 421, JDK 18): it runs on the single finalizer thread with no ordering guarantee and is ignored by virtual-thread code — use AutoCloseable/try-with-resources or a java.lang.ref.Cleaner"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 54
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-010:src/main/java/com/example/billing/service/InvoiceService.java:54"
+          },
+          "properties": {
+            "remediation": "Use try-with-resources / AutoCloseable for scarce resources and java.lang.ref.Cleaner for native memory; delete the finalize() override. Finalizers run on a single thread with no ordering guarantee and JDK 18+ prints a warning on first use.",
+            "unitHours": 0.5,
+            "snippet": "protected void finalize() throws Throwable {"
+          }
+        },
+        {
+          "ruleId": "JDK-011",
+          "ruleIndex": 13,
+          "level": "warning",
+          "message": {
+            "text": "new Integer(...) is terminally deprecated (JEP 390, JDK 16) and will be removed — use Integer.valueOf(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 38
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-011:src/main/java/com/example/billing/service/InvoiceService.java:38"
+          },
+          "properties": {
+            "remediation": "Replace with the valueOf factory (Integer.valueOf(x) and friends): identical semantics, cached for small values, and the constructors are marked for removal.",
+            "unitHours": 0.05,
+            "snippet": "Integer retries = new Integer(3);"
+          }
+        },
+        {
+          "ruleId": "JDK-011",
+          "ruleIndex": 13,
+          "level": "warning",
+          "message": {
+            "text": "new Long(...) is terminally deprecated (JEP 390, JDK 16) and will be removed — use Long.valueOf(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 39
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-011:src/main/java/com/example/billing/service/InvoiceService.java:39"
+          },
+          "properties": {
+            "remediation": "Replace with the valueOf factory (Integer.valueOf(x) and friends): identical semantics, cached for small values, and the constructors are marked for removal.",
+            "unitHours": 0.05,
+            "snippet": "Long timeout = new Long(30L);"
+          }
+        },
+        {
+          "ruleId": "JDK-011",
+          "ruleIndex": 13,
+          "level": "warning",
+          "message": {
+            "text": "new Integer(...) is terminally deprecated (JEP 390, JDK 16) and will be removed — use Integer.valueOf(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/billing/service/InvoiceServiceTest.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 24
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-011:src/test/java/com/example/billing/service/InvoiceServiceTest.java:24"
+          },
+          "properties": {
+            "remediation": "Replace with the valueOf factory (Integer.valueOf(x) and friends): identical semantics, cached for small values, and the constructors are marked for removal.",
+            "unitHours": 0.05,
+            "snippet": "Integer retries = new Integer(3);"
+          }
+        },
+        {
+          "ruleId": "JDK-012",
+          "ruleIndex": 6,
+          "level": "warning",
+          "message": {
+            "text": "javax.annotation:javax.annotation-api is only needed while javax.annotation imports remain: it is not managed by Boot 3/4 and it hides the lifecycle trap (javax @PostConstruct is never invoked) — replace with jakarta.annotation:jakarta.annotation-api"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 61
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-012:pom.xml:61"
+          },
+          "properties": {
+            "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+            "unitHours": 0.2,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-012",
+          "ruleIndex": 6,
+          "level": "warning",
+          "message": {
+            "text": "com.google.code.findbugs:jsr305 carries javax.annotation.Nullable/Nonnull with no Jakarta successor — migrate usages to org.jspecify:jspecify and drop the dependency"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 66
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-012:pom.xml:66"
+          },
+          "properties": {
+            "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+            "unitHours": 0.2,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-013",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "hardcoded -Xmx768m in a container launch file ignores the cgroup memory limit (OOM-kill when the limit is lower, unused memory when it is higher): no -XX:MaxRAMPercentage found in any Dockerfile, script or manifest — use -XX:MaxRAMPercentage=75.0"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-013:Dockerfile:8"
+          },
+          "properties": {
+            "remediation": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it.",
+            "unitHours": 0.3,
+            "snippet": "ENV JAVA_OPTS=\"-Xmx768m -XX:+UseConcMarkSweepGC -XX:MaxPermSize=256m\""
+          }
+        },
+        {
+          "ruleId": "JDK-013",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "hardcoded -Xmx1g in a container launch file ignores the cgroup memory limit (OOM-kill when the limit is lower, unused memory when it is higher): no -XX:MaxRAMPercentage found in any Dockerfile, script or manifest — use -XX:MaxRAMPercentage=75.0"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile.jdk21",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-013:Dockerfile.jdk21:8"
+          },
+          "properties": {
+            "remediation": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it.",
+            "unitHours": 0.3,
+            "snippet": "ENV JAVA_OPTS=\"-XX:+UnlockExperimentalVMOptions -XX:+UseZGC -XX:-ZGenerational -Xmx1g\""
+          }
+        },
+        {
+          "ruleId": "JDK-013",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "hardcoded -Xmx512m in a container launch file ignores the cgroup memory limit (OOM-kill when the limit is lower, unused memory when it is higher): no -XX:MaxRAMPercentage found in any Dockerfile, script or manifest — use -XX:MaxRAMPercentage=75.0"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Procfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-013:Procfile:1"
+          },
+          "properties": {
+            "remediation": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it.",
+            "unitHours": 0.3,
+            "snippet": "web: java -XX:+UseConcMarkSweepGC -XX:+UseParNewGC -XX:MaxPermSize=256m -Xmx512m -Djava.security.egd=file:/dev/./urandom -jar target/legacy…"
+          }
+        },
+        {
+          "ruleId": "JDK-013",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "hardcoded -Xmx1g in a container launch file ignores the cgroup memory limit (OOM-kill when the limit is lower, unused memory when it is higher): no -XX:MaxRAMPercentage found in any Dockerfile, script or manifest — use -XX:MaxRAMPercentage=75.0"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/k8s/deployment.yaml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-013:deploy/k8s/deployment.yaml:32"
+          },
+          "properties": {
+            "remediation": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it.",
+            "unitHours": 0.3,
+            "snippet": "value: \"-XX:+PrintGCDetails -XX:+UseZGC -Xmx1g\""
+          }
+        },
+        {
+          "ruleId": "JDK-013",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "hardcoded -Xmx512m in a container launch file ignores the cgroup memory limit (OOM-kill when the limit is lower, unused memory when it is higher): no -XX:MaxRAMPercentage found in any Dockerfile, script or manifest — use -XX:MaxRAMPercentage=75.0"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "start.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-013:start.sh:12"
+          },
+          "properties": {
+            "remediation": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it.",
+            "unitHours": 0.3,
+            "snippet": "JAVA_OPTS=\"$JAVA_OPTS -XX:+UnlockExperimentalVMOptions -XX:+UseCGroupMemoryLimitForHeap -Xms512m -Xmx512m\""
+          }
+        },
+        {
+          "ruleId": "JDK-014",
+          "ruleIndex": 14,
+          "level": "warning",
+          "message": {
+            "text": "new URL(...) is deprecated since JDK 20: the String constructors throw the checked MalformedURLException and URL equality performs DNS lookups — use URI.create(spec).toURL()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-014:src/main/java/com/example/billing/service/InvoiceService.java:27"
+          },
+          "properties": {
+            "remediation": "Use URI.create(spec).toURL() (IllegalArgumentException on a bad spec instead of a checked exception) or new URI(...).toURL() when the spec is user input; compare URLs via URI, not URL.equals.",
+            "unitHours": 0.1,
+            "snippet": "URL endpoint = new URL(\"http://docs.internal.example.com/upload\");"
+          }
+        },
+        {
+          "ruleId": "JDK-015",
+          "ruleIndex": 15,
+          "level": "warning",
+          "message": {
+            "text": "jdk.nashorn.api.scripting.JSObject — Nashorn left the JDK in 15 (JEP 372): the jdk.nashorn.* packages are gone and the class fails to load (NoClassDefFoundError) — run scripts on GraalJS (org.graalvm.js:js) or port them to Java"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/TemplateScriptService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-015:src/main/java/com/example/billing/service/TemplateScriptService.java:3"
+          },
+          "properties": {
+            "remediation": "Add GraalJS (org.graalvm.js:js, polyglot) and the org.graalvm.js:js-scriptengine adapter if the scripts stay, or port the logic to Java. On JDK 15+ getEngineByName returns null and the NPE surfaces at the first script call in production.",
+            "unitHours": 1,
+            "snippet": "import jdk.nashorn.api.scripting.JSObject;"
+          }
+        },
+        {
+          "ruleId": "JDK-015",
+          "ruleIndex": 15,
+          "level": "warning",
+          "message": {
+            "text": "ScriptEngineManager.getEngineByName( with \"nashorn\" returns null on JDK 15+ (JEP 372 removed Nashorn): the NullPointerException surfaces at the first eval in production — add GraalJS (org.graalvm.js:js + js-scriptengine) or port the script to Java"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/TemplateScriptService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-015:src/main/java/com/example/billing/service/TemplateScriptService.java:13"
+          },
+          "properties": {
+            "remediation": "Add GraalJS (org.graalvm.js:js, polyglot) and the org.graalvm.js:js-scriptengine adapter if the scripts stay, or port the logic to Java. On JDK 15+ getEngineByName returns null and the NPE surfaces at the first script call in production.",
+            "unitHours": 1,
+            "snippet": "private final ScriptEngine engine = new ScriptEngineManager().getEngineByName(\"nashorn\");"
+          }
+        },
+        {
+          "ruleId": "JDK-015",
+          "ruleIndex": 15,
+          "level": "warning",
+          "message": {
+            "text": "ScriptEngineManager.getEngineByName( with \"javascript\" returns null on JDK 15+ (JEP 372 removed Nashorn): the NullPointerException surfaces at the first eval in production — add GraalJS (org.graalvm.js:js + js-scriptengine) or port the script to Java"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/TemplateScriptService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-015:src/main/java/com/example/billing/service/TemplateScriptService.java:21"
+          },
+          "properties": {
+            "remediation": "Add GraalJS (org.graalvm.js:js, polyglot) and the org.graalvm.js:js-scriptengine adapter if the scripts stay, or port the logic to Java. On JDK 15+ getEngineByName returns null and the NPE surfaces at the first script call in production.",
+            "unitHours": 1,
+            "snippet": "return new ScriptEngineManager().getEngineByName(\"javascript\");"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "sun.nio.ch.DirectBuffer — sun.nio.ch is not exported by java.base (JEP 261): the cast fails with IllegalAccessError on JDK 9+ unless every launch file passes --add-exports java.base/sun.nio.ch=ALL-UNNAMED — use java.lang.ref.Cleaner or upgrade the library that reaches into it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:5"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "import sun.nio.ch.DirectBuffer;"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "javax.xml.soap.MessageFactory — SAAJ left the JDK in 11 (JEP 320): the import fails to compile unless jakarta.xml.soap:jakarta.xml.soap-api is on the classpath; use the jakarta.xml.soap namespace"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:7"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "import javax.xml.soap.MessageFactory;"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "javax.xml.soap.SOAPBody — SAAJ left the JDK in 11 (JEP 320): the import fails to compile unless jakarta.xml.soap:jakarta.xml.soap-api is on the classpath; use the jakarta.xml.soap namespace"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:8"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "import javax.xml.soap.SOAPBody;"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "javax.xml.soap.SOAPConnection — SAAJ left the JDK in 11 (JEP 320): the import fails to compile unless jakarta.xml.soap:jakarta.xml.soap-api is on the classpath; use the jakarta.xml.soap namespace"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:9"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "import javax.xml.soap.SOAPConnection;"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "javax.xml.soap.SOAPConnectionFactory — SAAJ left the JDK in 11 (JEP 320): the import fails to compile unless jakarta.xml.soap:jakarta.xml.soap-api is on the classpath; use the jakarta.xml.soap namespace"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:10"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "import javax.xml.soap.SOAPConnectionFactory;"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "javax.xml.soap.SOAPMessage — SAAJ left the JDK in 11 (JEP 320): the import fails to compile unless jakarta.xml.soap:jakarta.xml.soap-api is on the classpath; use the jakarta.xml.soap namespace"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 11
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:11"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "import javax.xml.soap.SOAPMessage;"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "sun.nio.ch.DirectBuffer — sun.nio.ch is not exported by java.base (JEP 261): the cast fails with IllegalAccessError on JDK 9+ unless every launch file passes --add-exports java.base/sun.nio.ch=ALL-UNNAMED — use java.lang.ref.Cleaner or upgrade the library that reaches into it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:36"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "((sun.nio.ch.DirectBuffer) buffer).cleaner().clean();"
+          }
+        },
+        {
+          "ruleId": "JDK-016",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "sun.reflect.Reflection — getCallerClass(int) was removed in JDK 9 and the class is terminally deprecated; use StackWalker (JEP 259) or MethodHandles.Lookup.lookupClass()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/SapClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-016:src/main/java/com/example/billing/service/SapClient.java:40"
+          },
+          "properties": {
+            "remediation": "Move SAAJ code to jakarta.xml.soap:jakarta.xml.soap-api, replace Reflection.getCallerClass with StackWalker (JEP 259), drop DirectBuffer cleaner hacks in favour of java.lang.ref.Cleaner or library upgrades, and use jakarta.xml.bind with org.glassfish.jaxb:jaxb-runtime instead of com.sun.xml.internal. --add-exports java.base/sun.nio.ch=ALL-UNNAMED is a bridge, not a fix.",
+            "unitHours": 0.5,
+            "snippet": "return sun.reflect.Reflection.getCallerClass(2);"
+          }
+        },
+        {
+          "ruleId": "JDK-017",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "-XX:-ZGenerational selects non-generational ZGC, which was removed in JDK 24 (JEP 490): JDK 24/25 ignore the flag with a warning and run generational ZGC, so the heap profile tuned on JDK 21 does not apply — delete the flag"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile.jdk21",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-017:Dockerfile.jdk21:8"
+          },
+          "properties": {
+            "remediation": "Pin the mode for the fleet: JDK 21 needs -XX:+UseZGC -XX:+ZGenerational (JEP 439), JDK 23+ defaults to generational (JEP 474) and JDK 24+ ignores the flag with a warning (JEP 490). Remove -XX:-ZGenerational and keep the flag set identical across environments.",
+            "unitHours": 0.1,
+            "snippet": "ENV JAVA_OPTS=\"-XX:+UnlockExperimentalVMOptions -XX:+UseZGC -XX:-ZGenerational -Xmx1g\""
+          }
+        },
+        {
+          "ruleId": "JDK-017",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "-XX:+UseZGC without -XX:+ZGenerational: JDK 21 runs non-generational ZGC (JEP 439) while JDK 23+ runs generational (JEP 474, the only mode since JDK 24), so the same script yields different heap behaviour per JDK — add -XX:+ZGenerational for JDK 21 and drop it once the fleet is on 24+"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "deploy/k8s/deployment.yaml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-017:deploy/k8s/deployment.yaml:32"
+          },
+          "properties": {
+            "remediation": "Pin the mode for the fleet: JDK 21 needs -XX:+UseZGC -XX:+ZGenerational (JEP 439), JDK 23+ defaults to generational (JEP 474) and JDK 24+ ignores the flag with a warning (JEP 490). Remove -XX:-ZGenerational and keep the flag set identical across environments.",
+            "unitHours": 0.1,
+            "snippet": "value: \"-XX:+PrintGCDetails -XX:+UseZGC -Xmx1g\""
+          }
+        },
+        {
+          "ruleId": "JDK-019",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "base image openjdk:8u212-jre-alpine is pinned to JDK 8: the JDK 21/25 upgrade needs a JDK 21+ base image — switch to eclipse-temurin:21-jre (or 25-jre, or your vendor's equivalent) in the same change as the compiler release"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-019:Dockerfile:2"
+          },
+          "properties": {
+            "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+            "unitHours": 0.3,
+            "snippet": "FROM openjdk:8u212-jre-alpine"
+          }
+        },
+        {
+          "ruleId": "JDK-019",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "\u003cjava.version\u003e1.8\u003c/…\u003e pins the build to Java 8: Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (maven.compiler.release) before touching the base image"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-019:pom.xml:23"
+          },
+          "properties": {
+            "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+            "unitHours": 0.3,
+            "snippet": "\u003cjava.version\u003e1.8\u003c/java.version\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-019",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "maven-compiler-plugin 3.8.1 is older than 3.11.0: the first release validated on JDK 19+; older releases rely on plexus-compiler versions that break on JDK 21/25 and mishandle --release and \u003cparameters\u003e — pin 3.13.0 or newer"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 116
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-019:pom.xml:116"
+          },
+          "properties": {
+            "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+            "unitHours": 0.3,
+            "snippet": "\u003cplugin\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-019",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "\u003csource\u003e1.8\u003c/…\u003e on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 121
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-019:pom.xml:121"
+          },
+          "properties": {
+            "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+            "unitHours": 0.3,
+            "snippet": "\u003csource\u003e1.8\u003c/source\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-019",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "\u003ctarget\u003e1.8\u003c/…\u003e on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 122
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-019:pom.xml:122"
+          },
+          "properties": {
+            "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+            "unitHours": 0.3,
+            "snippet": "\u003ctarget\u003e1.8\u003c/target\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-019",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "maven-surefire-plugin 2.22.2 is older than 3.0.0: the 2.x forked booter fails on JDK 17+ ('The forked VM terminated without properly saying goodbye', module-path and reflective-access errors) — pin 3.2.5 or newer"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 125
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-019:pom.xml:125"
+          },
+          "properties": {
+            "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+            "unitHours": 0.3,
+            "snippet": "\u003cplugin\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-020",
+          "ruleIndex": 19,
+          "level": "warning",
+          "message": {
+            "text": "Runtime.getRuntime().exec(+ System.currentTimeMillis() +) uses a String overload deprecated since JDK 18: it splits the command with a tokenizer (quoted arguments break) and throws a checked IOException — use new ProcessBuilder(command, args...).start()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 44
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-020:src/main/java/com/example/billing/service/InvoiceService.java:44"
+          },
+          "properties": {
+            "remediation": "Return SpringApplication.exit(ctx) from main (or throw from a runner) instead of System.exit so graceful shutdown, @PreDestroy and pool drain run; use ProcessBuilder(...).start() for commands; delete runFinalizersOnExit (compile error since JDK 11) and runFinalization (JEP 421).",
+            "unitHours": 0.3,
+            "snippet": "Process process = Runtime.getRuntime().exec(\"tar czf /backup/billing-\" + System.currentTimeMillis() + \".tgz /data/billing\");"
+          }
+        },
+        {
+          "ruleId": "JDK-020",
+          "ruleIndex": 19,
+          "level": "warning",
+          "message": {
+            "text": "System.exit(in service code) kills the JVM immediately: Spring Boot graceful shutdown (server.shutdown=graceful), @PreDestroy callbacks and the HikariCP drain never run — return SpringApplication.exit(ctx) from main or throw from the runner"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 50
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-020:src/main/java/com/example/billing/service/InvoiceService.java:50"
+          },
+          "properties": {
+            "remediation": "Return SpringApplication.exit(ctx) from main (or throw from a runner) instead of System.exit so graceful shutdown, @PreDestroy and pool drain run; use ProcessBuilder(...).start() for commands; delete runFinalizersOnExit (compile error since JDK 11) and runFinalization (JEP 421).",
+            "unitHours": 0.3,
+            "snippet": "System.exit(2);"
+          }
+        },
+        {
+          "ruleId": "JDK-020",
+          "ruleIndex": 19,
+          "level": "warning",
+          "message": {
+            "text": "runFinalization() is deprecated for removal (JEP 421, JDK 18): it forces finalization with no guarantee and prints a warning — delete the call"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 55
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-020:src/main/java/com/example/billing/service/InvoiceService.java:55"
+          },
+          "properties": {
+            "remediation": "Return SpringApplication.exit(ctx) from main (or throw from a runner) instead of System.exit so graceful shutdown, @PreDestroy and pool drain run; use ProcessBuilder(...).start() for commands; delete runFinalizersOnExit (compile error since JDK 11) and runFinalization (JEP 421).",
+            "unitHours": 0.3,
+            "snippet": "System.runFinalization();"
+          }
+        },
+        {
+          "ruleId": "SB4-001",
+          "ruleIndex": 20,
+          "level": "warning",
+          "message": {
+            "text": "spring-boot-starter-web is deprecated in Boot 4; the MVC starter is now spring-boot-starter-webmvc"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-001:pom.xml:27"
+          },
+          "properties": {
+            "remediation": "Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are).",
+            "unitHours": 0.1,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "SB4-024",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "Java EE import javax.annotation.PostConstruct — switch to jakarta.annotation.PostConstruct (Jakarta EE 11 baseline)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-024:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:7"
+          },
+          "properties": {
+            "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+            "unitHours": 0.1,
+            "snippet": "import javax.annotation.PostConstruct;"
+          }
+        },
+        {
+          "ruleId": "SB4-024",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "Java EE import javax.annotation.PreDestroy — switch to jakarta.annotation.PreDestroy (Jakarta EE 11 baseline)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-024:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:8"
+          },
+          "properties": {
+            "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+            "unitHours": 0.1,
+            "snippet": "import javax.annotation.PreDestroy;"
+          }
+        },
+        {
+          "ruleId": "SB4-024",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "Java EE import javax.annotation.Resource — switch to jakarta.annotation.Resource (Jakarta EE 11 baseline)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-024:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:9"
+          },
+          "properties": {
+            "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+            "unitHours": 0.1,
+            "snippet": "import javax.annotation.Resource;"
+          }
+        },
+        {
+          "ruleId": "SB4-024",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "Java EE import javax.xml.bind.JAXBContext — switch to jakarta.xml.bind.JAXBContext (Jakarta EE 11 baseline)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-024:src/main/java/com/example/billing/model/Invoice.java:3"
+          },
+          "properties": {
+            "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+            "unitHours": 0.1,
+            "snippet": "import javax.xml.bind.JAXBContext;"
+          }
+        },
+        {
+          "ruleId": "SB4-024",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "Java EE import javax.xml.bind.JAXBException — switch to jakarta.xml.bind.JAXBException (Jakarta EE 11 baseline)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-024:src/main/java/com/example/billing/model/Invoice.java:4"
+          },
+          "properties": {
+            "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+            "unitHours": 0.1,
+            "snippet": "import javax.xml.bind.JAXBException;"
+          }
+        },
+        {
+          "ruleId": "SB4-024",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "Java EE import javax.xml.bind.annotation.XmlElement — switch to jakarta.xml.bind.annotation.XmlElement (Jakarta EE 11 baseline)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-024:src/main/java/com/example/billing/model/Invoice.java:5"
+          },
+          "properties": {
+            "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+            "unitHours": 0.1,
+            "snippet": "import javax.xml.bind.annotation.XmlElement;"
+          }
+        },
+        {
+          "ruleId": "SB4-024",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "Java EE import javax.xml.bind.annotation.XmlRootElement — switch to jakarta.xml.bind.annotation.XmlRootElement (Jakarta EE 11 baseline)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/model/Invoice.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-024:src/main/java/com/example/billing/model/Invoice.java:6"
+          },
+          "properties": {
+            "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+            "unitHours": 0.1,
+            "snippet": "import javax.xml.bind.annotation.XmlRootElement;"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 22,
+          "level": "warning",
+          "message": {
+            "text": "Property server.max-http-header-size moved to server.max-http-request-header-size in Boot 4 (silently ignored at the old key)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application.yml:3"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "max-http-header-size: 16KB"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "static SimpleDateFormat is shared by every thread; the class is not synchronized, so concurrent format() calls corrupt the output — DateTimeFormatter is immutable, or keep a ThreadLocal\u003cSimpleDateFormat\u003e"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:18"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "private static final SimpleDateFormat INVOICE_DATE = new SimpleDateFormat(\"dd/MM/yyyy\");"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 30
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:30"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "System.out.println(\"billing started at \" + INVOICE_DATE.format(new Date()));"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 35
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:35"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "System.out.println(\"billing stopped at \" + INVOICE_DATE.format(new Date()));"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 33
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/service/InvoiceService.java:33"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "String stamp = fmt.format(new java.util.Date());"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/service/InvoiceService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 34
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/service/InvoiceService.java:34"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "String header = DateFormat.getDateTimeInstance().format(new java.util.Date());"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "SimpleDateFormat held in a singleton bean field: Spring creates one instance, so concurrent requests format through the same non-thread-safe object — use DateTimeFormatter or a ThreadLocal"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/web/InvoiceController.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/web/InvoiceController.java:21"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "private final SimpleDateFormat timestamp = new SimpleDateFormat(\"yyyyMMddHHmmss\", Locale.CHINA);"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/web/InvoiceController.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/web/InvoiceController.java:31"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "invoice.setIssuedOn(new Date());"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 23,
+          "level": "note",
+          "message": {
+            "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/web/InvoiceController.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/billing/web/InvoiceController.java:32"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "return JSON.toJSONString(invoice, SerializerFeature.WriteMapNullValue) + timestamp.format(new Date()) + invoiceService.render(id);"
+          }
+        },
+        {
+          "ruleId": "SB4-026",
+          "ruleIndex": 24,
+          "level": "note",
+          "message": {
+            "text": "Property spring.jpa.hibernate.use-new-id-generator-mappings=false has no effect with Hibernate 7; remove it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-026:src/main/resources/application.yml:19"
+          },
+          "properties": {
+            "remediation": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored.",
+            "unitHours": 0.1,
+            "snippet": "use-new-id-generator-mappings: false"
+          }
+        },
+        {
+          "ruleId": "SB4-026",
+          "ruleIndex": 24,
+          "level": "note",
+          "message": {
+            "text": "Property spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQL5InnoDBDialect has no effect with Hibernate 7; remove it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-026:src/main/resources/application.yml:22"
+          },
+          "properties": {
+            "remediation": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored.",
+            "unitHours": 0.1,
+            "snippet": "dialect: org.hibernate.dialect.MySQL5InnoDBDialect"
+          }
+        },
+        {
+          "ruleId": "SB4-030",
+          "ruleIndex": 25,
+          "level": "note",
+          "message": {
+            "text": "Shared static SimpleDateFormat/DecimalFormat is not thread-safe; with virtual threads the per-thread-instance fix becomes a memory cost — use DateTimeFormatter (immutable)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/billing/config/BillingAutoConfiguration.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-030:src/main/java/com/example/billing/config/BillingAutoConfiguration.java:18"
+          },
+          "properties": {
+            "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
+            "unitHours": 0.5,
+            "snippet": "private static final SimpleDateFormat INVOICE_DATE = new SimpleDateFormat(\"dd/MM/yyyy\");"
+          }
+        }
+      ]
+    }
+  ]
+}

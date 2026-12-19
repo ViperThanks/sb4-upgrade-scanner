@@ -14,13 +14,14 @@ import io.quietstack.sb4.render.HtmlRenderer;
 import io.quietstack.sb4.render.JsonRenderer;
 import io.quietstack.sb4.render.MarkdownRenderer;
 import io.quietstack.sb4.render.ReportFormat;
+import io.quietstack.sb4.render.SarifRenderer;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.CommandSpec;
 
 @CommandLine.Command(
         name = "scan",
         mixinStandardHelpOptions = true,
-        description = "Scan a Spring Boot project directory and write findings.json, executive-summary.md and report.html.")
+        description = "Scan a Maven or Gradle project directory and write findings.json, executive-summary.md, report.html and (with --format sarif) sb4-findings.sarif.")
 public class ScanCommand implements Callable<Integer>, Out {
 
     @CommandLine.Parameters(index = "0", description = "Project directory (Maven or Gradle layout).")
@@ -30,7 +31,7 @@ public class ScanCommand implements Callable<Integer>, Out {
     Path out;
 
     @CommandLine.Option(names = {"-f", "--format"}, defaultValue = "json,md,html",
-            description = "Comma-separated outputs to write: json, md, html (default: ${DEFAULT-VALUE}).")
+            description = "Comma-separated outputs to write: json, md, html, sarif (default: ${DEFAULT-VALUE}).")
     String format;
 
     @CommandLine.Option(names = "--profile", defaultValue = "all", completionCandidates = ProfileCandidates.class,
@@ -114,6 +115,9 @@ public class ScanCommand implements Callable<Integer>, Out {
             }
             if (formats.contains(ReportFormat.HTML)) {
                 Files.writeString(out.resolve(ReportFormat.HTML.fileName()), HtmlRenderer.render(result));
+            }
+            if (formats.contains(ReportFormat.SARIF)) {
+                Files.writeString(out.resolve(ReportFormat.SARIF.fileName()), SarifRenderer.render(result));
             }
             int p0 = result.counts().get(Severity.P0);
             int p1 = result.counts().get(Severity.P1);

@@ -32,7 +32,7 @@ class RendererTest {
         SeverityCounts counts = new SeverityCounts(findings);
         ProjectFacts facts = new ProjectFacts(List.of(PomParser.parse("pom.xml", "<project><artifactId>x</artifactId></project>")),
                 List.of(), Set.of(), 1, 10, "pom.xml");
-        return new ScanResult("sample/target", Instant.parse("2026-12-19T00:00:00Z"), "0.2.0", io.quietstack.sb4.model.ScanProfile.ALL, 1, findings, counts,
+        return new ScanResult("sample/target", Instant.parse("2026-12-19T00:00:00Z"), "0.3.0", io.quietstack.sb4.model.ScanProfile.ALL, 1, findings, counts,
                 Estimator.estimate(findings, facts), facts);
     }
 

@@ -1,0 +1,33 @@
+server:
+  port: 8080
+  max-http-header-size: 16KB
+  servlet:
+    context-path: /shipping
+
+spring:
+  application:
+    name: gradle-boot3-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://db.internal.example.com:5432/shipping
+    username: shipping_app
+    password: ${SHIPPING_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  task:
+    execution:
+      pool:
+        size: 8
+  mvc:
+    static-path-pattern: /static/**
+  resources:
+    cache:
+      cachecontrol:
+        max-age: 3600

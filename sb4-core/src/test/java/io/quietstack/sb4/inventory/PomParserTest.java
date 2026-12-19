@@ -100,20 +100,20 @@ class PomParserTest {
         assertEquals(java.util.List.of("api"), pom.modules());
         // dependencyManagement import + 2 dependencies + 1 profile dependency; exclusions are not dependencies
         assertEquals(4, pom.dependencies().size());
-        PomModel.Dependency web = pom.dependencies().get(1);
+        Dependency web = pom.dependencies().get(1);
         assertEquals("spring-boot-starter-web", web.artifactId());
         assertEquals("org.springframework.boot", web.groupId());
         assertNull(web.version());
         assertEquals(34, web.line());
         assertFalse(web.inProfile());
-        PomModel.Dependency lib = pom.dependencies().get(2);
+        Dependency lib = pom.dependencies().get(2);
         assertEquals("${demo.version}", lib.version());
         assertEquals("test", lib.scope());
         assertTrue(lib.isTestScope());
-        PomModel.Dependency undertow = pom.dependencies().get(3);
+        Dependency undertow = pom.dependencies().get(3);
         assertTrue(undertow.inProfile());
         assertEquals(1, pom.plugins().size());
-        PomModel.Plugin compiler = pom.plugins().get(0);
+        BuildPlugin compiler = pom.plugins().get(0);
         assertEquals("maven-compiler-plugin", compiler.artifactId());
         assertEquals("3.13.0", compiler.version());
         assertEquals("17", compiler.configuration().get("release"));

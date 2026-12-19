@@ -25,7 +25,7 @@ public final class FrameworkRules {
         static final RuleInfo INFO = new RuleInfo("SB4-032", "compiler-parameters-flag",
                 "@RequestParam/@PathVariable without explicit name and no -parameters compiler flag (parameter names are no longer discovered)",
                 Category.FRAMEWORK, Severity.P0, 0.1,
-                "Add <parameters>true</parameters> to maven-compiler-plugin (or inherit spring-boot-starter-parent) or give every annotation an explicit name/value.",
+                "Add <parameters>true</parameters> to maven-compiler-plugin (or inherit spring-boot-starter-parent); in Gradle apply the Spring Boot plugin or add -parameters to the JavaCompile options; or give every annotation an explicit name/value.",
                 "org.openrewrite.maven.AddPluginConfiguration", FRAMEWORK_7_GUIDE);
 
         public CompilerParametersFlag() {

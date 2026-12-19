@@ -1,7 +1,6 @@
 package io.quietstack.sb4.inventory;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -21,6 +20,19 @@ public final class InventoryBuilder {
         for (SourceFile pom : project.files(FileKind.POM)) {
             poms.add(PomParser.parse(pom.relativePath(), pom.text()));
         }
+        List<GradleModel> gradle = new ArrayList<>();
+        List<SourceFile> gradleFiles = project.files(FileKind.GRADLE_BUILD);
+        // The version catalog is read first so that libs.* aliases in the build scripts resolve.
+        VersionCatalog catalog = VersionCatalog.EMPTY;
+        for (SourceFile file : gradleFiles) {
+            if (file.relativePath().endsWith(".toml")) {
+                catalog = VersionCatalog.parse(file.relativePath(), file.lines());
+                break;
+            }
+        }
+        for (SourceFile file : gradleFiles) {
+            gradle.add(GradleParser.parse(file, catalog));
+        }
         List<ConfigEntry> entries = new ArrayList<>();
         for (SourceFile yaml : project.files(FileKind.YAML)) {
             for (YamlFlattener.Entry entry : YamlFlattener.flatten(yaml.lines())) {
@@ -32,7 +44,7 @@ public final class InventoryBuilder {
                 entries.add(new ConfigEntry(properties.relativePath(), entry.key(), entry.value(), entry.line()));
             }
         }
-        Set<String> imports = new LinkedHashSet<>();
+        Set<String> imports = new java.util.LinkedHashSet<>();
         int javaFiles = 0;
         int totalLines = 0;
         for (SourceFile file : project.files()) {
@@ -46,7 +58,16 @@ public final class InventoryBuilder {
                 .filter(f -> f.kind().isConfig())
                 .map(SourceFile::relativePath)
                 .findFirst()
-                .orElse(project.files(FileKind.POM).isEmpty() ? null : project.files(FileKind.POM).get(0).relativePath());
-        return new ProjectFacts(poms, entries, imports, javaFiles, totalLines, configFile);
+                .orElse(project.files(FileKind.POM).isEmpty() ? firstBuildScript(project) : project.files(FileKind.POM).get(0).relativePath());
+        return new ProjectFacts(poms, gradle, entries, imports, javaFiles, totalLines, configFile);
+    }
+
+    private static String firstBuildScript(ProjectScan project) {
+        for (SourceFile file : project.files(FileKind.GRADLE_BUILD)) {
+            if (file.isGradleScript()) {
+                return file.relativePath();
+            }
+        }
+        return null;
     }
 }

@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sb4-upgrade-scanner — browser pre-check for Spring Boot 4 and JDK 21/25</title>
+<meta name="description" content="Paste a pom.xml, build.gradle.kts, application.yml, Dockerfile or Java file and see the Spring Boot 4 and JDK 8–25 upgrade rules it trips. Runs entirely in this tab: no upload, no network.">
+<style>
+:root{
+  --paper:#f5f1ea;--panel:#fffdf8;--panel-2:#faf6ef;--ink:#201d19;--ink-2:#4a443c;--muted:#7a7267;--line:#e3dccf;--line-2:#d2c9b9;
+  --slate:#3f4a5a;--slate-2:#2c3442;--p0:#9c2b2b;--p0-bg:#f6e6e3;--p1:#9a6414;--p1-bg:#f7ebd6;--p2:#4f6a86;--p2-bg:#e6ecf2;
+  --ok:#3d6b4f;--ok-bg:#e4efe8;--code:#211f1c;--code-ink:#ebe5da;--radius:6px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-feature-settings:"ss01","cv11"}
+a{color:var(--slate);text-decoration-color:var(--line-2)}
+h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;font-weight:500;letter-spacing:-.01em;margin:0}
+code,pre,textarea,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+code{font-size:.92em;background:var(--panel-2);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+/* header */
+header{border-bottom:1px solid var(--line);background:linear-gradient(var(--paper),var(--paper)) padding-box,var(--paper)}
+header .wrap{padding-top:40px;padding-bottom:30px}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+header h1{font-size:34px;line-height:1.15;margin:10px 0 10px;max-width:760px}
+header h1 em{font-style:italic;color:var(--slate)}
+.lede{max-width:720px;color:var(--ink-2);margin:0}
+.assure{display:flex;gap:22px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.assure b{display:block;color:var(--ink);font-weight:600;font-size:13px}
+.assure span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:7px;vertical-align:1px}
+/* layout */
+main .wrap{display:grid;grid-template-columns:minmax(360px,1fr) minmax(420px,1.1fr);gap:28px;padding-top:28px;padding-bottom:48px}
+@media (max-width:1000px){main .wrap{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.panel h2{font-size:20px;padding:18px 22px 0}
+.panel .sub{color:var(--muted);font-size:13px;padding:0 22px 14px;margin:0}
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 14px;gap:2px}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:12px 9px 10px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--slate)}
+.tabs button .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:6px;vertical-align:1px;background:transparent}
+.tabs button.has .dot{background:var(--line-2)}
+.tabs button.hit .dot{background:var(--p1)}
+.editor{position:relative}
+textarea{display:block;width:100%;min-height:300px;resize:vertical;border:0;background:var(--code);color:var(--code-ink);padding:16px 18px;font-size:12.5px;line-height:1.55;tab-size:4;white-space:pre;border-radius:0 0 var(--radius) var(--radius);outline:none}
+textarea::placeholder{color:#8b857a}
+.editor .hint{position:absolute;right:14px;bottom:12px;font-size:11px;color:#8b857a;pointer-events:none}
+.samples{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px 18px;border-top:1px solid var(--line);align-items:center}
+.samples .lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.btn{appearance:none;font:inherit;font-size:12.5px;padding:7px 12px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);border-radius:4px;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--panel-2);border-color:#b9ae9a}
+.btn.primary{background:var(--slate-2);color:#f3efe6;border-color:var(--slate-2)}
+.btn.primary:hover{background:var(--slate)}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--panel-2)}
+/* results */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px 22px 6px}
+[hidden]{display:none !important}
+.kpi{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--panel-2)}
+.kpi b{display:block;font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:26px;line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.kpi.p0 b{color:var(--p0)}.kpi.p1 b{color:var(--p1)}.kpi.p2 b{color:var(--p2)}
+.findings{padding:6px 22px 22px}
+.group{margin-top:14px}
+.group .file{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.group .file code{background:transparent;border:0;padding:0;color:var(--ink-2)}
+.group .file::after{content:"";flex:1;border-top:1px solid var(--line)}
+.card{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.card:first-of-type{border-top:0}
+.sev{font-size:11px;font-weight:600;letter-spacing:.06em;text-align:center;border-radius:3px;padding:3px 0;margin-top:3px;font-variant-numeric:tabular-nums}
+.sev.P0{color:var(--p0);background:var(--p0-bg)}.sev.P1{color:var(--p1);background:var(--p1-bg)}.sev.P2{color:var(--p2);background:var(--p2-bg)}
+.card .rid{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--ink-2)}
+.card .loc{color:var(--muted);font-size:12px}
+.card .msg{margin:3px 0 0}
+.card .snip{display:block;margin:6px 0 0;padding:7px 10px;background:var(--code);color:var(--code-ink);border-radius:4px;font-size:11.5px;overflow:auto;white-space:pre}
+.card .fix{margin:7px 0 0;font-size:13px;color:var(--ink-2)}
+.card .fix b{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-right:6px}
+.empty{padding:30px 22px 40px;color:var(--muted);text-align:center}
+.empty .glyph{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:40px;color:var(--line-2);line-height:1}
+/* calculator */
+.calc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 22px 8px}
+.calc label{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:block}
+.calc input{width:100%;margin-top:4px;font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line-2);border-radius:4px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+.calc input:focus{outline:2px solid var(--slate);outline-offset:1px}
+.calc .out{margin:8px 22px 20px;padding:12px 14px;background:var(--panel-2);border:1px solid var(--line);border-radius:4px;font-size:13.5px}
+.calc .out b{font-variant-numeric:tabular-nums}
+.calc .out.warn b{color:var(--p1)}
+/* commands */
+pre.cmd{margin:8px 22px 22px;padding:12px 14px;background:var(--code);color:var(--code-ink);border-radius:4px;font-size:12px;line-height:1.6;overflow:auto;white-space:pre;position:relative}
+pre.cmd .cp{position:absolute;right:8px;top:8px}
+/* catalog */
+details{border-top:1px solid var(--line);padding:14px 22px 18px}
+summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
+details table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+details th,details td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+details th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+details td.id{font-family:ui-monospace,"SF Mono",Menlo,monospace;white-space:nowrap}
+details tr.cli td{color:var(--muted)}
+details td.s{width:40px}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:12.5px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--slate-2);color:#f3efe6;padding:8px 14px;border-radius:4px;font-size:12.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">sb4-upgrade-scanner · browser pre-check</div>
+    <h1>Before you bump Spring Boot 4 <em>or</em> JDK 21/25, paste the files that will break.</h1>
+    <p class="lede">A Maven POM, a Gradle build script, an <code>application.yml</code>, a Dockerfile or a Java class: the same deterministic rules the CLI applies, running as static heuristics in this tab, with the severity (P0/P1/P2), the remediation and the exact command to run the full scan.</p>
+    <div class="assure">
+      <div><b>Zero upload</b><span>nothing leaves the browser</span></div>
+      <div><b>No network</b><span>single file, no CDN, no fonts, no fetch</span></div>
+      <div><b>55 rules</b><span>Spring Boot 3 → 4 and JDK 8 → 21/25</span></div>
+      <div><b>CLI-ready</b><span>copy the command, get SARIF for Code Scanning</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="panel" id="input">
+      <h2>1 · Your files</h2>
+      <p class="sub">Every tab is checked together, so cross-file facts work: the Boot parent enables <code>-parameters</code>, the build release turns a JDK 17 base image into a P0, the YAML pool size feeds the HikariCP math.</p>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="editor">
+        <textarea id="editor" spellcheck="false" autocomplete="off" aria-label="File contents"></textarea>
+        <div class="hint" id="editorHint"></div>
+      </div>
+      <div class="samples">
+        <span class="lbl">Load a sample</span>
+        <button class="btn" data-sample="maven">Vulnerable Maven service</button>
+        <button class="btn" data-sample="gradle">Vulnerable Gradle service</button>
+        <button class="btn" data-sample="jdk8">JDK 8 Dockerfile + YAML</button>
+        <button class="btn ghost" id="clear">Clear all</button>
+      </div>
+    </section>
+
+    <section class="panel" id="results">
+      <h2>2 · Findings</h2>
+      <p class="sub" id="resultSub">Paste a file or load a sample to start.</p>
+      <div class="kpis" id="kpis" hidden>
+        <div class="kpi p0"><b id="kP0">0</b><span>P0 · blocks</span></div>
+        <div class="kpi p1"><b id="kP1">0</b><span>P1 · behaviour</span></div>
+        <div class="kpi p2"><b id="kP2">0</b><span>P2 · hygiene</span></div>
+        <div class="kpi"><b id="kTotal">0</b><span>findings</span></div>
+      </div>
+      <div class="findings" id="findings"></div>
+      <div class="empty" id="empty">
+        <div class="glyph">§</div>
+        Nothing to analyse yet. The checker runs on every keystroke.
+      </div>
+
+      <h2 style="margin-top:8px">3 · HikariCP pool sizing under virtual threads</h2>
+      <p class="sub">Virtual threads make the connection pool the first bottleneck: every virtual thread that waits for a connection is cheap to spawn, so the pool — not the thread count — caps throughput. Values pre-fill from <code>spring.datasource.hikari.maximum-pool-size</code> and <code>spring.threads.virtual.enabled</code>.</p>
+      <div class="calc">
+        <div><label for="cPool">Pool size</label><input id="cPool" type="number" min="1" max="1000" value="10"></div>
+        <div><label for="cHold">Avg connection hold (ms)</label><input id="cHold" type="number" min="1" max="60000" value="50"></div>
+        <div><label for="cRps">Target DB-bound requests / s</label><input id="cRps" type="number" min="1" max="100000" value="200"></div>
+      </div>
+      <div class="out" id="calcOut"></div>
+
+      <h2>4 · Run the full scan</h2>
+      <p class="sub">The browser pre-check covers the rules marked “here” in the catalog. The CLI scans a whole repository — Java sources, launch scripts, <code>spring.factories</code>, every module — and writes SARIF for GitHub Code Scanning.</p>
+      <pre class="cmd" id="cmdCli"></pre>
+      <pre class="cmd" id="cmdAction"></pre>
+      <details>
+        <summary>Rule catalog · 55 rules (35 Spring Boot 4, 20 JDK 8 → 21/25)</summary>
+        <table id="catalog"><thead><tr><th>ID</th><th>Rule</th><th>Default</th><th>Detects</th><th>Checked</th></tr></thead><tbody></tbody></table>
+      </details>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>sb4-upgrade-scanner 0.3.0 · static readiness heuristics, not proof. Pair every wave with the test suite and a compile probe. Facts verified on 2026-12-19.</div>
+    <div><a href="https://github.com/ViperThanks/sb4-upgrade-scanner" rel="noopener">github.com/ViperThanks/sb4-upgrade-scanner</a> · MIT</div>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<!-- Sample files (plain text blocks: nothing here is interpreted as markup) -->
+<script type="text/plain" id="sample-pom">
+&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;project xmlns="http://maven.apache.org/POM/4.0.0"&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;parent&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+    &lt;version&gt;3.2.12&lt;/version&gt;
+  &lt;/parent&gt;
+  &lt;groupId&gt;com.example&lt;/groupId&gt;
+  &lt;artifactId&gt;orders-service&lt;/artifactId&gt;
+  &lt;version&gt;1.4.0-SNAPSHOT&lt;/version&gt;
+
+  &lt;properties&gt;
+    &lt;java.version&gt;17&lt;/java.version&gt;
+  &lt;/properties&gt;
+
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-boot-starter-json&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    &lt;!-- Pulled in "to be safe" years ago; Boot 4 splits this jar into per-technology modules --&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-boot-autoconfigure&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.projectlombok&lt;/groupId&gt;
+      &lt;artifactId&gt;lombok&lt;/artifactId&gt;
+      &lt;version&gt;1.18.20&lt;/version&gt;
+      &lt;scope&gt;provided&lt;/scope&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;javax.xml.bind&lt;/groupId&gt;
+      &lt;artifactId&gt;jaxb-api&lt;/artifactId&gt;
+      &lt;version&gt;2.2.11&lt;/version&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;javax.annotation&lt;/groupId&gt;
+      &lt;artifactId&gt;javax.annotation-api&lt;/artifactId&gt;
+      &lt;version&gt;1.3.2&lt;/version&gt;
+    &lt;/dependency&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+      &lt;artifactId&gt;spring-boot-starter-undertow&lt;/artifactId&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+
+  &lt;build&gt;
+    &lt;plugins&gt;
+      &lt;plugin&gt;
+        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
+        &lt;artifactId&gt;maven-surefire-plugin&lt;/artifactId&gt;
+        &lt;version&gt;2.22.2&lt;/version&gt;
+      &lt;/plugin&gt;
+    &lt;/plugins&gt;
+  &lt;/build&gt;
+&lt;/project&gt;
+</script>
+
+<script type="text/plain" id="sample-build-kts">
+plugins {
+    java
+    alias(libs.plugins.spring.boot)          // 3.2.12 via gradle/libs.versions.toml
+    alias(libs.plugins.spring.dependency.management)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-json")
+    implementation("org.springframework.boot:spring-boot-autoconfigure")
+    implementation("org.springframework.boot:spring-boot-starter-undertow") {
+        exclude(group = "org.springframework.boot", module = "spring-boot-starter-tomcat")
+    }
+    compileOnly(libs.lombok)
+    implementation(libs.asm)
+    implementation("javax.xml.bind:jaxb-api:2.2.11")
+    implementation("javax.annotation:javax.annotation-api:1.3.2")
+    implementation("com.google.code.findbugs:jsr305:3.0.2")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+}
+</script>
+
+<script type="text/plain" id="sample-catalog">
+[versions]
+boot = "3.2.12"
+asm = "7.1"
+
+[libraries]
+lombok = "org.projectlombok:lombok:1.18.20"
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version = "1.1.4" }
+</script>
+
+<script type="text/plain" id="sample-build-gradle">
+buildscript {
+    dependencies {
+        classpath "org.springframework.boot:spring-boot-gradle-plugin:2.7.18"
+    }
+}
+apply plugin: 'java'
+apply plugin: 'org.springframework.boot'
+
+ext.lombokVersion = '1.18.20'
+sourceCompatibility = '1.8'
+targetCompatibility = JavaVersion.VERSION_1_8
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-hateoas'
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
+    implementation 'cglib:cglib:3.3.0'
+    implementation group: 'javax.xml.soap', name: 'javax.xml.soap-api', version: '1.4.0'
+    runtimeOnly 'mysql:mysql-connector-java:8.0.33'
+}
+
+tasks.withType(JavaCompile) {
+    options.compilerArgs << '-parameters'
+}
+</script>
+
+<script type="text/plain" id="sample-yml">
+server:
+  port: 8080
+  max-http-header-size: 16KB
+  servlet:
+    context-path: /orders
+
+spring:
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://db.internal.example.com:5432/orders
+    username: orders_app
+    password: ${ORDERS_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        use-new-id-generator-mappings: false
+  task:
+    execution:
+      pool:
+        size: 8
+  mvc:
+    static-path-pattern: /static/**
+  resources:
+    cache:
+      cachecontrol:
+        max-age: 3600
+</script>
+
+<script type="text/plain" id="sample-dockerfile-jdk8">
+# Pinned to JDK 8 since 2019: the jar is compiled with target 1.8.
+FROM openjdk:8u212-jre-alpine
+
+WORKDIR /app
+COPY target/orders-service-1.4.0-SNAPSHOT.jar app.jar
+
+# Heap sized by hand when the pod limit was 1Gi and never revisited
+ENV JAVA_OPTS="-Xmx768m -XX:+UseConcMarkSweepGC -XX:MaxPermSize=256m -XX:+UseCGroupMemoryLimitForHeap -XX:+PrintGCDetails"
+
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
+</script>
+
+<script type="text/plain" id="sample-dockerfile-boot3">
+# Build image: Gradle 8.5 on JDK 17 matches the toolchain in build.gradle.kts
+FROM gradle:8.5-jdk17 AS build
+WORKDIR /workspace
+COPY . .
+RUN gradle --no-daemon bootJar
+
+# Runtime image: moved from JDK 11 to 17 during the Boot 3 upgrade and never revisited
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /workspace/build/libs/orders-service-1.4.0-SNAPSHOT.jar app.jar
+
+ENV JAVA_OPTS="-Xmx512m -XX:+UseZGC"
+
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
+</script>
+
+<script type="text/plain" id="sample-java">
+package com.example.orders.web;
+
+import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import javax.annotation.PostConstruct;
+import javax.annotation.Resource;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class OrderController {
+
+    private static final SimpleDateFormat DAY = new SimpleDateFormat("yyyyMMdd");
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Resource
+    private OrderRepository repository;
+
+    @MockBean
+    private InventoryClient inventoryClient;
+
+    @SpyBean
+    private PricingClient pricingClient;
+
+    @PostConstruct
+    void warmUp() {
+        objectMapper.registerModule(new JavaTimeModule());
+        System.out.println(DAY.format(new Date()));
+    }
+
+    @GetMapping("/orders")
+    public String orders(@RequestParam String status) throws Exception {
+        return objectMapper.writeValueAsString(repository.findByStatus(status));
+    }
+
+    URL legacyEndpoint(String spec) throws Exception {
+        return new URL(spec);
+    }
+
+    public SecurityFilterChain chain(HttpSecurity http) throws Exception {
+        http.authorizeRequests().antMatchers("/api/**").authenticated().and().formLogin();
+        return http.build();
+    }
+}
+</script>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------------------------
+// Rule data. `here` rules run in this page; the others need the whole-repository CLI scan.
+// Keep titles in sync with io.quietstack.sb4.rules.* (README rule table).
+// ---------------------------------------------------------------------------------------------
+const RULES = [
+  ["SB4-001","starter-web-mvc","P1","spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4","Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are)."],
+  ["SB4-002","starter-json-jackson","P1","spring-boot-starter-json is renamed to spring-boot-starter-jackson (Jackson 3) in Boot 4","Replace the artifactId with spring-boot-starter-jackson; it brings Jackson 3 (tools.jackson.*)."],
+  ["SB4-003","starter-undertow-removed","P0","spring-boot-starter-undertow was removed: Boot 4 does not support Undertow","Remove the Undertow starter and the Tomcat exclusion; stay on Tomcat (or move to Jetty). Delete Undertow*Customizer classes."],
+  ["SB4-004","starter-hateoas-removed","P0","spring-boot-starter-hateoas was removed in Boot 4 (Spring HATEOAS is no longer a starter)","Remove the starter and depend on org.springframework.hateoas:spring-hateoas directly, or migrate to Spring HATEOAS 3 / remove hypermedia usage."],
+  ["SB4-005","test-jsonpath-dependency","P1","JsonPath is used in tests but not declared; spring-boot-starter-test no longer brings com.jayway.jsonpath transitively","Add com.jayway.jsonpath:json-path with test scope."],
+  ["SB4-006","actuator-package-split","P2","Actuator health and metrics types moved to org.springframework.boot.health / org.springframework.boot.micrometer","Re-target the import to the Boot 4 package and add the matching module (spring-boot-health, spring-boot-micrometer)."],
+  ["SB4-007","autoconfigure-split-imports","P1","Auto-configuration classes moved from spring-boot-autoconfigure into per-technology modules","Re-target the import to the module package (org.springframework.boot.<tech>.autoconfigure) and depend on spring-boot-<tech>."],
+  ["SB4-008","jackson2-imports","P0","Jackson 2 imports (com.fasterxml.jackson.databind/core/datatype) do not exist in Jackson 3","Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation)."],
+  ["SB4-009","jackson2-object-mapper-construction","P0","new ObjectMapper() is not available in Jackson 3 (ObjectMapper is immutable; build a JsonMapper)","Use JsonMapper.builder().build() and inject the Spring-managed JsonMapper."],
+  ["SB4-010","jackson2-spring-types","P1","Spring's Jackson 2 integration types are deprecated in Framework 7; expose a JsonMapper instead","Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer."],
+  ["SB4-011","jackson2-javatime-module","P1","Explicit JavaTimeModule registration is gone in Jackson 3 (java.time support is built-in)","Delete the registerModule(new JavaTimeModule()) call and the jackson-datatype-jsr310 dependency."],
+  ["SB4-012","jackson3-property-ordering","P1","Jackson 3 sorts serialized properties alphabetically by default (Jackson 2 kept declaration order)","Add golden-file JSON contract tests, pin the order with @JsonPropertyOrder, or set spring.jackson.mapper.sort-properties-alphabetically=false during the transition."],
+  ["SB4-013","jackson3-mutable-mapper","P1","ObjectMapper is immutable in Jackson 3: configure(), registerModule(), enable(), ... moved to the builder","Move every configuration call to JsonMapper.builder() and build the mapper once."],
+  ["SB4-014","jackson2-checked-exception","P1","JsonProcessingException / JsonMappingException are gone: Jackson 3 throws unchecked JacksonException","Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException)."],
+  ["SB4-015","mock-bean-removed","P0","@MockBean was removed in Spring Boot 4; use @MockitoBean","Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito)."],
+  ["SB4-016","spy-bean-removed","P0","@SpyBean was removed in Spring Boot 4; use @MockitoSpyBean","Replace with @MockitoSpyBean (org.springframework.test.context.bean.override.mockito)."],
+  ["SB4-017","security-authorize-requests","P0","authorizeRequests() was removed in Spring Security 7","Use authorizeHttpRequests() and the lambda DSL."],
+  ["SB4-018","security-ant-matchers","P0","antMatchers()/mvcMatchers()/regexMatchers() were removed in Spring Security 7","Use requestMatchers(String...) / requestMatchers(HttpMethod, ...)."],
+  ["SB4-019","security-and-chaining","P0","and() chaining was removed in Spring Security 7","Remove and(): the DSL returns the same builder after each call."],
+  ["SB4-020","security-configurer-adapter","P0","WebSecurityConfigurerAdapter was removed in Spring Security 7","Declare a SecurityFilterChain bean instead."],
+  ["SB4-021","security-noarg-configurer-chaining","P0","No-arg configurer methods (csrf(), formLogin(), httpBasic(), ...) were removed in Spring Security 7","Use the lambda forms: csrf(it -> {}), formLogin(CustomizerDefaults::withDefaults), httpBasic(CustomizerDefaults::withDefaults)."],
+  ["SB4-022","security-removed-api","P0","User.withDefaultPasswordEncoder(), ignoringAntMatchers() and other 6.x deprecations were removed in Security 7","Use the documented replacements."],
+  ["SB4-023","security-deprecated-matcher","P1","AntPathRequestMatcher / MvcRequestMatcher are deprecated in Spring Security 7","Use PathPatternRequestMatcher."],
+  ["SB4-024","javax-remnants","P1","Java EE javax.* imports have no place on the Jakarta EE 11 classpath","Switch to the jakarta.* namespace."],
+  ["SB4-025","hibernate7-removed-api","P1","Hibernate ORM 7 removed Session.doWork(), ResultTransformer, org.hibernate.Criteria, @Type(\"...\") and versioned dialects","Use the Hibernate 7 replacements."],
+  ["SB4-026","jpa-deprecated-properties","P2","Hibernate/JPA properties that no longer exist or no longer have an effect","Delete the property; Hibernate 7 detects the dialect itself."],
+  ["SB4-027","boot4-moved-properties","P1","Spring Boot 4 moved or removed this configuration key","Rename the key; the old one is silently ignored."],
+  ["SB4-028","vt-hikari-pool-size","P1","spring.threads.virtual.enabled=true with a default or tiny HikariCP maximum-pool-size (connection pool exhaustion)","Size the pool deliberately to database capacity and bulkhead database-bound work."],
+  ["SB4-029","vt-synchronized-blocking","P2","synchronized block or method containing blocking calls (carrier pinning on JDK 21–23; serialized virtual threads everywhere)","Replace synchronized with ReentrantLock around blocking calls."],
+  ["SB4-030","vt-threadlocal-footprint","P2","ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads","Use ScopedValues or explicit context parameters; avoid static formatters."],
+  ["SB4-031","vt-fixed-thread-pool","P2","Platform-thread pool used for I/O-bound work while virtual threads are (or will be) enabled","Drop the pool settings; use spring.task.execution.simple.concurrency-limit under virtual threads."],
+  ["SB4-032","compiler-parameters-flag","P0","@RequestParam/@PathVariable without explicit name and no -parameters compiler flag (parameter names are no longer discovered)","Add <parameters>true</parameters> (Maven), apply the Spring Boot plugin or add -parameters (Gradle), or give every annotation an explicit name."],
+  ["SB4-033","framework7-removed-api","P0","Spring Framework 7 removed 6.x deprecations (Netty4ClientHttpRequestFactory, LocalVariableTableParameterNameDiscoverer, setUseSuffixPatternMatch, ...)","Use the documented replacements."],
+  ["SB4-034","direct-autoconfigure-dependency","P1","Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules)","Depend on the specific spring-boot-<tech> module(s) you use."],
+  ["SB4-035","jackson3-enum-features","P0","Enum (de)serialization feature constants moved to tools.jackson.databind.cfg.EnumFeature","Reference the constants on EnumFeature and add enum round-trip tests."],
+  ["JDK-001","spring-factories-autoconfiguration","P0","META-INF/spring.factories still registers auto-configurations under EnableAutoConfiguration (silently dropped since Boot 3)","Move the entries to META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports."],
+  ["JDK-002","jvm-flags-removed","P0","JVM flags removed before JDK 21 in Dockerfiles, launch scripts and manifests (CMS, PermGen, legacy GC logging)","Delete the flags or move to -Xlog / the replacements below."],
+  ["JDK-003","jdk8-ee-internal-packages","P0","Java EE packages and JDK 8 internals removed from the JDK (javax.xml.bind, javax.xml.ws, javax.activation, CORBA, sun.misc.BASE64*, com.sun.image.codec)","Add the Jakarta artifact for the API you keep or migrate to the jakarta.* namespace."],
+  ["JDK-004","security-manager-thread-stop","P0","SecurityManager / AccessController (JEP 411, disabled by JEP 486) and Thread.stop()/suspend()/resume()","Remove the SecurityManager code; replace Thread.stop with interrupt()."],
+  ["JDK-005","sun-misc-unsafe","P0","Direct sun.misc.Unsafe memory and field access (JEP 471 deprecation, JEP 498 terminal warnings in JDK 24)","Replace with VarHandle (JEP 456) or the FFM API (JEP 454)."],
+  ["JDK-006","reflection-jdk-internals","P1","setAccessible(true) without --add-opens (InaccessibleObjectException since JDK 17, JEP 403) or Class.forName on sun.*/com.sun.* classes","Add --add-opens to every launch file or stop reaching into JDK internals."],
+  ["JDK-007","cldr-locale-shift","P1","SimpleDateFormat / DateFormat.get*Instance with the implicit default or a zh_CN locale (CLDR is the default locale data since JDK 9, JEP 252)","Pass Locale.ROOT for machine-readable output."],
+  ["JDK-008","default-charset-utf8","P1","Charset-dependent I/O without an explicit charset (JEP 400: the default charset is UTF-8 since JDK 18)","Pass StandardCharsets.UTF_8 explicitly."],
+  ["JDK-009","legacy-bytecode-libraries","P0","Bytecode/reflection libraries incompatible with JDK 21/25 (Lombok < 1.18.30, fastjson 1.x, cglib, ASM < 9.5, Groovy < 4, Javassist < 3.29, Kryo < 5.4, Byte Buddy < 1.14.9)","Bump each library to the stated minimum (or replace it) before the JDK 21 build."],
+  ["JDK-010","finalize-override","P1","finalize() override (deprecated for removal by JEP 421 in JDK 18)","Use Cleaner or explicit resource management."],
+  ["JDK-011","boxed-constructor","P1","new Integer/Long/Double/Boolean/... constructors (terminally deprecated since JDK 16, JEP 390)","Use valueOf() or autoboxing."],
+  ["JDK-012","javax-annotation-remnants","P0","javax.annotation.PostConstruct/PreDestroy/Resource/Generated/Nullable (left the JDK in 11; Boot 3+ only processes jakarta.annotation, JSR-305 has no successor)","Switch to jakarta.annotation; move JSR-305 nullness annotations to org.jspecify."],
+  ["JDK-013","jvm-container-memory","P1","Container JVM memory misconfiguration: removed -XX:+UseCGroupMemoryLimitForHeap, or a hardcoded -Xmx with no -XX:MaxRAMPercentage","Remove the removed flag; prefer -XX:MaxRAMPercentage over a fixed -Xmx."],
+  ["JDK-014","url-constructor-deprecated","P1","new URL(String) constructors are deprecated since JDK 20 (checked MalformedURLException, DNS in equals/hashCode)","Use URI.create(spec).toURL()."],
+  ["JDK-015","nashorn-removed","P1","Nashorn usage: jdk.nashorn.* imports or ScriptEngineManager.getEngineByName(\"nashorn\"/\"javascript\") (removed in JDK 15, JEP 372)","Add GraalJS or port the script to Java."],
+  ["JDK-016","jdk-internal-api-usage","P1","javax.xml.soap, sun.reflect.Reflection, sun.nio.ch.DirectBuffer and com.sun.xml.internal usage (removed from the JDK or strongly encapsulated)","Use the Jakarta / public replacements."],
+  ["JDK-017","jvm-zgc-generational","P1","ZGC mode not pinned: -XX:+UseZGC without -XX:+ZGenerational (JDK 21 runs non-generational), or -XX:-ZGenerational (ignored since JDK 24)","Add -XX:+ZGenerational next to -XX:+UseZGC."],
+  ["JDK-018","legacy-date-formatting","P2","java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8)","Use java.time and DateTimeFormatter."],
+  ["JDK-019","pinned-toolchain","P1","Maven or Gradle compiler pinned below release 17 (source/target 1.8, sourceCompatibility 1.8, toolchain 8), maven-compiler-plugin < 3.11, maven-surefire-plugin < 3.0, Gradle wrapper < 8.5, or a base image below JDK 21","Set release 21 (Maven) or a 21 toolchain (Gradle); pin the plugins; run Gradle 8.5+; move every base image to JDK 21+."],
+  ["JDK-020","exit-exec-finalizers","P1","System.exit in service code, Runtime.exec(String) (deprecated since JDK 18) and the removed runFinalizersOnExit / deprecated runFinalization","Throw instead of exiting; use ProcessBuilder."]
+];
+const RULE = Object.fromEntries(RULES.map(r => [r[0], {id: r[0], name: r[1], sev: r[2], title: r[3], fix: r[4]}]));
+const HERE = new Set(["SB4-001","SB4-002","SB4-003","SB4-004","SB4-006","SB4-007","SB4-008","SB4-009","SB4-010","SB4-011","SB4-012","SB4-013","SB4-014","SB4-015","SB4-016","SB4-017","SB4-018","SB4-019","SB4-020","SB4-021","SB4-023","SB4-024","SB4-026","SB4-027","SB4-028","SB4-029","SB4-031","SB4-032","SB4-034","SB4-035",
+                      "JDK-002","JDK-003","JDK-005","JDK-007","JDK-008","JDK-009","JDK-012","JDK-013","JDK-014","JDK-015","JDK-016","JDK-017","JDK-018","JDK-019","JDK-020"]);
+
+// ---------------------------------------------------------------------------------------------
+// Facts tables (mirror io.quietstack.sb4.rules.Facts)
+// ---------------------------------------------------------------------------------------------
+const MOVED_PROPERTIES = {
+  "spring.mvc.static-path-pattern": "spring.web.resources.static-path-pattern",
+  "spring.mvc.locale": "spring.web.locale",
+  "spring.mvc.locale-resolver": "spring.web.locale-resolver",
+  "server.max-http-header-size": "server.max-http-request-header-size",
+  "spring.mvc.pathmatch.matching-strategy": "",
+  "spring.mvc.converters.preferred-json-mapper": "",
+  "server.tomcat.max-http-form-post-size": "",
+  "server.tomcat.max-swallow-size": ""
+};
+const MOVED_PROPERTY_PREFIXES = {"spring.resources.": "spring.web.resources."};
+const DEPRECATED_JPA_PROPERTIES = ["spring.jpa.properties.hibernate.dialect","spring.jpa.properties.hibernate.id.new_generator_mappings","spring.jpa.properties.hibernate.transaction.jta_platform","spring.jpa.hibernate.use-new-id-generator-mappings"];
+const REMOVED_JVM_FLAGS = {
+  UseConcMarkSweepGC:["JDK 14 (JEP 363)","-XX:+UseG1GC (default) or -XX:+UseZGC",true],
+  UseParNewGC:["JDK 14 (JEP 363)","none",true],
+  CMSParallelRemarkEnabled:["JDK 14 (JEP 363)","-XX:+UseG1GC (default)",true],
+  CMSInitiatingOccupancyFraction:["JDK 14 (JEP 363)","-XX:InitiatingHeapOccupancyPercent (G1)",true],
+  UseCMSCompactAtFullCollection:["JDK 14 (JEP 363)","-XX:+UseG1GC (default)",true],
+  CMSFullGCsBeforeCompaction:["JDK 14 (JEP 363)","-XX:+UseG1GC (default)",true],
+  UseCMSInitiatingOccupancyOnly:["JDK 14 (JEP 363)","-XX:+UseG1GC (default)",true],
+  PermSize:["JDK 8 (JEP 122)","-XX:MaxMetaspaceSize",true],
+  MaxPermSize:["JDK 8 (JEP 122)","-XX:MaxMetaspaceSize",true],
+  UseAdaptivePermGenSizePolicy:["JDK 8 (JEP 122)","-XX:MaxMetaspaceSize",true],
+  AggressiveOpts:["JDK 11","none",true],
+  TraceClassLoading:["JDK 9 (JEP 158)","-Xlog:class+load=info",true],
+  TraceClassUnloading:["JDK 9 (JEP 158)","-Xlog:class+unload=info",true],
+  PrintGCDetails:["JDK 9 (JEP 158)","-Xlog:gc*:file=gc.log:time,uptime,level,tags",false],
+  PrintGC:["JDK 9 (JEP 158)","-Xlog:gc",false],
+  PrintGCDateStamps:["JDK 9 (JEP 158)","-Xlog:gc* with the time decorator",true],
+  PrintGCTimeStamps:["JDK 9 (JEP 158)","-Xlog:gc* with the uptime decorator",true],
+  PrintGCCause:["JDK 9 (JEP 158)","-Xlog:gc*",true],
+  PrintHeapAtGC:["JDK 9 (JEP 158)","-Xlog:gc+heap=trace",true],
+  PrintGCApplicationStoppedTime:["JDK 9 (JEP 158)","-Xlog:safepoint",true],
+  PrintTLAB:["JDK 9 (JEP 158)","-Xlog:gc+tlab=trace",true],
+  PrintSafepointStatistics:["JDK 9 (JEP 158)","-Xlog:safepoint=debug",true],
+  UseSplitVerifier:["JDK 13","none",true],
+  UseBiasedLocking:["JDK 18 (JEP 374)","none",true],
+  UseCompressedStrings:["JDK 9","-XX:+CompactStrings",true],
+  UseFastAccessorMethods:["JDK 9","none",true],
+  UseCGroupMemoryLimitForHeap:["JDK 10 (JEP 307)","-XX:MaxRAMPercentage or -XX:+UseContainerSupport",true]
+};
+const LEGACY_LIBRARIES = [
+  ["org.projectlombok","lombok","1.18.30",true,"Lombok hooks javac internals: versions before 1.18.30 fail on JDK 21 (NoSuchFieldError on JCImport) — set 1.18.30 or later"],
+  ["com.alibaba","fastjson","2.0.0",true,"fastjson 1.x is out of maintenance and its Unsafe/ASM paths choke on JDK 21 class files — move to com.alibaba.fastjson2:fastjson2"],
+  ["cglib","cglib",null,false,"the standalone CGLIB library is dead (3.3.0, 2019) and embeds an ASM release that cannot read JDK 17+ class files — remove it or switch to Byte Buddy"],
+  ["org.ow2.asm","asm","9.5",false,"ASM 9.5 is the first release that parses Java 21 class files (major 65); older versions throw 'Unsupported class file major version 65' — upgrade to 9.6 or later"],
+  ["org.codehaus.groovy","groovy","4.0.0",false,"Groovy 3.x predates JDK 17: its class reader rejects class files above major 60 — upgrade to Groovy 4.0.x"],
+  ["org.javassist","javassist","3.29.0",true,"Javassist 3.29 added Java 21 class file support; older versions throw 'unsupported major version' on JDK 21+ — upgrade to 3.29.0-GA or later"],
+  ["com.esotericsoftware","kryo","5.4.0",false,"Kryo 5.4 is the first release that supports JDK 21; older releases fail with IllegalAccessError on 17+ — upgrade to 5.4 or later"],
+  ["net.bytebuddy","byte-buddy","1.14.9",false,"Byte Buddy 1.14.9 added Java 21 (class file 65) support; older versions fail Mockito, Hibernate and MockMvc — upgrade to 1.14.9 or later"]
+];
+const JAVA_EE_ARTIFACTS = {
+  "javax.xml.bind:jaxb-api":["2.3","Java EE JAXB API: the JDK stopped shipping JAXB in 11 (JEP 320); for Boot 3/4 switch to jakarta.xml.bind:jakarta.xml.bind-api"],
+  "javax.xml.ws:jaxws-api":[null,"Java EE JAX-WS API without a runtime: the JDK stopped shipping it in 11 (JEP 320) — move to jakarta.xml.ws"],
+  "javax.jws:javax.jws-api":[null,"Java EE JAX-WS annotation API: the JDK stopped shipping it in 11 (JEP 320) — use jakarta.jws:jakarta.jws-api"],
+  "javax.activation:javax.activation-api":[null,"Java EE JAF API: the JDK stopped shipping it in 11 (JEP 320) — use jakarta.activation:jakarta.activation-api"],
+  "javax.activation:activation":[null,"JAF 1.1 jar from the JDK 6 era: the JDK stopped shipping JAF in 11 (JEP 320) — use jakarta.activation:jakarta.activation-api"],
+  "javax.xml.soap:javax.xml.soap-api":[null,"Java EE SAAJ API: the JDK stopped shipping it in 11 (JEP 320) — use jakarta.xml.soap:jakarta.xml.soap-api"]
+};
+const STARTERS = [
+  ["org.springframework.boot:spring-boot-starter-web","SB4-001","spring-boot-starter-web is deprecated in Boot 4; the MVC starter is now spring-boot-starter-webmvc"],
+  ["org.springframework.boot:spring-boot-starter-json","SB4-002","spring-boot-starter-json is deprecated in Boot 4; the Jackson starter is now spring-boot-starter-jackson"],
+  ["org.springframework.boot:spring-boot-starter-undertow","SB4-003","spring-boot-starter-undertow does not exist in Boot 4; the dependency no longer resolves, so the build fails"],
+  ["org.springframework.boot:spring-boot-starter-hateoas","SB4-004","spring-boot-starter-hateoas does not exist in Boot 4"],
+  ["org.springframework.boot:spring-boot-autoconfigure","SB4-034","spring-boot-autoconfigure is no longer a monolithic jar in Boot 4; declare the specific spring-boot-<tech> module"]
+];
+
+// ---------------------------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------------------------
+function esc(s){return String(s ?? "").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function lines(text){return text ? text.replace(/\r\n?/g,"\n").split("\n") : []}
+/** Comment-free copy of one line; string literals are kept so `//` inside a URL or `#` inside a value survives. */
+function stripComments(line, hash){
+  let out = "", q = null;
+  for (let i = 0; i < line.length; i++){
+    const c = line[i];
+    if (q){ out += c; if (c === "\\" && i + 1 < line.length){ out += line[++i]; continue; } if (c === q) q = null; continue; }
+    if (c === '"' || c === "'"){ q = c; out += c; continue; }
+    if (c === "/" && line[i+1] === "/") break;
+    if (hash && c === "#") break;
+    out += c;
+  }
+  return out;
+}
+function trim(s){ return s.length > 150 ? s.slice(0,149) + "…" : s }
+/** Dotted versions: numeric runs numerically, pre-release suffixes rank below the release (same as the CLI). */
+function cmpVersion(a, b){
+  const ta = String(a).match(/\d+|\D+/g) || [], tb = String(b).match(/\d+|\D+/g) || [];
+  const rank = s => !s ? 1 : /snapshot|alpha|beta|rc|-m|^m|cr|preview/i.test(s) ? 0 : /ga|final|release/i.test(s) ? 2 : 1;
+  for (let i = 0; i < Math.max(ta.length, tb.length); i++){
+    const x = ta[i] || "", y = tb[i] || "";
+    if (x === y) continue;
+    const xn = /^\d/.test(x), yn = /^\d/.test(y);
+    if (xn && yn) return Number(x) - Number(y);
+    if (!x || !y) return rank(x) - rank(y);
+    return x < y ? -1 : 1;
+  }
+  return 0;
+}
+function majorOf(v){ const m = String(v || "").match(/^(?:1\.)?(\d+)/); return m ? Number(m[1]) : null }
+
+// ---------------------------------------------------------------------------------------------
+// The checker. files = [{name, kind, text}] with kind in pom | gradle | catalog | yml | docker | java.
+// Returns findings [{rule, sev, file, line, snippet, message}] sorted like the CLI (P0 → P1 → P2, rule, file, line).
+// ---------------------------------------------------------------------------------------------
+const SB4 = {
+  check(files){
+    const out = [];
+    const add = (rule, sev, file, line, snippet, message) => out.push({rule, sev: sev || RULE[rule].sev, file, line, snippet: trim((snippet || "").trim()), message});
+    const facts = SB4.facts(files);
+    // build files first so later rules see the declared dependencies and the compiler facts
+    const order = {pom: 0, gradle: 1, catalog: 2, yml: 3, docker: 4, java: 5};
+    for (const f of [...files].sort((a, b) => order[a.kind] - order[b.kind])){
+      if (!f.text || !f.text.trim()) continue;
+      if (f.kind === "pom") SB4.pom(f, facts, add);
+      else if (f.kind === "gradle") SB4.gradle(f, facts, add);
+      else if (f.kind === "yml") SB4.yaml(f, facts, add);
+      else if (f.kind === "docker") SB4.docker(f, facts, add);
+      else if (f.kind === "java") SB4.java(f, facts, add);
+    }
+    const rank = {P0: 0, P1: 1, P2: 2};
+    out.sort((a, b) => rank[a.sev] - rank[b.sev] || a.rule.localeCompare(b.rule) || a.file.localeCompare(b.file) || a.line - b.line);
+    return {findings: out, facts};
+  },
+
+  /** Repository-level facts derived from every pasted file — the same facts the CLI derives for a whole tree. */
+  facts(files){
+    const facts = {deps: [], mavenParent: null, gradlePlugin: null, gradleApplied: false, parameters: false, release: null, versions: {}, catalog: {}, catalogPlugins: {}};
+    for (const f of files){
+      if (f.kind === "catalog"){
+        let table = "";
+        for (const raw of lines(f.text)){
+          const l = stripComments(raw, true).trim();
+          if (!l) continue;
+          if (/^\[.*\]$/.test(l)){ table = l.replace(/[\[\]]/g, "").trim(); continue; }
+          if (table !== "libraries" && table !== "versions" && table !== "plugins") continue;
+          const m = l.match(/^([\w."'-]+)\s*=\s*(.+)$/); if (!m) continue;
+          const key = m[1].replace(/["']/g, ""), v = m[2];
+          const inline = k => (v.match(new RegExp("\\b" + k + "\\s*=\\s*\"([^\"]+)\"")) || [])[1];
+          if (table === "versions"){ if (!(key in facts.versions)) facts.versions[key] = v.replace(/^["']|["']$/g, ""); continue; }
+          if (table === "plugins"){ const alias = key.replace(/-/g, "."); if (inline("id") && !facts.catalogPlugins[alias]) facts.catalogPlugins[alias] = {id: inline("id"), version: inline("version") || (inline("version.ref") ? facts.versions[inline("version.ref")] : null)}; continue; }
+          const version = inline("version") || (inline("version.ref") ? facts.versions[inline("version.ref")] : null);
+          if (/^["'][^"']+["']$/.test(v)){ const p = v.slice(1, -1).split(":"); facts.catalog[key] = {g: p[0], a: p[1], v: p[2] || null}; }
+          else if (inline("module")){ const p = inline("module").split(":"); facts.catalog[key] = {g: p[0], a: p[1], v: version}; }
+          else if (inline("group") && inline("name")) facts.catalog[key] = {g: inline("group"), a: inline("name"), v: version};
+        }
+      }
+    }
+    for (const f of files){
+      if (f.kind === "pom"){
+        const text = f.text;
+        const parent = text.match(/<parent>[\s\S]*?<artifactId>spring-boot-starter-parent<\/artifactId>[\s\S]*?<version>([^<]+)<\/version>/);
+        if (parent && !facts.mavenParent) facts.mavenParent = parent[1].trim();
+        if (/<parameters>true<\/parameters>/.test(text) || /<maven\.compiler\.parameters>true</.test(text)) facts.parameters = true;
+        if (!facts.release){
+          const rel = (text.match(/<maven\.compiler\.release>([^<]+)</) || text.match(/<release>([^<]+)</) || [])[1] || (text.match(/<java\.version>([^<]+)<\/java\.version>/) || [])[1];
+          if (rel) facts.release = rel.trim();
+        }
+        for (const d of SB4.pomDeps(f)) facts.deps.push(d);
+      } else if (f.kind === "gradle"){
+        let releaseConfigured = false;
+        lines(f.text).forEach((raw, i) => {
+          const l = stripComments(raw, false);
+          let m;
+          const prop = l.match(/\b(?:val|var)\s+(\w+)\s*(?::\s*[\w<>?]+)?\s*=\s*["']([^"']*)["']/) || l.match(/\b(?:ext|extra)\s*[.\[]?\s*["']?(\w+)["']?\s*\]?\s*=\s*["']([^"']*)["']/) || l.match(/^\s*(\w+)\s*=\s*["']([^"']*)["']\s*$/);
+          if (prop && !(prop[1] in facts.versions)) facts.versions[prop[1]] = prop[2];
+          if ((m = l.match(/\bid\s*\(\s*["']org\.springframework\.boot["']\s*\)\s*(?:version\s*\(?\s*["']([^"']*)["'])?/)) || (m = l.match(/\bid\s+["']org\.springframework\.boot["'](?:\s+version\s+["']([^"']*)["'])?/))){
+            if (!facts.gradlePlugin && m[1]) facts.gradlePlugin = m[1];
+            if (!/apply\s*=?\s*false/.test(l)) facts.gradleApplied = true;
+          }
+          if ((m = l.match(/\balias\s*\(\s*libs\.plugins\.spring[-.]boot\s*\)/)) && facts.catalogPlugins["spring.boot"]){
+            if (!facts.gradlePlugin) facts.gradlePlugin = facts.catalogPlugins["spring.boot"].version;
+            if (!/apply\s*=?\s*false/.test(l)) facts.gradleApplied = true;
+          }
+          if ((m = l.match(/spring-boot-gradle-plugin:([\d.]+)/)) && !facts.gradlePlugin){ facts.gradlePlugin = m[1]; facts.gradleApplied = true; }
+          if (/-parameters/.test(l) || /\bparameters\s*=\s*true/.test(l)) facts.parameters = true;
+          if (!facts.release && !releaseConfigured){
+            if ((m = l.match(/(?:options\.)?release\s*(?:=|\.set\()\s*(\d+)/)) || (m = l.match(/languageVersion\s*(?:=|\.set\()\s*(?:JavaLanguageVersion\.of\(\s*)?(\d+)/)) || (m = l.match(/jvmToolchain\s*\(\s*(\d+)/))){ facts.release = m[1]; releaseConfigured = true; }
+            else if ((m = l.match(/(?:sourceCompatibility|targetCompatibility)\s*=\s*(?:JavaVersion\.)?VERSION_?(1_)?(\d+)/)) || (m = l.match(/(?:sourceCompatibility|targetCompatibility)\s*=\s*["'](?:1\.)?(\d+)/))) facts.release = m[1];
+          }
+        });
+        for (const d of SB4.gradleDeps(f, facts)) facts.deps.push(d);
+      }
+    }
+    facts.bootVersion = facts.mavenParent || facts.gradlePlugin;
+    facts.parameters = facts.parameters || !!facts.mavenParent || facts.gradleApplied;
+    facts.usesJackson = facts.deps.some(d => /jackson|starter-(web|json|webmvc|data-jpa|security)$/.test(d.a));
+    return facts;
+  },
+
+  /** POM dependencies: {g, a, v, scope, line, snippet}; ${property} versions resolve inside the pasted POM. */
+  pomDeps(f){
+    const out = [], text = f.text, ls = lines(text), re = /<dependency>([\s\S]*?)<\/dependency>/g; let m;
+    while ((m = re.exec(text))){
+      const body = m[1];
+      const g = (body.match(/<groupId>([^<]+)<\/groupId>/) || [])[1], a = (body.match(/<artifactId>([^<]+)<\/artifactId>/) || [])[1];
+      if (!g || !a) continue;
+      let v = (body.match(/<version>([^<]+)<\/version>/) || [])[1];
+      if (v && /^\$\{[\w.-]+\}$/.test(v)){ const key = v.slice(2, -1); v = (text.match(new RegExp("<" + key.replace(/\./g, "\\.") + ">([^<]+)<")) || [])[1] || v; }
+      const scope = (body.match(/<scope>([^<]+)<\/scope>/) || [])[1];
+      const base = text.slice(0, m.index).split("\n").length;
+      const line = base + body.slice(0, body.indexOf("<artifactId>" + a)).split("\n").length - 1;
+      out.push({g, a, v, scope, file: f.name, line, snippet: ls[line - 1] || ""});
+    }
+    return out;
+  },
+
+  /** Gradle dependencies from string, map and catalog notation; versions resolve through val/ext placeholders and the pasted catalog. */
+  gradleDeps(f, facts){
+    const out = [], plugins = facts.catalog.plugins || {};
+    const resolve = v => { if (v == null) return null; const mm = String(v).match(/^\$\{?([\w.-]+)\}?$/); if (!mm) return v; const key = mm[1].replace(/^(project|rootProject)\./, ""); return facts.versions[key] != null ? facts.versions[key] : null; };
+    lines(f.text).forEach((raw, i) => {
+      const l = stripComments(raw, false); let m;
+      if ((m = l.match(/^\s*(\w+)\s*\(\s*libs\.((?!plugins\.)[\w.-]+)\s*\)/)) || (m = l.match(/^\s*(\w+)\s+libs\.((?!plugins\.)[\w.-]+)\s*$/))){
+        const lib = facts.catalog[m[2]] || facts.catalog[m[2].replace(/\./g, "-")] || facts.catalog[m[2].replace(/-/g, ".")];
+        if (lib) out.push({...lib, scope: m[1], file: f.name, line: i + 1, snippet: raw});
+        return;
+      }
+      if ((m = l.match(/\bgroup\s*[:=]\s*["']([^"']+)["']/)) && /\bname\s*[:=]\s*["']([^"']+)["']/.test(l)){
+        const name = l.match(/\bname\s*[:=]\s*["']([^"']+)["']/)[1], v = (l.match(/\bversion\s*[:=]\s*["']([^"']+)["']/) || [])[1];
+        const scope = (l.slice(0, m.index).match(/(\w+)\s*\(?\s*$/) || [])[1];
+        out.push({g: m[1], a: name, v: resolve(v), scope, file: f.name, line: i + 1, snippet: raw});
+        return;
+      }
+      if ((m = l.match(/^\s*(\w+)\s*\(?\s*["']([\w.\-]+):([\w.\-]+)(?::([^"'@]+))?["']/)) && !["classpath", "mavenBom", "platform", "enforcedPlatform", "id", "alias"].includes(m[1])){
+        out.push({g: m[2], a: m[3], v: resolve(m[4]), scope: m[1], file: f.name, line: i + 1, snippet: raw});
+      }
+    });
+    return out;
+  },
+
+  /** The dependency rules the CLI shares between pom.xml and Gradle files (SB4-001..004/034, JDK-003/009/012). */
+  dependencyRules(d, facts, add){
+    const coords = d.g + ":" + d.a, scope = d.scope && /^test/.test(d.scope) ? " (test scope)" : "";
+    for (const [c, rule, msg] of STARTERS) if (coords === c) add(rule, null, d.file, d.line, d.snippet, msg);
+    for (const [g, prefix, min, exact, note] of LEGACY_LIBRARIES){
+      if (d.g !== g || !(exact ? d.a === prefix : d.a.startsWith(prefix))) continue;
+      if (d.v == null){
+        const bm = majorOf(facts.bootVersion);
+        if (prefix === "lombok" && bm != null && bm <= 2) add("JDK-009", "P0", d.file, d.line, d.snippet, "org.projectlombok:lombok has no version: Spring Boot " + facts.bootVersion + " manages 1.18.24 or older, which fails on JDK 21 — set 1.18.30 or newer");
+        continue;
+      }
+      if (min != null && cmpVersion(d.v, min) >= 0) continue;
+      add("JDK-009", "P0", d.file, d.line, d.snippet, coords + ":" + d.v + " — " + note + scope);
+    }
+    const ee = JAVA_EE_ARTIFACTS[coords];
+    if (ee){
+      const old = ee[0] != null && d.v != null && cmpVersion(d.v, ee[0]) < 0;
+      add("JDK-003", old ? "P0" : "P1", d.file, d.line, d.snippet, coords + (d.v ? ":" + d.v : "") + " — " + (old ? d.v + " predates the JDK 11-compatible " + ee[0] + " line; " : "") + ee[1]);
+    }
+    if (coords === "javax.annotation:javax.annotation-api") add("JDK-012", "P1", d.file, d.line, d.snippet, "javax.annotation:javax.annotation-api is only needed while javax.annotation imports remain: it is not managed by Boot 3/4 and it hides the lifecycle trap (javax @PostConstruct is never invoked) — replace with jakarta.annotation:jakarta.annotation-api");
+    if (coords === "com.google.code.findbugs:jsr305") add("JDK-012", "P1", d.file, d.line, d.snippet, "com.google.code.findbugs:jsr305 carries javax.annotation.Nullable/Nonnull with no Jakarta successor — migrate usages to org.jspecify:jspecify and drop the dependency");
+  },
+
+  pom(f, facts, add){
+    for (const d of SB4.pomDeps(f)) SB4.dependencyRules(d, facts, add);
+    const text = f.text, ls = lines(text);
+    ls.forEach((raw, i) => {
+      let m;
+      if ((m = raw.match(/<\s*(source|target|maven\.compiler\.source|maven\.compiler\.target)\s*>\s*([^<]+?)\s*</))) add("JDK-019", "P1", f.name, i + 1, raw, "<" + m[1] + ">" + m[2] + "</…> on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247) — replace with <maven.compiler.release>21</maven.compiler.release>");
+      else if ((m = raw.match(/<\s*(release|maven\.compiler\.release|java\.version)\s*>\s*([^<]+?)\s*</))){ const mj = majorOf(m[2]); if (mj != null && mj < 17) add("JDK-019", "P1", f.name, i + 1, raw, "<" + m[1] + ">" + m[2] + "</…> pins the build to Java " + mj + ": Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (maven.compiler.release) before touching the base image"); }
+    });
+    const pluginRe = /<plugin>([\s\S]*?)<\/plugin>/g; let p;
+    while ((p = pluginRe.exec(text))){
+      const body = p[1];
+      const artifact = (body.match(/<artifactId>(maven-compiler-plugin|maven-surefire-plugin)<\/artifactId>/) || [])[1];
+      const version = (body.match(/<version>([^<]+)<\/version>/) || [])[1];
+      if (!artifact) continue;
+      const compiler = artifact === "maven-compiler-plugin", min = compiler ? "3.11.0" : "3.0.0", recommended = compiler ? "3.13.0" : "3.2.5";
+      const note = compiler ? "the first release validated on JDK 19+; older releases rely on plexus-compiler versions that break on JDK 21/25 and mishandle --release and <parameters>" : "the 2.x forked booter fails on JDK 17+ ('The forked VM terminated without properly saying goodbye')";
+      const base = text.slice(0, p.index).split("\n").length;
+      const line = base + body.slice(0, body.indexOf("<artifactId>" + artifact)).split("\n").length - 1;
+      if (version == null){
+        const bm = majorOf(facts.mavenParent);
+        if (bm != null && bm <= 2 && /(^|\/)pom\.xml$/.test(f.name)) add("JDK-019", "P1", f.name, line, ls[line - 1], artifact + " version inherited from spring-boot-starter-parent " + facts.mavenParent + " (" + (compiler ? "3.10.x or older" : "2.22.x") + "): " + note + " — pin " + recommended + " or newer explicitly");
+      } else if (cmpVersion(version, min) < 0){
+        add("JDK-019", "P1", f.name, line, ls[line - 1], artifact + " " + version + " is older than " + min + ": " + note + " — pin " + recommended + " or newer");
+      }
+    }
+  },
+
+  gradle(f, facts, add){
+    for (const d of SB4.gradleDeps(f, facts)) SB4.dependencyRules(d, facts, add);
+    const hasRelease = /(?:options\.)?release\s*(?:=|\.set\()\s*\d+|languageVersion\s*(?:=|\.set\()|jvmToolchain\s*\(/.test(f.text);
+    lines(f.text).forEach((raw, i) => {
+      const l = stripComments(raw, false); let m;
+      if ((m = l.match(/(?:sourceCompatibility|targetCompatibility)\s*=\s*([^;]+);?\s*$/))){
+        if (!hasRelease) add("JDK-019", "P1", f.name, i + 1, raw, l.match(/(sourceCompatibility|targetCompatibility)/)[1] + " = " + m[1].trim() + " on a JDK 21/25 build: javac still links against the JDK running the build (no --release guard, JEP 247) — replace with options.release.set(21) on the JavaCompile tasks or a JavaLanguageVersion.of(21) toolchain");
+        return;
+      }
+      if ((m = l.match(/(?:options\.)?release\s*(?:=|\.set\()\s*(\d+)/)) || (m = l.match(/languageVersion\s*(?:=|\.set\()\s*(?:JavaLanguageVersion\.of\(\s*)?(\d+)/)) || (m = l.match(/jvmToolchain\s*\(\s*(\d+)/))){
+        if (Number(m[1]) < 17) add("JDK-019", "P1", f.name, i + 1, raw, (/\brelease\b/.test(m[0]) ? "release " : /jvmToolchain/.test(m[0]) ? "jvmToolchain " : "languageVersion ") + m[1] + " pins the build to Java " + m[1] + ": Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (toolchain { languageVersion = JavaLanguageVersion.of(21) }) before touching the base image");
+      }
+    });
+  },
+
+  /** application.yml / properties: flattened keys with line numbers, then the property and virtual-thread rules. */
+  yaml(f, facts, add){
+    const entries = [], stack = [];
+    lines(f.text).forEach((raw, i) => {
+      const l = stripComments(raw, true);
+      if (!l.trim() || l.trim() === "---" || /^\s*[%!]/.test(l) || /^\s*-/.test(l)) return;
+      const indent = l.match(/^ */)[0].length;
+      const m = l.trim().match(/^([^:#\s][^:]*?)\s*:\s*(.*)$/);
+      if (!m) return;
+      const e = {indent, key: m[1].replace(/["']/g, ""), value: m[2].trim(), line: i + 1, raw};
+      while (stack.length && stack[stack.length - 1].indent >= e.indent) stack.pop();
+      stack.push(e);
+      if (e.value !== "") entries.push({key: stack.map(s => s.key).join("."), value: e.value, line: e.line, raw: e.raw});
+    });
+    const get = k => entries.find(e => e.key === k);
+    const vt = get("spring.threads.virtual.enabled"), vtOn = !!vt && /^true$/i.test(vt.value);
+    for (const e of entries){
+      let moved = MOVED_PROPERTIES[e.key];
+      if (moved === undefined) for (const p in MOVED_PROPERTY_PREFIXES) if (e.key.startsWith(p)){ moved = MOVED_PROPERTY_PREFIXES[p] + e.key.slice(p.length); break; }
+      if (moved !== undefined) add("SB4-027", "P1", f.name, e.line, e.raw, "Property " + e.key + (moved ? " moved to " + moved : " was removed") + " in Boot 4 (silently ignored at the old key)");
+      if (DEPRECATED_JPA_PROPERTIES.includes(e.key)) add("SB4-026", "P2", f.name, e.line, e.raw, "Property " + e.key + "=" + e.value + " has no effect with Hibernate 7; remove it");
+      if (e.key === "spring.datasource.hikari.maximum-pool-size" && vtOn && Number(e.value) <= 10) add("SB4-028", "P1", f.name, e.line, e.raw, "maximum-pool-size=" + e.value + " with virtual threads enabled: the pool is the bottleneck; size it to database capacity and bulkhead database-bound work");
+      if (vtOn && /^spring\.task\.(execution|scheduling)\.pool\./.test(e.key)) add("SB4-031", "P2", f.name, e.line, e.raw, e.key + " is ignored when virtual threads are enabled; use spring.task.execution.simple.concurrency-limit (or ...scheduling.simple.concurrency-limit)");
+      if (vtOn && e.key === "spring.datasource.hikari.allow-pool-suspension" && /^true$/i.test(e.value)) add("SB4-029", "P2", f.name, e.line, e.raw, "allow-pool-suspension=true with virtual threads serializes connection borrowers behind the pool's suspension lock — disable it");
+    }
+    if (vtOn && !get("spring.datasource.hikari.maximum-pool-size")) add("SB4-028", "P1", f.name, vt.line, vt.raw, "spring.threads.virtual.enabled=true keeps the HikariCP default maximum-pool-size of 10: the pool is the bottleneck; size it to database capacity and bulkhead database-bound work");
+    if (facts.usesJackson && !get("spring.jackson.mapper.sort-properties-alphabetically")) add("SB4-012", "P1", f.name, 1, lines(f.text)[0], "No explicit spring.jackson.mapper.sort-properties-alphabetically: Jackson 3 serializes properties alphabetically (Jackson 2 kept declaration order); verify JSON contracts or pin the order");
+  },
+
+  /** Dockerfile: removed JVM flags (P0 when the JVM refuses to start), container memory, ZGC mode and base images. */
+  docker(f, facts, add){
+    const whole = f.text;
+    lines(f.text).forEach((raw, i) => {
+      const l = stripComments(raw, false); let m;
+      const flagRe = /-XX:([+-]?)(\w+)(?:=(\S*?))?(?=[\s"'`\\)]|$)/g;
+      while ((m = flagRe.exec(l))){
+        const spec = REMOVED_JVM_FLAGS[m[2]];
+        if (spec) add("JDK-002", spec[2] ? "P0" : "P1", f.name, i + 1, raw, "-XX:" + m[1] + m[2] + (m[3] ? "=" + m[3] : "") + " was removed in " + spec[0] + " — the JVM " + (spec[2] ? "refuses to start (Unrecognized VM option)" : "starts with a warning and the behaviour changes silently") + "; use " + spec[1]);
+        if (m[2] === "UseCGroupMemoryLimitForHeap") add("JDK-013", "P0", f.name, i + 1, raw, "-XX:+UseCGroupMemoryLimitForHeap was removed in JDK 10 (JEP 307): the JVM refuses to start — use -XX:MaxRAMPercentage=75.0 with -XX:+UseContainerSupport (default)");
+      }
+      if ((m = l.match(/-Xmx\S+/)) && !/-XX:MaxRAMPercentage/.test(whole)) add("JDK-013", "P1", f.name, i + 1, raw, "hardcoded " + m[0] + " in a container launch file ignores the cgroup memory limit (OOM-kill when the limit is lower, unused memory when it is higher): no -XX:MaxRAMPercentage anywhere — prefer -XX:MaxRAMPercentage=75.0");
+      if (/-XX:\+UseZGC/.test(l) && !/-XX:\+ZGenerational/.test(whole)) add("JDK-017", "P1", f.name, i + 1, raw, "-XX:+UseZGC without -XX:+ZGenerational: JDK 21 runs non-generational ZGC (JEP 439) while JDK 23+ runs generational (JEP 474, the only mode since JDK 24) — pin -XX:+ZGenerational so both JVMs behave the same");
+      if (/-XX:-ZGenerational/.test(l)) add("JDK-017", "P1", f.name, i + 1, raw, "-XX:-ZGenerational is ignored since JDK 24 (JEP 490): the service silently runs generational ZGC — remove the flag and test the generational mode");
+      if ((m = l.match(/^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)/))){
+        const image = m[1];
+        const tag = image.includes(":") ? image.slice(image.lastIndexOf(":") + 1) : "latest";
+        const jdk = /(jdk|jre|java|openjdk|temurin|corretto|zulu|liberica|sapmachine|dragonwell)/i.test(image);
+        if (!jdk) return;
+        const vm = tag.match(/(?:^|[-_])(?:jdk|jre|openjdk|temurin|corretto|zulu|liberica|sapmachine|dragonwell)[-_]?(?:1\.)?(\d{1,2})(?![0-9])/) || tag.match(/^(?:1\.)?(\d{1,2})(?![0-9])(?:[.u+_-]|$)/);
+        const imageMajor = vm ? Number(vm[1]) : null;
+        if (imageMajor == null || imageMajor >= 21) return;
+        const build = majorOf(facts.release);
+        if (build != null && build > imageMajor) add("JDK-019", "P0", f.name, i + 1, raw, "base image " + image + " carries JDK " + imageMajor + " while the build targets Java " + facts.release + ": every class compiled for release " + build + " fails with UnsupportedClassVersionError on this JVM — move the base to a JDK " + build + "+ image (eclipse-temurin:21-jre or your vendor's equivalent)");
+        else add("JDK-019", "P1", f.name, i + 1, raw, "base image " + image + " is pinned to JDK " + imageMajor + ": the JDK 21/25 upgrade needs a JDK 21+ base image — switch to eclipse-temurin:21-jre (or 25-jre, or your vendor's equivalent) in the same change as the compiler release");
+      }
+    });
+  },
+
+  /** Java on a comment- and literal-free view (like the CLI), so `// TODO drop @MockBean` never fires. */
+  java(f, facts, add){
+    const ls = lines(f.text);
+    const code = ls.map(l => l.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/, "").replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/'(?:[^'\\]|\\.)*'/g, "''"));
+    const whole = code.join("\n");
+    const security = /org\.springframework\.security|HttpSecurity|SecurityFilterChain|WebSecurityCustomizer/.test(whole);
+    const mappers = new Set(); let mm; const declRe = /\bObjectMapper\s+(\w+)\s*[=;)]/g;
+    while ((mm = declRe.exec(whole))) mappers.add(mm[1]);
+    const MUTATORS = "configure|registerModule|enable|disable|setSerializationInclusion|setPropertyNamingStrategy|setTimeZone|setDefaultVisibility|setFilterProvider|setAnnotationIntrospector|setNodeFactory|setInjectableValues|setSerializerFactory|setSerializerProvider|setSubtypeResolver|setConfig";
+    const mutatorRe = mappers.size ? new RegExp("\\b(" + [...mappers].join("|") + ")\\s*\\.\\s*(" + MUTATORS + ")\\s*\\(") : null;
+    code.forEach((c, i) => {
+      const raw = ls[i]; let m;
+      const hit = (rule, sev, msg) => add(rule, sev, f.name, i + 1, raw, msg);
+      const isImport = /^\s*import\b/.test(c);
+      if ((m = c.match(/import\s+(com\.fasterxml\.jackson\.(?:databind|core|datatype|dataformat|module|jaxrs|jdk8)(?:\.[\w.]+)?)\s*;/))) hit("SB4-008", null, "Jackson 2 import " + m[1] + " does not exist in Jackson 3 — move it to tools.jackson.*");
+      if (/\bnew\s+ObjectMapper\s*\(/.test(c)) hit("SB4-009", null, "new ObjectMapper(): in Jackson 3 the mapper is immutable and constructed via JsonMapper.builder()");
+      if ((m = c.match(/\b(Jackson2ObjectMapperBuilderCustomizer|Jackson2ObjectMapperBuilder|MappingJackson2XmlHttpMessageConverter|MappingJackson2HttpMessageConverter|Jackson2ObjectMapperFactoryBean)\b/))) hit("SB4-010", null, m[1] + " is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)");
+      if (/\bJavaTimeModule\b/.test(c) && !isImport) hit("SB4-011", null, "JavaTimeModule is unnecessary in Jackson 3: java.time (de)serialization lives in tools.jackson.databind");
+      if (/\b(JsonProcessingException|JsonMappingException)\b/.test(c) && !isImport) hit("SB4-014", null, "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException");
+      if (mutatorRe && (m = c.match(mutatorRe))) hit("SB4-013", null, "ObjectMapper." + m[2] + "() no longer exists in Jackson 3 (the mapper is immutable); configure through JsonMapper.builder()");
+      if (/@\s*MockBean\b|import\s+org\.springframework\.boot\.test\.mock\.mockito\.MockBean\s*;/.test(c)) hit("SB4-015", null, "@MockBean was removed in Spring Boot 4; use @MockitoBean");
+      if (/@\s*SpyBean\b|import\s+org\.springframework\.boot\.test\.mock\.mockito\.SpyBean\s*;/.test(c)) hit("SB4-016", null, "@SpyBean was removed in Spring Boot 4; use @MockitoSpyBean");
+      if (security && /\.authorizeRequests\s*\(/.test(c)) hit("SB4-017", null, "authorizeRequests() was removed in Spring Security 7 — use authorizeHttpRequests()");
+      if (security && (m = c.match(/\.(antMatchers|mvcMatchers|regexMatchers)\s*\(/))) hit("SB4-018", null, "." + m[1] + "() was removed in Spring Security 7 — use requestMatchers(...)");
+      if (security && /\.and\s*\(\s*\)/.test(c)) hit("SB4-019", null, "and() chaining was removed in Spring Security 7 — the DSL returns the same builder after each call");
+      if (/\bWebSecurityConfigurerAdapter\b/.test(c)) hit("SB4-020", null, "WebSecurityConfigurerAdapter was removed in Spring Security 7 — declare a SecurityFilterChain bean");
+      if (security && (m = c.match(/\.(csrf|formLogin|httpBasic|logout|exceptionHandling|sessionManagement|oauth2Login|rememberMe)\s*\(\s*\)/))) hit("SB4-021", null, "." + m[1] + "() without a customizer was removed in Spring Security 7 — use the lambda form or CustomizerDefaults.withDefaults()");
+      if ((m = c.match(/\b(AntPathRequestMatcher|MvcRequestMatcher)\b/)) && !isImport) hit("SB4-023", null, m[1] + " is deprecated in Spring Security 7 — use PathPatternRequestMatcher");
+      if ((m = c.match(/import\s+(javax\.(?:servlet|validation|persistence|xml\.bind|transaction|ejb|jms|mail|ws\.rs|json|enterprise|inject)\.[\w.]+|javax\.annotation\.(?:PostConstruct|PreDestroy|Resource|ManagedBean|Priority|Generated))/))) hit("SB4-024", "P1", "Java EE import " + m[1] + " has no place on the Jakarta EE 11 classpath — switch to the jakarta.* namespace");
+      if ((m = c.match(/\b(javax\.xml\.bind|javax\.xml\.ws|javax\.jws|javax\.activation|javax\.corba|org\.omg|com\.sun\.image\.codec)\.[\w.]+|\bsun\.misc\.BASE64(?:Encoder|Decoder)\b/))) hit("JDK-003", null, m[1] + " left the JDK in 11 (JEP 320) — add the jakarta.xml.bind:jakarta.xml.bind-api artifact and switch to jakarta.* imports, or use java.util.Base64 / javax.imageio.ImageIO");
+      if (/\bsun\.misc\.Unsafe\b|\bgetUnsafe\s*\(|\btheUnsafe\b|\.objectFieldOffset\s*\(/.test(c)) hit("JDK-005", null, "sun.misc.Unsafe memory-access methods are deprecated for removal (JEP 471, JDK 23) and print a terminal warning on first use in JDK 24+ (JEP 498) — use VarHandle (JEP 456) or the FFM API (JEP 454)");
+      if (/\bnew\s+SimpleDateFormat\s*\(/.test(c) && !/,\s*Locale\./.test(c)) hit("JDK-007", null, "SimpleDateFormat without an explicit Locale uses the default locale data: CLDR (JEP 252) is the default since JDK 9 and renders zh_CN differently from the JDK 8 JRE data — pass Locale.ROOT for machine-readable output");
+      if (/\bnew\s+String\s*\(\s*\w+\s*\)|\.getBytes\s*\(\s*\)|\bnew\s+(?:FileReader|FileWriter|InputStreamReader|OutputStreamWriter)\s*\(\s*[^,)]+\)|Charset\.defaultCharset\s*\(/.test(c)) hit("JDK-008", null, "Charset-dependent I/O without an explicit charset: the default became UTF-8 in JDK 18 (JEP 400) — pass StandardCharsets.UTF_8");
+      if ((m = c.match(/\bjavax\.annotation\.(?:security\.)?([A-Z]\w*)/))) hit("JDK-012", null, m[0] + ": Boot 3+ processes only jakarta.annotation — the javax lifecycle callback is never invoked and javax @Resource fields stay null; switch the import to jakarta.annotation." + m[1]);
+      if (/\bnew\s+URL\s*\(/.test(c)) hit("JDK-014", null, "new URL(...) is deprecated since JDK 20: the String constructors throw the checked MalformedURLException and URL equality performs DNS lookups — use URI.create(spec).toURL()");
+      if (/\bjdk\.nashorn\b/.test(c) || /getEngineByName\s*\(\s*["'](?:nashorn|javascript|js|ecmascript)["']\s*\)/.test(raw)) hit("JDK-015", null, "Nashorn was removed in JDK 15 (JEP 372): the engine lookup returns null — add GraalJS or port the script to Java");
+      if (/\bjavax\.xml\.soap\b|\bsun\.reflect\.Reflection\b|\bsun\.nio\.ch\.DirectBuffer\b|\bcom\.sun\.xml\.internal\.[\w.]+/.test(c)) hit("JDK-016", null, "JDK-internal API usage (javax.xml.soap / sun.* / com.sun.xml.internal) is removed or strongly encapsulated — use the Jakarta / public replacements");
+      if (!isImport && (/\bjava\.util\.Date\b|\bnew\s+Date\s*\(/.test(c) || /^\s*(?:private|public|protected)?\s*static\s+(?:final\s+)?SimpleDateFormat\b/.test(c))) hit("JDK-018", null, "java.util.Date and shared SimpleDateFormat fields are mutable and not thread-safe, and tzdb/CLDR data differ from JDK 8 — use java.time");
+      if (/\bSystem\.exit\s*\(|Runtime\.getRuntime\s*\(\s*\)\s*\.exec\s*\(|runFinalizersOnExit|\.runFinalization\s*\(/.test(c)) hit("JDK-020", null, "System.exit in service code skips graceful shutdown and @PreDestroy — throw and let the container stop the context");
+      if ((m = c.match(/@\s*(RequestParam|PathVariable|RequestHeader|CookieValue)\s*(\(\s*\))?\s+\S/)) && !facts.parameters) hit("SB4-032", null, "@" + m[1] + " relies on parameter-name discovery without -parameters; Framework 7 removed LocalVariableTableParameterNameDiscoverer — set name= explicitly or enable the compiler flag");
+      if (/\b(?:SerializationFeature\s*\.\s*WRITE_ENUMS_USING_(?:TO_STRING|INDEX)|DeserializationFeature\s*\.\s*READ_ENUMS_USING_TO_STRING)\b/.test(c)) hit("SB4-035", null, "Enum feature constants moved to tools.jackson.databind.cfg.EnumFeature");
+      if ((m = c.match(/import\s+(org\.springframework\.boot\.actuate\.(?:health|metrics)(?:\.[\w.]+)?);/))) hit("SB4-006", null, "Import of " + m[1] + " moved to the Boot 4 health / micrometer module");
+      if (/^\s*import\s+org\.springframework\.boot\.autoconfigure\.(?:jdbc|orm\.jpa|data\.jpa|flyway|liquibase|security|web\.client|web\.servlet|web\.reactive|jackson|amqp|kafka|mail|data\.redis|data\.mongodb)\./.test(c)) hit("SB4-007", null, "Auto-configuration import moved to the per-technology module package (org.springframework.boot.<tech>.autoconfigure)");
+    });
+  }
+};
+
+// ---------------------------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------------------------
+const TABS = [
+  {id: "pom", label: "pom.xml", kind: "pom", placeholder: "<project …>\n  <parent>org.springframework.boot:spring-boot-starter-parent 3.2.x</parent>\n  <dependencies>…</dependencies>"},
+  {id: "kts", label: "build.gradle.kts", kind: "gradle", placeholder: "plugins { id(\"org.springframework.boot\") version \"3.2.12\" }\ndependencies { implementation(\"org.springframework.boot:spring-boot-starter-web\") }"},
+  {id: "groovy", label: "build.gradle", kind: "gradle", placeholder: "plugins { id 'org.springframework.boot' version '3.2.12' }\ndependencies { implementation 'org.springframework.boot:spring-boot-starter-web' }"},
+  {id: "toml", label: "versions.toml", kind: "catalog", placeholder: "[versions]\nboot = \"3.2.12\"\n[libraries]\nlombok = \"org.projectlombok:lombok:1.18.20\""},
+  {id: "yml", label: "application.yml", kind: "yml", placeholder: "spring:\n  threads:\n    virtual:\n      enabled: true\n  datasource:\n    hikari:\n      maximum-pool-size: 4"},
+  {id: "docker", label: "Dockerfile", kind: "docker", placeholder: "FROM eclipse-temurin:17-jre\nENV JAVA_OPTS=\"-Xmx512m -XX:+UseZGC\""},
+  {id: "java", label: "Java", kind: "java", placeholder: "import com.fasterxml.jackson.databind.ObjectMapper;\npublic class A { ObjectMapper mapper = new ObjectMapper(); }"}
+];
+const state = {active: "pom", files: {}};
+const $ = id => document.getElementById(id);
+const editor = $("editor");
+
+function sample(id){ return $("sample-" + id).textContent.replace(/^\n/, "") }
+const SAMPLES = {
+  maven: [["pom", sample("pom")], ["yml", sample("yml")], ["docker", sample("dockerfile-boot3")], ["java", sample("java")]],
+  gradle: [["kts", sample("build-kts")], ["toml", sample("catalog")], ["yml", sample("yml")], ["docker", sample("dockerfile-boot3")], ["java", sample("java")]],
+  jdk8: [["pom", sample("pom").replace(/3\.2\.12/g, "2.7.18").replace("<java.version>17</java.version>", "<java.version>1.8</java.version>")], ["groovy", sample("build-gradle")], ["docker", sample("dockerfile-jdk8")]]
+};
+
+function drawTabs(){
+  $("tabs").innerHTML = TABS.map(t => {
+    const text = state.files[t.id] || "";
+    const has = text.trim().length > 0;
+    const hits = state.hitsByFile ? (state.hitsByFile[t.id] || 0) : 0;
+    return `<button role="tab" data-tab="${t.id}" class="${state.active === t.id ? "on" : ""} ${has ? "has" : ""} ${hits ? "hit" : ""}" aria-selected="${state.active === t.id}">${esc(t.label)}${hits ? `<span class="dot" title="${hits} findings"></span>` : has ? '<span class="dot"></span>' : ""}</button>`;
+  }).join("");
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { state.active = b.dataset.tab; drawTabs(); loadEditor(); });
+}
+function loadEditor(){
+  const t = TABS.find(x => x.id === state.active);
+  editor.value = state.files[t.id] || "";
+  editor.placeholder = t.placeholder;
+  $("editorHint").textContent = t.label + " · " + (editor.value ? editor.value.split("\n").length + " lines" : "empty");
+}
+function allFiles(){
+  return TABS.filter(t => (state.files[t.id] || "").trim()).map(t => ({name: t.label, kind: t.kind, text: state.files[t.id]}));
+}
+function run(){
+  const files = allFiles();
+  const {findings, facts} = SB4.check(files);
+  state.hitsByFile = {};
+  const byTab = Object.fromEntries(TABS.map(t => [t.label, t.id]));
+  for (const f of findings) state.hitsByFile[byTab[f.file]] = (state.hitsByFile[byTab[f.file]] || 0) + 1;
+  render(findings, facts, files);
+  drawTabs();
+}
+function render(findings, facts, files){
+  const counts = {P0: 0, P1: 0, P2: 0};
+  for (const f of findings) counts[f.sev]++;
+  $("kpis").hidden = files.length === 0;
+  $("empty").hidden = files.length > 0;
+  $("kP0").textContent = counts.P0; $("kP1").textContent = counts.P1; $("kP2").textContent = counts.P2; $("kTotal").textContent = findings.length;
+  $("resultSub").textContent = files.length ? `${files.length} file${files.length > 1 ? "s" : ""} · ${findings.length} finding${findings.length === 1 ? "" : "s"} · Boot ${facts.bootVersion || "version unknown"} · Java ${facts.release || "release unknown"} · -parameters ${facts.parameters ? "enabled" : "not enabled"}` : "Paste a file or load a sample to start.";
+  const groups = new Map();
+  for (const f of findings){ if (!groups.has(f.file)) groups.set(f.file, []); groups.get(f.file).push(f); }
+  let html = "";
+  for (const [file, list] of groups){
+    html += `<div class="group"><div class="file"><code>${esc(file)}</code></div>`;
+    for (const f of list){
+      const r = RULE[f.rule];
+      html += `<div class="card"><div class="sev ${f.sev}">${f.sev}</div><div><span class="rid">${esc(f.rule)} · ${esc(r.name)}</span> <span class="loc">${esc(file)}:${f.line}</span><p class="msg">${esc(f.message)}</p>${f.snippet ? `<pre class="snip">${esc(f.snippet)}</pre>` : ""}<p class="fix"><b>Fix</b>${esc(r.fix)}</p></div></div>`;
+    }
+    html += "</div>";
+  }
+  if (files.length && !findings.length) html += `<div class="empty" style="padding:18px 0 28px">No rule fired on these files. The CLI scan covers Java sources, launch scripts, spring.factories and every module.</div>`;
+  $("findings").innerHTML = html;
+  // calculator + commands
+  const yml = files.find(f => f.kind === "yml");
+  let pool = 10, vtOn = false;
+  if (yml){ const m = yml.text.match(/maximum-pool-size:\s*(\d+)/); if (m) pool = Number(m[1]); vtOn = /virtual:\s*\n\s*enabled:\s*true/.test(yml.text) || /spring\.threads\.virtual\.enabled\s*[=:]\s*true/.test(yml.text); }
+  if (!$("cPool").dataset.touched) $("cPool").value = pool;
+  $("calcOut").dataset.vt = vtOn ? "1" : "0";
+  calc();
+  const p0 = counts.P0, p1 = counts.P1, p2 = counts.P2;
+  $("cmdCli").innerHTML = esc(`# Maven or Gradle project: reports + SARIF for GitHub Code Scanning
+java -jar sb4-cli-0.3.0-shaded.jar scan path/to/your-app --out sb4-report \
+  --format json,md,html,sarif --fail-on P0
+
+# focused passes (P0=${p0} P1=${p1} P2=${p2} in this pre-check)
+java -jar sb4-cli-0.3.0-shaded.jar scan path/to/your-app \
+  --profile ${p1 + p2 > p0 ? "all" : "sb4"} --format json,sarif
+java -jar sb4-cli-0.3.0-shaded.jar scan path/to/your-app --profile jdk8-to-25
+
+# the rule catalog behind the findings
+java -jar sb4-cli-0.3.0-shaded.jar rules --format md`) + copyBtn("cli");
+  $("cmdAction").innerHTML = esc(`# .github/workflows/sb4.yml\nname: sb4-upgrade-scanner\non: [push, pull_request]\npermissions:\n  contents: read\n  security-events: write\njobs:\n  scan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: ViperThanks/sb4-upgrade-scanner@v0.3.0\n        with:\n          path: .\n          fail-on: P0\n          upload-sarif: true`) + copyBtn("action");
+  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy(b.dataset.copy === "cli" ? $("cmdCli").textContent : $("cmdAction").textContent, b));
+}
+function copyBtn(which){ return `<button class="btn ghost cp" data-copy="${which}" style="background:transparent;color:#cfc7b8;border-color:#4a443c">Copy</button>` }
+function calc(){
+  const pool = Math.max(1, Number($("cPool").value) || 10), hold = Math.max(1, Number($("cHold").value) || 50), rps = Math.max(1, Number($("cRps").value) || 200);
+  const ceiling = pool * 1000 / hold;
+  const needed = Math.ceil(rps * hold / 1000);
+  const vt = $("calcOut").dataset.vt === "1";
+  const ok = ceiling >= rps;
+  $("calcOut").className = "out" + (ok ? "" : " warn");
+  $("calcOut").innerHTML = `<b>${pool}</b> connection${pool > 1 ? "s" : ""} × ${hold} ms hold → throughput ceiling <b>${ceiling >= 100 ? Math.round(ceiling) : ceiling.toFixed(1)}</b> DB-bound requests/s. ${ok
+    ? `Target of <b>${rps}</b> req/s fits (<b>${needed}</b> connection${needed > 1 ? "s" : ""} needed).`
+    : `Target of <b>${rps}</b> req/s needs <b>${needed}</b> connection${needed > 1 ? "s" : ""} — raise maximum-pool-size or shorten the hold (the pool waits, then HikariCP throws SQLTransientConnectionException after connection-timeout, 30 s by default).`} ${vt
+    ? `Virtual threads are <b>on</b>: they remove the platform-thread ceiling but not this one — size the pool to database capacity and bulkhead DB-bound work (spring.task.execution.simple.concurrency-limit).`
+    : `Virtual threads are <b>off</b> in the pasted YAML: the platform pool (spring.task.execution.pool.size, default 8) caps concurrency first; under virtual threads the HikariCP pool becomes the bottleneck.`}`;
+}
+function copy(text, btn){
+  const done = () => { $("toast").textContent = "Copied"; $("toast").classList.add("on"); setTimeout(() => $("toast").classList.remove("on"), 1200); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
+}
+
+let timer = null;
+editor.addEventListener("input", () => { state.files[state.active] = editor.value; clearTimeout(timer); timer = setTimeout(run, 120); $("editorHint").textContent = TABS.find(t => t.id === state.active).label + " · " + editor.value.split("\n").length + " lines"; });
+["cPool", "cHold", "cRps"].forEach(id => $(id).addEventListener("input", () => { $(id).dataset.touched = "1"; calc(); }));
+document.querySelectorAll("[data-sample]").forEach(b => b.onclick = () => {
+  state.files = {};
+  for (const [tab, text] of SAMPLES[b.dataset.sample]) state.files[tab] = text;
+  state.active = SAMPLES[b.dataset.sample][0][0];
+  drawTabs(); loadEditor(); run();
+  $("results").scrollIntoView({behavior: "smooth", block: "start"});
+});
+$("clear").onclick = () => { state.files = {}; state.active = "pom"; drawTabs(); loadEditor(); run(); history.replaceState(null, "", location.pathname); };
+/** #sample=maven | gradle | jdk8 opens the page with that sample loaded (handy for demos and tests). */
+function loadSample(id){ if (!SAMPLES[id]) return false; state.files = {}; for (const [tab, text] of SAMPLES[id]) state.files[tab] = text; state.active = SAMPLES[id][0][0]; drawTabs(); loadEditor(); run(); return true; }
+
+// catalog table
+$("catalog").querySelector("tbody").innerHTML = RULES.map(r => `<tr class="${HERE.has(r[0]) ? "" : "cli"}"><td class="id">${r[0]}</td><td>${esc(r[1])}</td><td class="s"><span class="sev ${r[2]}" style="padding:1px 4px">${r[2]}</span></td><td>${esc(r[3])}</td><td>${HERE.has(r[0]) ? "here" : "CLI"}</td></tr>`).join("");
+
+// expose for tests (node smoke test) and for the curious
+if (typeof module !== "undefined" && module.exports) module.exports = {SB4, RULES, RULE};
+drawTabs(); loadEditor();
+if (!loadSample((location.hash.match(/^#sample=(\w+)/) || [])[1])) run();
+</script>
+</body>
+</html>

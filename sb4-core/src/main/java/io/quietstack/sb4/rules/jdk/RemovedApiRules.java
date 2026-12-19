@@ -9,7 +9,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.quietstack.sb4.inventory.PomModel;
+import io.quietstack.sb4.inventory.BuildModel;
+import io.quietstack.sb4.inventory.Dependency;
 import io.quietstack.sb4.model.Finding;
 import io.quietstack.sb4.model.RuleInfo;
 import io.quietstack.sb4.model.Severity;
@@ -68,15 +69,15 @@ public final class RemovedApiRules {
                 JdkRuleSupport.RECIPE_JAKARTA_EE10, JdkRuleSupport.JEP_320);
 
         public RemovedJavaEePackages() {
-            super(INFO, FileKind.JAVA, FileKind.POM);
+            super(INFO, FileKind.JAVA, FileKind.POM, FileKind.GRADLE_BUILD);
         }
 
         @Override
         public List<Finding> scan(Rule.ScanContext ctx) {
-            if (ctx.file().kind() == FileKind.POM) {
-                return scanPom(ctx);
+            if (ctx.file().kind() == FileKind.JAVA) {
+                return scanJava(ctx);
             }
-            return scanJava(ctx);
+            return scanBuildFile(ctx);
         }
 
         private List<Finding> scanJava(Rule.ScanContext ctx) {
@@ -111,13 +112,14 @@ public final class RemovedApiRules {
             return prefix + " left the JDK in 11 (JEP 320)";
         }
 
-        private List<Finding> scanPom(Rule.ScanContext ctx) {
+        /** Build-file half: Java EE API artifacts declared in a POM or Gradle build file. */
+        private List<Finding> scanBuildFile(Rule.ScanContext ctx) {
             List<Finding> out = new ArrayList<>();
-            io.quietstack.sb4.inventory.PomModel pom = ctx.facts().pom(ctx.file().relativePath());
-            if (pom == null) {
+            BuildModel model = ctx.facts().buildFile(ctx.file().relativePath());
+            if (model == null) {
                 return out;
             }
-            for (PomModel.Dependency dependency : pom.dependencies()) {
+            for (Dependency dependency : model.dependencies()) {
                 String[] spec = POM_DEPENDENCIES.get(dependency.coordinates());
                 if (spec == null) {
                     continue;

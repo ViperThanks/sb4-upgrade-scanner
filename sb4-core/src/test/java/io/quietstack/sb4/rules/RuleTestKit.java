@@ -23,6 +23,11 @@ public final class RuleTestKit {
     public static final String YAML = "src/main/resources/application.yml";
     public static final String PROPERTIES = "src/main/resources/application.properties";
     public static final String POM = "pom.xml";
+    public static final String GRADLE_KTS = "build.gradle.kts";
+    public static final String GRADLE = "build.gradle";
+    public static final String SETTINGS_KTS = "settings.gradle.kts";
+    public static final String CATALOG = "gradle/libs.versions.toml";
+    public static final String WRAPPER = "gradle/wrapper/gradle-wrapper.properties";
     public static final String DOCKERFILE = "Dockerfile";
     public static final String SCRIPT = "start.sh";
     public static final String PROCFILE = "Procfile";
@@ -82,6 +87,20 @@ public final class RuleTestKit {
 
     public static List<Finding> pom(String ruleId, String pom) {
         return scan(ruleId, file(POM, pom));
+    }
+
+    public static List<Finding> gradle(String ruleId, String path, String text) {
+        return scan(ruleId, file(path, text));
+    }
+
+    /** Minimal Gradle version catalog with the given {@code [libraries]} lines (raw TOML bodies). */
+    public static SourceFile catalog(String... libraries) {
+        StringBuilder sb = new StringBuilder("[versions]\nboot = \"3.2.12\"\n\n[libraries]\n");
+        for (String library : libraries) {
+            sb.append(library).append('\n');
+        }
+        sb.append("\n[plugins]\nspring-boot = { id = \"org.springframework.boot\", version.ref = \"boot\" }\n");
+        return file(CATALOG, sb.toString());
     }
 
     public static List<Finding> dockerfile(String ruleId, String text) {

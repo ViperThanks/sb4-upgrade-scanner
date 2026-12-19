@@ -14,7 +14,7 @@ import picocli.CommandLine;
         description = "Static readiness scanner for the JDK 8/11/17 -> 21/25 + Spring Boot 3 -> 4 migration funnel: starter renames, Jackson 3, "
                 + "Spring Security 7, @MockitoBean, Hibernate 7, moved properties, Java 25 virtual-thread risks, and the JDK runtime traps that only show up in "
                 + "production (removed JVM flags, spring.factories, Unsafe, CLDR/UTF-8 defaults, legacy bytecode libraries). "
-                + "Deterministic, local, zero upload.",
+                + "Reads Maven and Gradle builds; --format sarif produces GitHub Code Scanning output. Deterministic, local, zero upload.",
         subcommands = {
                 ScanCommand.class,
                 RulesCommand.class,

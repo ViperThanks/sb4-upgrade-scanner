@@ -27,7 +27,7 @@ class CliCommandsTest {
         StringWriter out = new StringWriter();
         int code = cli(out, new StringWriter()).execute("--version");
         assertEquals(0, code);
-        assertTrue(out.toString().contains("sb4-upgrade-scanner 0.2.0"));
+        assertTrue(out.toString().contains("sb4-upgrade-scanner 0.3.0"));
 
         StringWriter help = new StringWriter();
         assertEquals(0, cli(help, new StringWriter()).execute("--help"));
@@ -107,7 +107,8 @@ class CliCommandsTest {
     }
 
     @Test
-    void reportFormatDefaultsToAllThreeOutputs() {
-        assertEquals(List.of(ReportFormat.JSON, ReportFormat.MD, ReportFormat.HTML), ReportFormat.parse(null));
+    void reportFormatEmptySelectionMeansEveryOutput() {
+        assertEquals(List.of(ReportFormat.JSON, ReportFormat.MD, ReportFormat.HTML, ReportFormat.SARIF), ReportFormat.parse(null));
+        assertEquals(List.of(ReportFormat.SARIF), ReportFormat.parse("sarif"));
     }
 }

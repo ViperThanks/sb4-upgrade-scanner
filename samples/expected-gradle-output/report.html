@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot 4 Readiness — samples/gradle-boot3-service</title>
+<style>
+:root{--p0:#b91c1c;--p1:#b45309;--p2:#475569;--bg:#fafaf9;--fg:#1c1917;--line:#e7e5e4;--muted:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:22px 28px;border-bottom:1px solid var(--line)}
+h1{margin:0 0 6px;font-size:22px}h2{font-size:16px;margin:22px 0 8px}
+.meta{color:var(--muted);font-size:13px}
+.kpi{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.kpi-card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:150px}
+.kpi-card b{display:block;font-size:24px}.kpi-card span{color:var(--muted);font-size:12px}
+.kpi-card.p0 b{color:var(--p0)}.kpi-card.p1 b{color:var(--p1)}.kpi-card.p2 b{color:var(--p2)}
+main{padding:0 28px 40px}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;font-size:13px}
+th{background:#f5f5f4;position:sticky;top:0}
+#findings td:nth-child(6){min-width:280px}#findings td:nth-child(7){min-width:240px}
+td.s{font-weight:600}.s.P0{color:var(--p0)}.s.P1{color:var(--p1)}.s.P2{color:var(--p2)}
+.heat td.sev-p0{color:var(--p0);font-weight:600}.heat td.sev-p1{color:var(--p1);font-weight:600}.heat td.sev-p2{color:var(--p2);font-weight:600}.heat td.zero{color:#d6d3d1}
+code{font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f5f5f4;padding:1px 4px;border-radius:3px;white-space:pre-wrap}
+nav{padding:6px 0;display:flex;gap:8px;flex-wrap:wrap}
+nav button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer;font-size:12px}
+nav button.on{background:var(--fg);color:#fff}
+.hint{color:var(--muted);font-size:12px;margin:4px 0 8px}
+footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+<h1>Spring Boot 4 Readiness</h1>
+<div class="meta">Target <code>samples/gradle-boot3-service</code> · Generated 2026-12-19T19:29:51.217690Z · sb4-upgrade-scanner 0.3.0 · 55 rules · profile all · facts verified on 2026-12-19</div>
+<div class="kpi"><div class="kpi-card p0"><b>20</b><span>P0 compile / start</span></div>
+<div class="kpi-card p1"><b>24</b><span>P1 runtime behaviour</span></div>
+<div class="kpi-card p2"><b>5</b><span>P2 maintenance</span></div>
+<div class="kpi-card pd"><b>12.0 pd</b><span>person-days (10.8–13.8)</span></div>
+</div>
+</header>
+<main>
+<section>
+<h2>Category × severity</h2>
+<table class="heat"><thead><tr><th>Category</th><th>P0</th><th>P1</th><th>P2</th><th>Wave</th></tr></thead><tbody>
+<tr><td>Starters &amp; packaging</td><td class="sev-p0">1</td><td class="sev-p1">4</td><td class="zero">·</td><td>W2</td></tr>
+<tr><td>Jackson 3</td><td class="sev-p0">3</td><td class="sev-p1">6</td><td class="zero">·</td><td>W2</td></tr>
+<tr><td>Spring Security 7</td><td class="sev-p0">9</td><td class="zero">·</td><td class="zero">·</td><td>W3</td></tr>
+<tr><td>Testing</td><td class="sev-p0">2</td><td class="zero">·</td><td class="zero">·</td><td>W2</td></tr>
+<tr><td>Hibernate 7 / JPA</td><td class="zero">·</td><td class="zero">·</td><td class="sev-p2">1</td><td>W1</td></tr>
+<tr><td>Jakarta EE 11</td><td class="zero">·</td><td class="sev-p1">1</td><td class="zero">·</td><td>W1</td></tr>
+<tr><td>JDK 8 → 21/25 runtime</td><td class="sev-p0">5</td><td class="sev-p1">8</td><td class="sev-p2">3</td><td>W1</td></tr>
+<tr><td>Configuration properties</td><td class="zero">·</td><td class="sev-p1">3</td><td class="zero">·</td><td>W1</td></tr>
+<tr><td>Virtual threads &amp; Java 25</td><td class="zero">·</td><td class="sev-p1">2</td><td class="sev-p2">1</td><td>W4</td></tr>
+</tbody></table>
+</section>
+<section>
+<h2>Findings</h2>
+<nav id="filters" aria-label="Filters"></nav>
+<p class="hint">49 findings · click a severity or category button to filter; click again to clear.</p>
+<table id="findings"><thead><tr><th>ID</th><th>Sev</th><th>Rule</th><th>Category</th><th>Location</th><th>Message</th><th>Remediation</th><th>h</th></tr></thead><tbody id="rows"></tbody></table>
+<noscript><p>JavaScript is disabled: the findings table needs it. The JSON and Markdown outputs contain the same data.</p></noscript>
+</section>
+</main>
+<script>
+const FINDINGS = [
+  {
+    "id": "F-00001",
+    "severity": "P0",
+    "rule": "JDK-003",
+    "category": "jdk",
+    "file": "build.gradle.kts",
+    "line": 48,
+    "snippet": "implementation(\"javax.xml.bind:jaxb-api:2.2.11\")",
+    "message": "javax.xml.bind:jaxb-api:2.2.11 — 2.2.11 predates the JDK 11-compatible 2.3 line; Java EE JAXB API: the JDK stopped shipping JAXB in 11 (JEP 320), so this jar needs a matching runtime (org.glassfish.jaxb:jaxb-runtime 2.3+) or the first marshal call fails with 'Implementation of JAXB-API has not been found'; for Boot 3/4 switch to jakarta.xml.bind:jakarta.xml.bind-api",
+    "remediation": "Add the Jakarta artifact for the API you keep (jakarta.xml.bind-api, jakarta.xml.ws-api, jakarta.activation-api) or migrate to the jakarta.* namespace for Boot 3/4; replace sun.misc.BASE64Encoder/Decoder with java.util.Base64 and com.sun.image.codec with ImageIO.",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00002",
+    "severity": "P0",
+    "rule": "JDK-009",
+    "category": "jdk",
+    "file": "build.gradle.kts",
+    "line": 43,
+    "snippet": "compileOnly(libs.lombok)",
+    "message": "org.projectlombok:lombok:1.18.20 — Lombok hooks javac internals: versions before 1.18.30 fail on JDK 21 (NoSuchFieldError on JCImport, 'Unable to load class file') — set lombok.version to 1.18.30 or later",
+    "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+    "hours": 0.5
+  },
+  {
+    "id": "F-00003",
+    "severity": "P0",
+    "rule": "JDK-009",
+    "category": "jdk",
+    "file": "build.gradle.kts",
+    "line": 44,
+    "snippet": "implementation(libs.byte.buddy)",
+    "message": "net.bytebuddy:byte-buddy:1.12.19 — Byte Buddy 1.14.9 added Java 21 (class file 65) support; older versions fail Mockito, Hibernate and MockMvc with 'Java 21 (65) is not supported by the current version of Byte Buddy' — upgrade to 1.14.9 or later",
+    "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+    "hours": 0.5
+  },
+  {
+    "id": "F-00004",
+    "severity": "P0",
+    "rule": "JDK-009",
+    "category": "jdk",
+    "file": "build.gradle.kts",
+    "line": 45,
+    "snippet": "implementation(libs.asm)",
+    "message": "org.ow2.asm:asm:7.1 — ASM 9.5 is the first release that parses Java 21 class files (major 65); older versions throw 'Unsupported class file major version 65' at runtime — upgrade to 9.6 or later",
+    "remediation": "Bump each library to the stated minimum (or replace it) before the JDK 21 build: these libraries read or generate class files, so the failure is a NoSuchFieldError/UnsupportedClassVersionError at build or first use, not a compile error in your code. Check transitive versions with `mvn dependency:tree` after the bump.",
+    "hours": 0.5
+  },
+  {
+    "id": "F-00005",
+    "severity": "P0",
+    "rule": "JDK-012",
+    "category": "jdk",
+    "file": "src/main/java/com/example/shipping/ShippingApplication.java",
+    "line": 3,
+    "snippet": "import javax.annotation.PostConstruct;",
+    "message": "javax.annotation.PostConstruct: Boot 3+ processes only jakarta.annotation.PostConstruct — the javax variant compiles but the lifecycle callback is never invoked; switch the import to jakarta.annotation.PostConstruct",
+    "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+    "hours": 0.2
+  },
+  {
+    "id": "F-00006",
+    "severity": "P0",
+    "rule": "SB4-003",
+    "category": "starters",
+    "file": "build.gradle.kts",
+    "line": 39,
+    "snippet": "implementation(\"org.springframework.boot:spring-boot-starter-undertow\") {",
+    "message": "spring-boot-starter-undertow does not exist in Boot 4; the dependency no longer resolves, so the Gradle build fails on the first dependency refresh",
+    "remediation": "Remove the Undertow starter and the Tomcat exclusion; stay on Tomcat (or move to Jetty). Delete Undertow*Customizer classes.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00007",
+    "severity": "P0",
+    "rule": "SB4-008",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 5,
+    "snippet": "import com.fasterxml.jackson.databind.ObjectMapper;",
+    "message": "Jackson 2 import com.fasterxml.jackson.databind.ObjectMapper moved to tools.jackson.databind.ObjectMapper",
+    "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00008",
+    "severity": "P0",
+    "rule": "SB4-008",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 6,
+    "snippet": "import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;",
+    "message": "Jackson 2 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule is built into tools.jackson.databind (no separate module)",
+    "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00009",
+    "severity": "P0",
+    "rule": "SB4-009",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 21,
+    "snippet": "ObjectMapper mapper = new ObjectMapper();",
+    "message": "new ObjectMapper(): in Jackson 3 the mapper is immutable and constructed via JsonMapper.builder()",
+    "remediation": "Use JsonMapper.builder().build() (or JsonMapper.mapper() for defaults) and inject the Spring-managed JsonMapper instead of constructing one.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00010",
+    "severity": "P0",
+    "rule": "SB4-015",
+    "category": "testing",
+    "file": "src/test/java/com/example/shipping/ShippingApplicationTests.java",
+    "line": 12,
+    "snippet": "import org.springframework.boot.test.mock.mockito.MockBean;",
+    "message": "@MockBean was removed in Spring Boot 4; use @MockitoBean",
+    "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00011",
+    "severity": "P0",
+    "rule": "SB4-015",
+    "category": "testing",
+    "file": "src/test/java/com/example/shipping/ShippingApplicationTests.java",
+    "line": 28,
+    "snippet": "@MockBean",
+    "message": "@MockBean was removed in Spring Boot 4; use @MockitoBean",
+    "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00012",
+    "severity": "P0",
+    "rule": "SB4-017",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 16,
+    "snippet": ".authorizeRequests()",
+    "message": "authorizeRequests() no longer exists in Spring Security 7; use authorizeHttpRequests(...)",
+    "remediation": "Use http.authorizeHttpRequests(a -\u003e a.requestMatchers(...).authenticated()); the lambda DSL is the only DSL in 7.",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00013",
+    "severity": "P0",
+    "rule": "SB4-018",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 17,
+    "snippet": ".antMatchers(\"/api/shipments/**\").authenticated()",
+    "message": "antMatchers() no longer exists in Spring Security 7; use requestMatchers(...)",
+    "remediation": "Use requestMatchers(\"/path/**\") (PathPattern semantics) and re-test trailing slash and /api vs /api/** matching with a MockMvc matrix.",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00014",
+    "severity": "P0",
+    "rule": "SB4-018",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 18,
+    "snippet": ".mvcMatchers(\"/actuator/**\").hasRole(\"OPS\")",
+    "message": "mvcMatchers() no longer exists in Spring Security 7; use requestMatchers(...)",
+    "remediation": "Use requestMatchers(\"/path/**\") (PathPattern semantics) and re-test trailing slash and /api vs /api/** matching with a MockMvc matrix.",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00015",
+    "severity": "P0",
+    "rule": "SB4-019",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 19,
+    "snippet": ".and()",
+    "message": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity",
+    "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00016",
+    "severity": "P0",
+    "rule": "SB4-019",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 20,
+    "snippet": ".formLogin().and()",
+    "message": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity",
+    "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00017",
+    "severity": "P0",
+    "rule": "SB4-019",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 21,
+    "snippet": ".httpBasic().and()",
+    "message": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity",
+    "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00018",
+    "severity": "P0",
+    "rule": "SB4-021",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 20,
+    "snippet": ".formLogin().and()",
+    "message": "formLogin() (no-arg, for chaining) no longer exists in Spring Security 7; use formLogin(Customizer), e.g. formLogin(Customizer.withDefaults())",
+    "remediation": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\")).",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00019",
+    "severity": "P0",
+    "rule": "SB4-021",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 21,
+    "snippet": ".httpBasic().and()",
+    "message": "httpBasic() (no-arg, for chaining) no longer exists in Spring Security 7; use httpBasic(Customizer), e.g. httpBasic(Customizer.withDefaults())",
+    "remediation": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\")).",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00020",
+    "severity": "P0",
+    "rule": "SB4-021",
+    "category": "security",
+    "file": "src/main/java/com/example/shipping/config/SecurityConfig.java",
+    "line": 22,
+    "snippet": ".csrf().disable();",
+    "message": "csrf() (no-arg, for chaining) no longer exists in Spring Security 7; use csrf(Customizer), e.g. csrf(Customizer.withDefaults())",
+    "remediation": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\")).",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00021",
+    "severity": "P1",
+    "rule": "JDK-007",
+    "category": "jdk",
+    "file": "src/main/java/com/example/shipping/ShippingApplication.java",
+    "line": 18,
+    "snippet": "private static final SimpleDateFormat LABEL_FORMAT = new SimpleDateFormat(\"yyyyMMdd\");",
+    "message": "new SimpleDateFormat with the implicit default locale: since JDK 9 the default locale data is CLDR (JEP 252), so AM/PM markers, weekday and month names for the default (zh_CN) locale differ from the JDK 8 JRE data — pass Locale.ROOT for machine formats or use DateTimeFormatter.ofPattern(pattern, Locale.ROOT)",
+    "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00022",
+    "severity": "P1",
+    "rule": "JDK-007",
+    "category": "jdk",
+    "file": "src/main/java/com/example/shipping/service/ShipmentService.java",
+    "line": 35,
+    "snippet": "SimpleDateFormat dayFormat = new SimpleDateFormat(\"yyyy-MM-dd\");",
+    "message": "new SimpleDateFormat with the implicit default locale: since JDK 9 the default locale data is CLDR (JEP 252), so AM/PM markers, weekday and month names for the default (zh_CN) locale differ from the JDK 8 JRE data — pass Locale.ROOT for machine formats or use DateTimeFormatter.ofPattern(pattern, Locale.ROOT)",
+    "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00023",
+    "severity": "P1",
+    "rule": "JDK-012",
+    "category": "jdk",
+    "file": "build.gradle.kts",
+    "line": 49,
+    "snippet": "implementation(\"javax.annotation:javax.annotation-api:1.3.2\")",
+    "message": "javax.annotation:javax.annotation-api is only needed while javax.annotation imports remain: it is not managed by Boot 3/4 and it hides the lifecycle trap (javax @PostConstruct is never invoked) — replace with jakarta.annotation:jakarta.annotation-api",
+    "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+    "hours": 0.2
+  },
+  {
+    "id": "F-00024",
+    "severity": "P1",
+    "rule": "JDK-012",
+    "category": "jdk",
+    "file": "build.gradle.kts",
+    "line": 50,
+    "snippet": "implementation(\"com.google.code.findbugs:jsr305:3.0.2\")",
+    "message": "com.google.code.findbugs:jsr305 carries javax.annotation.Nullable/Nonnull with no Jakarta successor — migrate usages to org.jspecify:jspecify and drop the dependency",
+    "remediation": "Switch lifecycle and injection annotations to jakarta.annotation (Boot 3/4 manages jakarta.annotation-api): javax @PostConstruct/@PreDestroy are never invoked and javax @Resource fields stay null. Move JSR-305 nullness annotations to org.jspecify:jspecify (org.jspecify.annotations.Nullable) or Spring's own @Nullable.",
+    "hours": 0.2
+  },
+  {
+    "id": "F-00025",
+    "severity": "P1",
+    "rule": "JDK-013",
+    "category": "jdk",
+    "file": "Dockerfile",
+    "line": 13,
+    "snippet": "ENV JAVA_OPTS=\"-Xmx512m -XX:+UseZGC\"",
+    "message": "hardcoded -Xmx512m in a container launch file ignores the cgroup memory limit (OOM-kill when the limit is lower, unused memory when it is higher): no -XX:MaxRAMPercentage found in any Dockerfile, script or manifest — use -XX:MaxRAMPercentage=75.0",
+    "remediation": "Drop UseCGroupMemoryLimitForHeap (cgroup limits are honoured automatically since JDK 10). Replace a fixed -Xmx with -XX:MaxRAMPercentage=75.0 so the heap follows the container memory limit; keep -Xms unset unless the workload needs it.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00026",
+    "severity": "P1",
+    "rule": "JDK-017",
+    "category": "jdk",
+    "file": "Dockerfile",
+    "line": 13,
+    "snippet": "ENV JAVA_OPTS=\"-Xmx512m -XX:+UseZGC\"",
+    "message": "-XX:+UseZGC without -XX:+ZGenerational: JDK 21 runs non-generational ZGC (JEP 439) while JDK 23+ runs generational (JEP 474, the only mode since JDK 24), so the same script yields different heap behaviour per JDK — add -XX:+ZGenerational for JDK 21 and drop it once the fleet is on 24+",
+    "remediation": "Pin the mode for the fleet: JDK 21 needs -XX:+UseZGC -XX:+ZGenerational (JEP 439), JDK 23+ defaults to generational (JEP 474) and JDK 24+ ignores the flag with a warning (JEP 490). Remove -XX:-ZGenerational and keep the flag set identical across environments.",
+    "hours": 0.1
+  },
+  {
+    "id": "F-00027",
+    "severity": "P1",
+    "rule": "JDK-019",
+    "category": "jdk",
+    "file": "Dockerfile",
+    "line": 2,
+    "snippet": "FROM gradle:8.5-jdk17 AS build",
+    "message": "base image gradle:8.5-jdk17 is pinned to JDK 17: the JDK 21/25 upgrade needs a JDK 21+ base image — switch to eclipse-temurin:21-jre (or 25-jre, or your vendor's equivalent) in the same change as the compiler release",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00028",
+    "severity": "P1",
+    "rule": "JDK-019",
+    "category": "jdk",
+    "file": "Dockerfile",
+    "line": 8,
+    "snippet": "FROM eclipse-temurin:17-jre",
+    "message": "base image eclipse-temurin:17-jre is pinned to JDK 17: the JDK 21/25 upgrade needs a JDK 21+ base image — switch to eclipse-temurin:21-jre (or 25-jre, or your vendor's equivalent) in the same change as the compiler release",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00029",
+    "severity": "P1",
+    "rule": "SB4-001",
+    "category": "starters",
+    "file": "build.gradle.kts",
+    "line": 32,
+    "snippet": "implementation(\"org.springframework.boot:spring-boot-starter-web\")",
+    "message": "spring-boot-starter-web is deprecated in Boot 4; the MVC starter is now spring-boot-starter-webmvc",
+    "remediation": "Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are).",
+    "hours": 0.1
+  },
+  {
+    "id": "F-00030",
+    "severity": "P1",
+    "rule": "SB4-002",
+    "category": "starters",
+    "file": "build.gradle.kts",
+    "line": 33,
+    "snippet": "implementation(\"org.springframework.boot:spring-boot-starter-json\")",
+    "message": "spring-boot-starter-json is deprecated in Boot 4; the Jackson starter is now spring-boot-starter-jackson",
+    "remediation": "Replace the artifactId with spring-boot-starter-jackson; it brings Jackson 3 (tools.jackson.*).",
+    "hours": 0.1
+  },
+  {
+    "id": "F-00031",
+    "severity": "P1",
+    "rule": "SB4-007",
+    "category": "starters",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 7,
+    "snippet": "import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;",
+    "message": "Import of org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer moved to org.springframework.boot.jackson.autoconfigure.Jackson2ObjectMapperBuilderCustomizer",
+    "remediation": "Re-target the import to the module package (org.springframework.boot.\u003ctech\u003e.autoconfigure) and depend on spring-boot-\u003ctech\u003e instead of spring-boot-autoconfigure.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00032",
+    "severity": "P1",
+    "rule": "SB4-010",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 7,
+    "snippet": "import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;",
+    "message": "Jackson2ObjectMapperBuilderCustomizer is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)",
+    "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00033",
+    "severity": "P1",
+    "rule": "SB4-010",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 15,
+    "snippet": "public Jackson2ObjectMapperBuilderCustomizer timezoneCustomizer() {",
+    "message": "Jackson2ObjectMapperBuilderCustomizer is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)",
+    "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00034",
+    "severity": "P1",
+    "rule": "SB4-010",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 20,
+    "snippet": "public ObjectMapper legacyObjectMapper() {",
+    "message": "@Bean method 'legacyObjectMapper' returns a Jackson 2 ObjectMapper; Boot 4 expects a tools.jackson.databind.json.JsonMapper bean",
+    "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+    "hours": 0.4
+  },
+  {
+    "id": "F-00035",
+    "severity": "P1",
+    "rule": "SB4-011",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 22,
+    "snippet": "mapper.registerModule(new JavaTimeModule());",
+    "message": "JavaTimeModule is unnecessary in Jackson 3: java.time (de)serialization lives in tools.jackson.databind",
+    "remediation": "Delete the registerModule(new JavaTimeModule()) call and the com.fasterxml.jackson.datatype:jackson-datatype-jsr310 dependency; register only third-party modules through JsonMapper.builder().",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00036",
+    "severity": "P1",
+    "rule": "SB4-012",
+    "category": "jackson",
+    "file": "src/main/resources/application.yml",
+    "line": 1,
+    "snippet": "server:",
+    "message": "No explicit spring.jackson.mapper.sort-properties-alphabetically: Jackson 3 serializes properties alphabetically (Jackson 2 kept declaration order); verify JSON contracts or pin the order",
+    "remediation": "Add golden-file JSON contract tests for public DTOs, pin the order with @JsonPropertyOrder, or set spring.jackson.mapper.sort-properties-alphabetically=false during the transition.",
+    "hours": 0.5
+  },
+  {
+    "id": "F-00037",
+    "severity": "P1",
+    "rule": "SB4-013",
+    "category": "jackson",
+    "file": "src/main/java/com/example/shipping/config/JacksonConfig.java",
+    "line": 22,
+    "snippet": "mapper.registerModule(new JavaTimeModule());",
+    "message": "ObjectMapper.registerModule() no longer exists in Jackson 3 (the mapper is immutable); configure through JsonMapper.builder()",
+    "remediation": "Move every configuration call to JsonMapper.builder() (enable/disable/addModule/...) and build the mapper once; inject the resulting JsonMapper.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00038",
+    "severity": "P1",
+    "rule": "SB4-024",
+    "category": "jakarta",
+    "file": "src/main/java/com/example/shipping/ShippingApplication.java",
+    "line": 3,
+    "snippet": "import javax.annotation.PostConstruct;",
+    "message": "Java EE import javax.annotation.PostConstruct — switch to jakarta.annotation.PostConstruct (Jakarta EE 11 baseline)",
+    "remediation": "Move to the jakarta.* equivalent (jakarta.servlet, jakarta.validation, jakarta.persistence, jakarta.annotation); if the file compiles today it is dead code — delete it.",
+    "hours": 0.1
+  },
+  {
+    "id": "F-00039",
+    "severity": "P1",
+    "rule": "SB4-027",
+    "category": "properties",
+    "file": "src/main/resources/application.yml",
+    "line": 3,
+    "snippet": "max-http-header-size: 16KB",
+    "message": "Property server.max-http-header-size moved to server.max-http-request-header-size in Boot 4 (silently ignored at the old key)",
+    "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00040",
+    "severity": "P1",
+    "rule": "SB4-027",
+    "category": "properties",
+    "file": "src/main/resources/application.yml",
+    "line": 29,
+    "snippet": "static-path-pattern: /static/**",
+    "message": "Property spring.mvc.static-path-pattern moved to spring.web.resources.static-path-pattern in Boot 4 (silently ignored at the old key)",
+    "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00041",
+    "severity": "P1",
+    "rule": "SB4-027",
+    "category": "properties",
+    "file": "src/main/resources/application.yml",
+    "line": 33,
+    "snippet": "max-age: 3600",
+    "message": "Property spring.resources.cache.cachecontrol.max-age moved to spring.web.resources.cache.cachecontrol.max-age in Boot 4 (silently ignored at the old key)",
+    "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+    "hours": 0.05
+  },
+  {
+    "id": "F-00042",
+    "severity": "P1",
+    "rule": "SB4-028",
+    "category": "virtual-threads",
+    "file": "src/main/resources/application.yml",
+    "line": 18,
+    "snippet": "maximum-pool-size: 4",
+    "message": "maximum-pool-size=4 with virtual threads enabled: the pool is the bottleneck; size it to database capacity and bulkhead database-bound work",
+    "remediation": "Size the pool deliberately: spring.datasource.hikari.maximum-pool-size to the database capacity, tune connection-timeout, and bulkhead database-bound work (spring.task.execution.simple.concurrency-limit or a Semaphore). JDK 24+ removed carrier pinning, so the pool is now the first bottleneck.",
+    "hours": 0.5
+  },
+  {
+    "id": "F-00043",
+    "severity": "P1",
+    "rule": "SB4-030",
+    "category": "virtual-threads",
+    "file": "src/main/java/com/example/shipping/ShippingApplication.java",
+    "line": 18,
+    "snippet": "private static final SimpleDateFormat LABEL_FORMAT = new SimpleDateFormat(\"yyyyMMdd\");",
+    "message": "Shared static SimpleDateFormat/DecimalFormat is not thread-safe; with virtual threads the per-thread-instance fix becomes a memory cost — use DateTimeFormatter (immutable)",
+    "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
+    "hours": 0.5
+  },
+  {
+    "id": "F-00044",
+    "severity": "P1",
+    "rule": "SB4-034",
+    "category": "starters",
+    "file": "build.gradle.kts",
+    "line": 37,
+    "snippet": "implementation(\"org.springframework.boot:spring-boot-autoconfigure\")",
+    "message": "spring-boot-autoconfigure is no longer a monolithic jar in Boot 4; declare the specific spring-boot-\u003ctech\u003e module",
+    "remediation": "Depend on the specific spring-boot-\u003ctech\u003e module(s) you use (spring-boot-jackson, spring-boot-jdbc, ...) instead of spring-boot-autoconfigure.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00045",
+    "severity": "P2",
+    "rule": "JDK-018",
+    "category": "jdk",
+    "file": "src/main/java/com/example/shipping/ShippingApplication.java",
+    "line": 18,
+    "snippet": "private static final SimpleDateFormat LABEL_FORMAT = new SimpleDateFormat(\"yyyyMMdd\");",
+    "message": "static SimpleDateFormat is shared by every thread; the class is not synchronized, so concurrent format() calls corrupt the output — DateTimeFormatter is immutable, or keep a ThreadLocal\u003cSimpleDateFormat\u003e",
+    "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00046",
+    "severity": "P2",
+    "rule": "JDK-018",
+    "category": "jdk",
+    "file": "src/main/java/com/example/shipping/ShippingApplication.java",
+    "line": 26,
+    "snippet": "System.out.println(\"shipping service up at \" + LABEL_FORMAT.format(new Date()) + \" / \" + Instant.now());",
+    "message": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)",
+    "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00047",
+    "severity": "P2",
+    "rule": "JDK-018",
+    "category": "jdk",
+    "file": "src/main/java/com/example/shipping/service/ShipmentService.java",
+    "line": 36,
+    "snippet": "String label = dayFormat.format(new Date());",
+    "message": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)",
+    "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+    "hours": 0.3
+  },
+  {
+    "id": "F-00048",
+    "severity": "P2",
+    "rule": "SB4-026",
+    "category": "persistence",
+    "file": "src/main/resources/application.yml",
+    "line": 23,
+    "snippet": "dialect: org.hibernate.dialect.PostgreSQLDialect",
+    "message": "Property spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect has no effect with Hibernate 7; remove it",
+    "remediation": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored.",
+    "hours": 0.1
+  },
+  {
+    "id": "F-00049",
+    "severity": "P2",
+    "rule": "SB4-031",
+    "category": "virtual-threads",
+    "file": "src/main/resources/application.yml",
+    "line": 27,
+    "snippet": "size: 8",
+    "message": "spring.task.execution.pool.size is ignored when virtual threads are enabled; use spring.task.execution.simple.concurrency-limit (or ...scheduling.simple.concurrency-limit) to bound concurrency",
+    "remediation": "For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why.",
+    "hours": 0.5
+  }
+];
+const RULES = {
+  "JDK-003": "Java EE packages and JDK 8 internals removed from the JDK (javax.xml.bind, javax.xml.ws, javax.activation, CORBA, sun.misc.BASE64*, com.sun.image.codec)",
+  "JDK-009": "Bytecode/reflection libraries incompatible with JDK 21/25 (Lombok \u003c 1.18.30, fastjson 1.x, cglib, ASM \u003c 9.5, Groovy \u003c 4, Javassist \u003c 3.29, Kryo \u003c 5.4, Byte Buddy \u003c 1.14.9)",
+  "JDK-012": "javax.annotation.PostConstruct/PreDestroy/Resource/Generated/Nullable (left the JDK in 11; Boot 3+ only processes jakarta.annotation, JSR-305 has no successor)",
+  "SB4-003": "spring-boot-starter-undertow was removed: Boot 4 does not support Undertow",
+  "SB4-008": "Jackson 2 imports (com.fasterxml.jackson.databind/core/datatype) do not exist in Jackson 3",
+  "SB4-009": "new ObjectMapper() is not available in Jackson 3 (ObjectMapper is immutable; build a JsonMapper)",
+  "SB4-015": "@MockBean was removed in Spring Boot 4; use @MockitoBean",
+  "SB4-017": "authorizeRequests() was removed in Spring Security 7",
+  "SB4-018": "antMatchers()/mvcMatchers()/regexMatchers() were removed in Spring Security 7",
+  "SB4-019": "and() chaining was removed in Spring Security 7",
+  "SB4-021": "No-arg configurer methods (csrf(), formLogin(), httpBasic(), ...) were removed in Spring Security 7",
+  "JDK-007": "SimpleDateFormat / DateFormat.get*Instance with the implicit default or a zh_CN locale (CLDR is the default locale data since JDK 9, JEP 252)",
+  "JDK-013": "Container JVM memory misconfiguration: removed -XX:+UseCGroupMemoryLimitForHeap, or a hardcoded -Xmx with no -XX:MaxRAMPercentage",
+  "JDK-017": "ZGC mode not pinned: -XX:+UseZGC without -XX:+ZGenerational (JDK 21 runs non-generational), or -XX:-ZGenerational (ignored since JDK 24)",
+  "JDK-019": "Maven or Gradle compiler pinned below release 17 (source/target 1.8, sourceCompatibility 1.8, toolchain 8), maven-compiler-plugin \u003c 3.11, maven-surefire-plugin \u003c 3.0, Gradle wrapper \u003c 8.5, or a base image below JDK 21",
+  "SB4-001": "spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4",
+  "SB4-002": "spring-boot-starter-json is renamed to spring-boot-starter-jackson (Jackson 3) in Boot 4",
+  "SB4-007": "Auto-configuration classes moved from spring-boot-autoconfigure into per-technology modules",
+  "SB4-010": "Spring's Jackson 2 integration types are deprecated in Framework 7; expose a JsonMapper instead",
+  "SB4-011": "Explicit JavaTimeModule registration is gone in Jackson 3 (java.time support is built-in)",
+  "SB4-012": "Jackson 3 sorts serialized properties alphabetically by default (Jackson 2 kept declaration order)",
+  "SB4-013": "ObjectMapper is immutable in Jackson 3: configure(), registerModule(), enable(), ... moved to the builder",
+  "SB4-024": "Java EE javax.* imports have no place on the Jakarta EE 11 classpath",
+  "SB4-027": "Spring Boot 4 moved or removed this configuration key",
+  "SB4-028": "spring.threads.virtual.enabled=true with a default or tiny HikariCP maximum-pool-size (connection pool exhaustion)",
+  "SB4-030": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads",
+  "SB4-034": "Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules)",
+  "JDK-018": "java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8)",
+  "SB4-026": "Hibernate/JPA properties that no longer exist or no longer have an effect",
+  "SB4-031": "Platform-thread pool used for I/O-bound work while virtual threads are (or will be) enabled"
+};
+const state = {sev: new Set(["P0","P1","P2"]), category: "all"};
+const CATEGORIES = [...new Set(FINDINGS.map(f => f.category))].sort();
+function esc(s){return String(s ?? "").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function drawFilters(){
+  const f=document.getElementById("filters");
+  f.innerHTML=["P0","P1","P2"].map(s=>`<button data-sev="${s}" class="${state.sev.has(s)?"on":""}">${s}</button>`).join("")
+    +["all",...CATEGORIES].map(c=>`<button data-cat="${c}" class="${state.category===c?"on":""}">${esc(c==="all"?"all categories":c)}</button>`).join("");
+  f.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    if(b.dataset.sev){state.sev.has(b.dataset.sev)?state.sev.delete(b.dataset.sev):state.sev.add(b.dataset.sev)}
+    else{state.category=b.dataset.cat}
+    drawFilters();drawRows();
+  });
+}
+function drawRows(){
+  const rows=FINDINGS.filter(f=>state.sev.has(f.severity)&&(state.category==="all"||f.category===state.category))
+    .map(f=>`<tr><td>${esc(f.id)}</td><td class="s ${f.severity}">${f.severity}</td><td><code>${esc(f.rule)}</code> ${esc(RULES[f.rule]??"")}</td><td>${esc(f.category)}</td><td><code>${esc(f.file)}${f.line?":"+f.line:""}</code><div class="snip">${esc(f.snippet)}</div></td><td>${esc(f.message)}</td><td>${esc(f.remediation)}</td><td>${f.hours}</td></tr>`).join("");
+  document.getElementById("rows").innerHTML=rows;
+  document.querySelector(".hint").textContent=`${document.querySelectorAll("#rows tr").length} of ${FINDINGS.length} findings shown`;
+}
+drawFilters();drawRows();
+</script>
+</body>
+</html>

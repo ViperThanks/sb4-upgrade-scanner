@@ -186,7 +186,7 @@ public final class JacksonRules {
                 null, JACKSON_3_GUIDE);
 
         public Jackson3PropertyOrdering() {
-            super(INFO, FileKind.YAML, FileKind.PROPERTIES, FileKind.POM);
+            super(INFO, FileKind.YAML, FileKind.PROPERTIES, FileKind.POM, FileKind.GRADLE_BUILD);
         }
 
         @Override

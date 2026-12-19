@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -19,6 +20,7 @@ class ScanCommandTest {
 
     static final Path SAMPLE = RepoPaths.locate().resolve("samples/boot32-vulnerable");
     static final Path LEGACY = RepoPaths.locate().resolve("samples/jdk8-legacy-service");
+    static final Path GRADLE = RepoPaths.locate().resolve("samples/gradle-boot3-service");
 
     static int scan(Path target, Path out, StringWriter stdout, StringWriter stderr, String... extra) {
         List<String> args = new java.util.ArrayList<>(List.of("scan", target.toString(), "--out", out.toString()));
@@ -38,7 +40,7 @@ class ScanCommandTest {
         int code = scan(out, outText, new StringWriter());
         assertEquals(0, code);
         List<String> lines = outText.toString().lines().toList();
-        assertTrue(lines.get(0).startsWith("sb4scan 0.2.0: 92 findings (P0=37 P1=46 P2=9) in " + SAMPLE + " [profile=all]"), lines.get(0));
+        assertTrue(lines.get(0).startsWith("sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in " + SAMPLE + " [profile=all]"), lines.get(0));
         assertTrue(lines.get(0).contains("person-days"));
         assertTrue(lines.get(0).endsWith("rules=55"), lines.get(0));
         assertTrue(Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8).contains("\"total\": 92"));
@@ -52,7 +54,7 @@ class ScanCommandTest {
         Path out = Files.createTempDirectory("sb4-scan-profile");
         StringWriter sb4 = new StringWriter();
         assertEquals(0, scan(out, sb4, new StringWriter(), "--profile", "sb4", "--quiet"));
-        assertTrue(sb4.toString().startsWith("sb4scan 0.2.0: 88 findings (P0=37 P1=44 P2=7) in " + SAMPLE + " [profile=sb4]"), sb4.toString());
+        assertTrue(sb4.toString().startsWith("sb4scan 0.3.0: 88 findings (P0=37 P1=44 P2=7) in " + SAMPLE + " [profile=sb4]"), sb4.toString());
         assertTrue(sb4.toString().trim().endsWith("rules=35"), sb4.toString());
         String sb4Json = Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8);
         assertTrue(sb4Json.contains("\"profile\": \"sb4\""));
@@ -60,7 +62,7 @@ class ScanCommandTest {
 
         StringWriter jdk = new StringWriter();
         assertEquals(0, scan(LEGACY, out, jdk, new StringWriter(), "--profile", "jdk8-to-25", "--quiet"));
-        assertTrue(jdk.toString().startsWith("sb4scan 0.2.0: 103 findings (P0=45 P1=50 P2=8) in " + LEGACY + " [profile=jdk8-to-25]"), jdk.toString());
+        assertTrue(jdk.toString().startsWith("sb4scan 0.3.0: 103 findings (P0=45 P1=50 P2=8) in " + LEGACY + " [profile=jdk8-to-25]"), jdk.toString());
         assertTrue(jdk.toString().trim().endsWith("rules=20"), jdk.toString());
         String jdkJson = Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8);
         assertTrue(jdkJson.contains("\"profile\": \"jdk8-to-25\""));
@@ -68,7 +70,7 @@ class ScanCommandTest {
 
         StringWriter all = new StringWriter();
         assertEquals(0, scan(LEGACY, out, all, new StringWriter(), "--quiet"));
-        assertTrue(all.toString().startsWith("sb4scan 0.2.0: 117 findings (P0=47 P1=59 P2=11) in " + LEGACY + " [profile=all]"), all.toString());
+        assertTrue(all.toString().startsWith("sb4scan 0.3.0: 117 findings (P0=47 P1=59 P2=11) in " + LEGACY + " [profile=all]"), all.toString());
 
         StringWriter err = new StringWriter();
         assertEquals(1, scan(out, new StringWriter(), err, "--profile", "jdk", "--format", "json"));
@@ -90,6 +92,85 @@ class ScanCommandTest {
     }
 
     @Test
+    void sarifFormatWritesGitHubCodeScanningOutput() throws Exception {
+        Path out = Files.createTempDirectory("sb4-scan-sarif");
+        StringWriter stdout = new StringWriter();
+        assertEquals(0, scan(out, stdout, new StringWriter(), "--format", "sarif"));
+        assertTrue(Files.exists(out.resolve("sb4-findings.sarif")));
+        assertFalse(Files.exists(out.resolve("findings.json")));
+        assertTrue(stdout.toString().contains("wrote " + out.resolve("sb4-findings.sarif")));
+        String sarif = Files.readString(out.resolve("sb4-findings.sarif"), StandardCharsets.UTF_8);
+        Map<String, Object> root = TestJson.obj(TestJson.parse(sarif));
+        assertEquals("2.1.0", root.get("version"));
+        assertEquals("https://json.schemastore.org/sarif-2.1.0.json", root.get("$schema"));
+        Map<String, Object> run = TestJson.obj(TestJson.array(root.get("runs")).get(0));
+        List<Object> results = TestJson.array(run.get("results"));
+        List<Object> rules = TestJson.array(TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("rules"));
+        assertEquals(92, results.size(), "one result per finding");
+        assertEquals("sb4-upgrade-scanner", TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("name"));
+        assertEquals("0.3.0", TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("version"));
+        assertTrue(rules.size() > 10, "every triggered rule is described");
+        List<String> ruleIds = new java.util.ArrayList<>();
+        for (Object rule : rules) {
+            ruleIds.add(TestJson.obj(rule).get("id").toString());
+            assertTrue(TestJson.obj(rule).containsKey("shortDescription"));
+            assertTrue(TestJson.obj(rule).containsKey("help"));
+            assertTrue(List.of("error", "warning", "note").contains(TestJson.obj(TestJson.obj(rule).get("defaultConfiguration")).get("level")));
+        }
+        for (Object result : results) {
+            Map<String, Object> r = TestJson.obj(result);
+            assertTrue(ruleIds.contains(r.get("ruleId").toString()), "ruleId " + r.get("ruleId") + " must be declared in driver.rules");
+            assertEquals(ruleIds.indexOf(r.get("ruleId")), ((Long) r.get("ruleIndex")).intValue());
+            String uri = TestJson.obj(TestJson.obj(TestJson.obj(TestJson.array(r.get("locations")).get(0)).get("physicalLocation")).get("artifactLocation")).get("uri").toString();
+            assertFalse(uri.startsWith("/"), "absolute path leaked: " + uri);
+            assertFalse(uri.contains("\\"), "backslash leaked: " + uri);
+            assertTrue(Files.exists(SAMPLE.resolve(uri)), "uri resolves inside the scanned project: " + uri);
+            assertTrue(List.of("error", "warning", "note").contains(r.get("level")));
+            assertTrue(((Long) TestJson.obj(TestJson.obj(TestJson.obj(TestJson.array(r.get("locations")).get(0)).get("physicalLocation")).get("region")).get("startLine")) >= 1);
+        }
+        assertEquals("sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in " + SAMPLE + " [profile=all]", stdout.toString().lines().toList().get(0).substring(0, ("sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in " + SAMPLE + " [profile=all]").length()));
+    }
+
+    @Test
+    void sarifIsEmptyButValidForAProjectWithoutFindings() throws Exception {
+        Path empty = Files.createTempDirectory("sb4-scan-empty");
+        Path out = Files.createTempDirectory("sb4-scan-empty-out");
+        StringWriter stdout = new StringWriter();
+        assertEquals(0, scan(empty, out, stdout, new StringWriter(), "--format", "sarif", "--quiet"));
+        String sarif = Files.readString(out.resolve("sb4-findings.sarif"), StandardCharsets.UTF_8);
+        Map<String, Object> run = TestJson.obj(TestJson.array(TestJson.obj(TestJson.parse(sarif)).get("runs")).get(0));
+        assertEquals(List.of(), run.get("results"));
+        assertEquals(List.of(), TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("rules"));
+        assertTrue(stdout.toString().contains("0 findings (P0=0 P1=0 P2=0)"));
+    }
+
+    @Test
+    void gradleFixtureScansThroughTheCliWithEveryFormat() throws Exception {
+        Path out = Files.createTempDirectory("sb4-scan-gradle");
+        StringWriter stdout = new StringWriter();
+        assertEquals(0, scan(GRADLE, out, stdout, new StringWriter(), "--format", "json,md,html,sarif"));
+        assertTrue(stdout.toString().startsWith("sb4scan 0.3.0: 49 findings (P0=20 P1=24 P2=5) in " + GRADLE + " [profile=all]"), stdout.toString());
+        assertTrue(stdout.toString().contains("rules=55"), stdout.toString());
+        assertTrue(stdout.toString().contains("P0 SB4-003 starter-undertow-removed ×1"), stdout.toString());
+        for (String file : List.of("findings.json", "executive-summary.md", "findings.md", "report.html", "sb4-findings.sarif")) {
+            assertTrue(Files.exists(out.resolve(file)), file);
+            assertTrue(stdout.toString().contains("wrote " + out.resolve(file)), file);
+        }
+        String json = Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8);
+        assertTrue(json.contains("\"file\": \"build.gradle.kts\""), "Gradle findings carry the build file path");
+        assertTrue(json.contains("\"bootParentVersion\": \"3.2.12\""), "the Boot plugin version");
+        assertTrue(json.contains("\"javaRelease\": \"17\""));
+        String sarif = Files.readString(out.resolve("sb4-findings.sarif"), StandardCharsets.UTF_8);
+        assertTrue(sarif.contains("\"uri\": \"build.gradle.kts\""));
+        assertTrue(sarif.contains("\"uri\": \"gradle/libs.versions.toml\"") == false, "no finding points at the catalog");
+        assertEquals(2, scan(GRADLE, out, new StringWriter(), new StringWriter(), "--fail-on", "P0", "--format", "json", "--quiet"), "P0 blockers gate the Gradle project too");
+
+        StringWriter sb4 = new StringWriter();
+        assertEquals(0, scan(GRADLE, out, sb4, new StringWriter(), "--profile", "sb4", "--format", "json", "--quiet"));
+        assertTrue(sb4.toString().startsWith("sb4scan 0.3.0: 33 findings (P0=15 P1=16 P2=2) in " + GRADLE), sb4.toString());
+    }
+
+    @Test
     void failOnThresholdReturnsTwoAndInvalidInputReturnsOne() throws Exception {
         Path out = Files.createTempDirectory("sb4-scan-fail");
         StringWriter stdout = new StringWriter();
@@ -100,6 +181,7 @@ class ScanCommandTest {
         StringWriter err = new StringWriter();
         assertEquals(1, scan(out, new StringWriter(), err, "--format", "xml"));
         assertTrue(err.toString().contains("Unknown format"));
+        assertTrue(err.toString().contains("sarif"), "the error names the new format");
         assertEquals(1, scan(out, new StringWriter(), err, "--fail-on", "P9"));
         assertTrue(err.toString().contains("Unknown severity"));
 

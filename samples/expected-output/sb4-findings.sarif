@@ -1,0 +1,3423 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "sb4-upgrade-scanner",
+          "version": "0.3.0",
+          "semanticVersion": "0.3.0",
+          "informationUri": "https://github.com/ViperThanks/sb4-upgrade-scanner",
+          "rules": [
+            {
+              "id": "SB4-003",
+              "name": "starter-undertow-removed",
+              "shortDescription": {
+                "text": "spring-boot-starter-undertow was removed: Boot 4 does not support Undertow"
+              },
+              "fullDescription": {
+                "text": "spring-boot-starter-undertow was removed: Boot 4 does not support Undertow. Remove the Undertow starter and the Tomcat exclusion; stay on Tomcat (or move to Jetty). Delete Undertow*Customizer classes."
+              },
+              "help": {
+                "text": "Remove the Undertow starter and the Tomcat exclusion; stay on Tomcat (or move to Jetty). Delete Undertow*Customizer classes."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "starters",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-starters"
+              }
+            },
+            {
+              "id": "SB4-008",
+              "name": "jackson2-imports",
+              "shortDescription": {
+                "text": "Jackson 2 imports (com.fasterxml.jackson.databind/core/datatype) do not exist in Jackson 3"
+              },
+              "fullDescription": {
+                "text": "Jackson 2 imports (com.fasterxml.jackson.databind/core/datatype) do not exist in Jackson 3. Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310."
+              },
+              "help": {
+                "text": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310."
+              },
+              "helpUri": "https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-jackson-3"
+              }
+            },
+            {
+              "id": "SB4-009",
+              "name": "jackson2-object-mapper-construction",
+              "shortDescription": {
+                "text": "new ObjectMapper() is not available in Jackson 3 (ObjectMapper is immutable; build a JsonMapper)"
+              },
+              "fullDescription": {
+                "text": "new ObjectMapper() is not available in Jackson 3 (ObjectMapper is immutable; build a JsonMapper). Use JsonMapper.builder().build() (or JsonMapper.mapper() for defaults) and inject the Spring-managed JsonMapper instead of constructing one."
+              },
+              "help": {
+                "text": "Use JsonMapper.builder().build() (or JsonMapper.mapper() for defaults) and inject the Spring-managed JsonMapper instead of constructing one."
+              },
+              "helpUri": "https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-jackson-3"
+              }
+            },
+            {
+              "id": "SB4-015",
+              "name": "mock-bean-removed",
+              "shortDescription": {
+                "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+              },
+              "fullDescription": {
+                "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean. Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes."
+              },
+              "help": {
+                "text": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "testing",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-mockito-bean"
+              }
+            },
+            {
+              "id": "SB4-016",
+              "name": "spy-bean-removed",
+              "shortDescription": {
+                "text": "@SpyBean was removed in Spring Boot 4; use @MockitoSpyBean"
+              },
+              "fullDescription": {
+                "text": "@SpyBean was removed in Spring Boot 4; use @MockitoSpyBean. Replace with @MockitoSpyBean (org.springframework.test.context.bean.override.mockito); it always wraps a real bean, so @SpyBean on types without a bean must become @SpyBean from Mockito."
+              },
+              "help": {
+                "text": "Replace with @MockitoSpyBean (org.springframework.test.context.bean.override.mockito); it always wraps a real bean, so @SpyBean on types without a bean must become @SpyBean from Mockito."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "testing",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-mockito-bean"
+              }
+            },
+            {
+              "id": "SB4-017",
+              "name": "security-authorize-requests",
+              "shortDescription": {
+                "text": "authorizeRequests() was removed in Spring Security 7"
+              },
+              "fullDescription": {
+                "text": "authorizeRequests() was removed in Spring Security 7. Use http.authorizeHttpRequests(a -\u003e a.requestMatchers(...).authenticated()); the lambda DSL is the only DSL in 7."
+              },
+              "help": {
+                "text": "Use http.authorizeHttpRequests(a -\u003e a.requestMatchers(...).authenticated()); the lambda DSL is the only DSL in 7."
+              },
+              "helpUri": "https://docs.spring.io/spring-security/reference/migration/index.html",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "unitHours": 0.4,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-security-7"
+              }
+            },
+            {
+              "id": "SB4-018",
+              "name": "security-ant-matchers",
+              "shortDescription": {
+                "text": "antMatchers()/mvcMatchers()/regexMatchers() were removed in Spring Security 7"
+              },
+              "fullDescription": {
+                "text": "antMatchers()/mvcMatchers()/regexMatchers() were removed in Spring Security 7. Use requestMatchers(\"/path/**\") (PathPattern semantics) and re-test trailing slash and /api vs /api/** matching with a MockMvc matrix."
+              },
+              "help": {
+                "text": "Use requestMatchers(\"/path/**\") (PathPattern semantics) and re-test trailing slash and /api vs /api/** matching with a MockMvc matrix."
+              },
+              "helpUri": "https://docs.spring.io/spring-security/reference/migration/index.html",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "unitHours": 0.4,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-security-7"
+              }
+            },
+            {
+              "id": "SB4-019",
+              "name": "security-and-chaining",
+              "shortDescription": {
+                "text": "and() chaining was removed in Spring Security 7"
+              },
+              "fullDescription": {
+                "text": "and() chaining was removed in Spring Security 7. Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7."
+              },
+              "help": {
+                "text": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7."
+              },
+              "helpUri": "https://docs.spring.io/spring-security/reference/migration/index.html",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "unitHours": 0.4,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-security-7"
+              }
+            },
+            {
+              "id": "SB4-020",
+              "name": "security-configurer-adapter",
+              "shortDescription": {
+                "text": "WebSecurityConfigurerAdapter was removed in Spring Security 7"
+              },
+              "fullDescription": {
+                "text": "WebSecurityConfigurerAdapter was removed in Spring Security 7. Declare a SecurityFilterChain @Bean (HttpSecurity parameter) and a WebSecurityCustomizer bean for web.ignoring(); rewrite configure() bodies with the lambda DSL."
+              },
+              "help": {
+                "text": "Declare a SecurityFilterChain @Bean (HttpSecurity parameter) and a WebSecurityCustomizer bean for web.ignoring(); rewrite configure() bodies with the lambda DSL."
+              },
+              "helpUri": "https://docs.spring.io/spring-security/reference/migration/index.html",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "unitHours": 1.5,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-security-7"
+              }
+            },
+            {
+              "id": "SB4-021",
+              "name": "security-noarg-configurer-chaining",
+              "shortDescription": {
+                "text": "No-arg configurer methods (csrf(), formLogin(), httpBasic(), ...) were removed in Spring Security 7"
+              },
+              "fullDescription": {
+                "text": "No-arg configurer methods (csrf(), formLogin(), httpBasic(), ...) were removed in Spring Security 7. Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\"))."
+              },
+              "help": {
+                "text": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\"))."
+              },
+              "helpUri": "https://docs.spring.io/spring-security/reference/migration/index.html",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "unitHours": 0.4,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-security-7"
+              }
+            },
+            {
+              "id": "SB4-022",
+              "name": "security-removed-api",
+              "shortDescription": {
+                "text": "User.withDefaultPasswordEncoder(), ignoringAntMatchers() and other 6.x deprecations were removed in Security 7"
+              },
+              "fullDescription": {
+                "text": "User.withDefaultPasswordEncoder(), ignoringAntMatchers() and other 6.x deprecations were removed in Security 7. Define a PasswordEncoder bean (BCrypt) and use User.withDefaultPasswordEncoder() nowhere; csrf(c -\u003e c.ignoringRequestMatchers(...)) replaces ignoringAntMatchers()."
+              },
+              "help": {
+                "text": "Define a PasswordEncoder bean (BCrypt) and use User.withDefaultPasswordEncoder() nowhere; csrf(c -\u003e c.ignoringRequestMatchers(...)) replaces ignoringAntMatchers()."
+              },
+              "helpUri": "https://docs.spring.io/spring-security/reference/migration/index.html",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "security",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-security-7"
+              }
+            },
+            {
+              "id": "SB4-035",
+              "name": "jackson3-enum-features",
+              "shortDescription": {
+                "text": "Enum (de)serialization feature constants moved to tools.jackson.databind.cfg.EnumFeature"
+              },
+              "fullDescription": {
+                "text": "Enum (de)serialization feature constants moved to tools.jackson.databind.cfg.EnumFeature. Reference the constants on EnumFeature (JsonMapper.builder().enable(EnumFeature.WRITE_ENUMS_USING_TO_STRING)) and add enum round-trip tests."
+              },
+              "help": {
+                "text": "Reference the constants on EnumFeature (JsonMapper.builder().enable(EnumFeature.WRITE_ENUMS_USING_TO_STRING)) and add enum round-trip tests."
+              },
+              "helpUri": "https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes",
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.2,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-jackson-3"
+              }
+            },
+            {
+              "id": "JDK-007",
+              "name": "cldr-locale-shift",
+              "shortDescription": {
+                "text": "SimpleDateFormat / DateFormat.get*Instance with the implicit default or a zh_CN locale (CLDR is the default locale data since JDK 9, JEP 252)"
+              },
+              "fullDescription": {
+                "text": "SimpleDateFormat / DateFormat.get*Instance with the implicit default or a zh_CN locale (CLDR is the default locale data since JDK 9, JEP 252). For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently."
+              },
+              "help": {
+                "text": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently."
+              },
+              "helpUri": "https://openjdk.org/jeps/252",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.3
+              }
+            },
+            {
+              "id": "SB4-001",
+              "name": "starter-web-mvc",
+              "shortDescription": {
+                "text": "spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4"
+              },
+              "fullDescription": {
+                "text": "spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4. Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are)."
+              },
+              "help": {
+                "text": "Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are)."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "starters",
+                "unitHours": 0.1,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-starters"
+              }
+            },
+            {
+              "id": "SB4-002",
+              "name": "starter-json-jackson",
+              "shortDescription": {
+                "text": "spring-boot-starter-json is renamed to spring-boot-starter-jackson (Jackson 3) in Boot 4"
+              },
+              "fullDescription": {
+                "text": "spring-boot-starter-json is renamed to spring-boot-starter-jackson (Jackson 3) in Boot 4. Replace the artifactId with spring-boot-starter-jackson; it brings Jackson 3 (tools.jackson.*)."
+              },
+              "help": {
+                "text": "Replace the artifactId with spring-boot-starter-jackson; it brings Jackson 3 (tools.jackson.*)."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "starters",
+                "unitHours": 0.1,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-starters"
+              }
+            },
+            {
+              "id": "SB4-005",
+              "name": "test-jsonpath-dependency",
+              "shortDescription": {
+                "text": "JsonPath is used in tests but not declared; spring-boot-starter-test no longer brings com.jayway.jsonpath transitively"
+              },
+              "fullDescription": {
+                "text": "JsonPath is used in tests but not declared; spring-boot-starter-test no longer brings com.jayway.jsonpath transitively. Add com.jayway.jsonpath:json-path with test scope (or the Boot 4 test starter that carries it); AssertJ and Hamcrest are unaffected."
+              },
+              "help": {
+                "text": "Add com.jayway.jsonpath:json-path with test scope (or the Boot 4 test starter that carries it); AssertJ and Hamcrest are unaffected."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "testing",
+                "unitHours": 0.1,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-mockito-bean"
+              }
+            },
+            {
+              "id": "SB4-007",
+              "name": "autoconfigure-split-imports",
+              "shortDescription": {
+                "text": "Auto-configuration classes moved from spring-boot-autoconfigure into per-technology modules"
+              },
+              "fullDescription": {
+                "text": "Auto-configuration classes moved from spring-boot-autoconfigure into per-technology modules. Re-target the import to the module package (org.springframework.boot.\u003ctech\u003e.autoconfigure) and depend on spring-boot-\u003ctech\u003e instead of spring-boot-autoconfigure."
+              },
+              "help": {
+                "text": "Re-target the import to the module package (org.springframework.boot.\u003ctech\u003e.autoconfigure) and depend on spring-boot-\u003ctech\u003e instead of spring-boot-autoconfigure."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "starters",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0"
+              }
+            },
+            {
+              "id": "SB4-010",
+              "name": "jackson2-spring-types",
+              "shortDescription": {
+                "text": "Spring's Jackson 2 integration types are deprecated in Framework 7; expose a JsonMapper instead"
+              },
+              "fullDescription": {
+                "text": "Spring's Jackson 2 integration types are deprecated in Framework 7; expose a JsonMapper instead. Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4)."
+              },
+              "help": {
+                "text": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4)."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.4,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-jackson-3"
+              }
+            },
+            {
+              "id": "SB4-011",
+              "name": "jackson2-javatime-module",
+              "shortDescription": {
+                "text": "Explicit JavaTimeModule registration is gone in Jackson 3 (java.time support is built-in)"
+              },
+              "fullDescription": {
+                "text": "Explicit JavaTimeModule registration is gone in Jackson 3 (java.time support is built-in). Delete the registerModule(new JavaTimeModule()) call and the com.fasterxml.jackson.datatype:jackson-datatype-jsr310 dependency; register only third-party modules through JsonMapper.builder()."
+              },
+              "help": {
+                "text": "Delete the registerModule(new JavaTimeModule()) call and the com.fasterxml.jackson.datatype:jackson-datatype-jsr310 dependency; register only third-party modules through JsonMapper.builder()."
+              },
+              "helpUri": "https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-jackson-3"
+              }
+            },
+            {
+              "id": "SB4-012",
+              "name": "jackson3-property-ordering",
+              "shortDescription": {
+                "text": "Jackson 3 sorts serialized properties alphabetically by default (Jackson 2 kept declaration order)"
+              },
+              "fullDescription": {
+                "text": "Jackson 3 sorts serialized properties alphabetically by default (Jackson 2 kept declaration order). Add golden-file JSON contract tests for public DTOs, pin the order with @JsonPropertyOrder, or set spring.jackson.mapper.sort-properties-alphabetically=false during the transition."
+              },
+              "help": {
+                "text": "Add golden-file JSON contract tests for public DTOs, pin the order with @JsonPropertyOrder, or set spring.jackson.mapper.sort-properties-alphabetically=false during the transition."
+              },
+              "helpUri": "https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.5
+              }
+            },
+            {
+              "id": "SB4-013",
+              "name": "jackson3-mutable-mapper",
+              "shortDescription": {
+                "text": "ObjectMapper is immutable in Jackson 3: configure(), registerModule(), enable(), ... moved to the builder"
+              },
+              "fullDescription": {
+                "text": "ObjectMapper is immutable in Jackson 3: configure(), registerModule(), enable(), ... moved to the builder. Move every configuration call to JsonMapper.builder() (enable/disable/addModule/...) and build the mapper once; inject the resulting JsonMapper."
+              },
+              "help": {
+                "text": "Move every configuration call to JsonMapper.builder() (enable/disable/addModule/...) and build the mapper once; inject the resulting JsonMapper."
+              },
+              "helpUri": "https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-jackson-3"
+              }
+            },
+            {
+              "id": "SB4-014",
+              "name": "jackson2-checked-exception",
+              "shortDescription": {
+                "text": "JsonProcessingException / JsonMappingException are gone: Jackson 3 throws unchecked JacksonException"
+              },
+              "fullDescription": {
+                "text": "JsonProcessingException / JsonMappingException are gone: Jackson 3 throws unchecked JacksonException. Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow."
+              },
+              "help": {
+                "text": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow."
+              },
+              "helpUri": "https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "jackson",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-jackson-3"
+              }
+            },
+            {
+              "id": "SB4-023",
+              "name": "security-deprecated-matcher",
+              "shortDescription": {
+                "text": "AntPathRequestMatcher / MvcRequestMatcher are deprecated in Spring Security 7"
+              },
+              "fullDescription": {
+                "text": "AntPathRequestMatcher / MvcRequestMatcher are deprecated in Spring Security 7. Use PathPatternRequestMatcher.withDefaults().matcher(\"/path/**\") (or requestMatchers in the DSL); constructor shapes differ so this is a manual edit."
+              },
+              "help": {
+                "text": "Use PathPatternRequestMatcher.withDefaults().matcher(\"/path/**\") (or requestMatchers in the DSL); constructor shapes differ so this is a manual edit."
+              },
+              "helpUri": "https://docs.spring.io/spring-security/reference/migration/index.html",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "security",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-security-7"
+              }
+            },
+            {
+              "id": "SB4-025",
+              "name": "hibernate7-removed-api",
+              "shortDescription": {
+                "text": "Hibernate ORM 7 removed Session.doWork(), ResultTransformer, org.hibernate.Criteria, @Type(\"...\") and versioned dialects"
+              },
+              "fullDescription": {
+                "text": "Hibernate ORM 7 removed Session.doWork(), ResultTransformer, org.hibernate.Criteria, @Type(\"...\") and versioned dialects. Use JPA 3.2 / Hibernate 6+ APIs: TupleTransformer + ResultListTransformer, @JdbcTypeCode(SqlTypes.JSON) for JSON columns, @Type(MyType.class) with a typed class, and remove explicit dialects."
+              },
+              "help": {
+                "text": "Use JPA 3.2 / Hibernate 6+ APIs: TupleTransformer + ResultListTransformer, @JdbcTypeCode(SqlTypes.JSON) for JSON columns, @Type(MyType.class) with a typed class, and remove explicit dialects."
+              },
+              "helpUri": "https://hibernate.org/orm/documentation/",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "persistence",
+                "unitHours": 0.8,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-hibernate-7"
+              }
+            },
+            {
+              "id": "SB4-027",
+              "name": "boot4-moved-properties",
+              "shortDescription": {
+                "text": "Spring Boot 4 moved or removed this configuration key"
+              },
+              "fullDescription": {
+                "text": "Spring Boot 4 moved or removed this configuration key. Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup."
+              },
+              "help": {
+                "text": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "properties",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-properties"
+              }
+            },
+            {
+              "id": "SB4-028",
+              "name": "vt-hikari-pool-size",
+              "shortDescription": {
+                "text": "spring.threads.virtual.enabled=true with a default or tiny HikariCP maximum-pool-size (connection pool exhaustion)"
+              },
+              "fullDescription": {
+                "text": "spring.threads.virtual.enabled=true with a default or tiny HikariCP maximum-pool-size (connection pool exhaustion). Size the pool deliberately: spring.datasource.hikari.maximum-pool-size to the database capacity, tune connection-timeout, and bulkhead database-bound work (spring.task.execution.simple.concurrency-limit or a Semaphore). JDK 24+ removed carrier pinning, so the pool is now the first bottleneck."
+              },
+              "help": {
+                "text": "Size the pool deliberately: spring.datasource.hikari.maximum-pool-size to the database capacity, tune connection-timeout, and bulkhead database-bound work (spring.task.execution.simple.concurrency-limit or a Semaphore). JDK 24+ removed carrier pinning, so the pool is now the first bottleneck."
+              },
+              "helpUri": "https://openjdk.org/jeps/491",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "virtual-threads",
+                "unitHours": 0.5
+              }
+            },
+            {
+              "id": "SB4-029",
+              "name": "vt-synchronized-blocking",
+              "shortDescription": {
+                "text": "synchronized block or method containing blocking calls (carrier pinning on JDK 21–23; serialized virtual threads everywhere)"
+              },
+              "fullDescription": {
+                "text": "synchronized block or method containing blocking calls (carrier pinning on JDK 21–23; serialized virtual threads everywhere). Replace the monitor with ReentrantLock/tryLock or shrink the critical section to the in-memory part. On JDK 24+ (JEP 491) synchronized no longer pins, but the lock still serializes virtual threads; run tests with -Djdk.tracePinnedThreads=full on JDK 21–23."
+              },
+              "help": {
+                "text": "Replace the monitor with ReentrantLock/tryLock or shrink the critical section to the in-memory part. On JDK 24+ (JEP 491) synchronized no longer pins, but the lock still serializes virtual threads; run tests with -Djdk.tracePinnedThreads=full on JDK 21–23."
+              },
+              "helpUri": "https://openjdk.org/jeps/491",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "virtual-threads",
+                "unitHours": 0.5
+              }
+            },
+            {
+              "id": "SB4-030",
+              "name": "vt-threadlocal-footprint",
+              "shortDescription": {
+                "text": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads"
+              },
+              "fullDescription": {
+                "text": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads. Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors."
+              },
+              "help": {
+                "text": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors."
+              },
+              "helpUri": "https://openjdk.org/jeps/506",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "virtual-threads",
+                "unitHours": 0.5
+              }
+            },
+            {
+              "id": "SB4-034",
+              "name": "direct-autoconfigure-dependency",
+              "shortDescription": {
+                "text": "Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules)"
+              },
+              "fullDescription": {
+                "text": "Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules). Depend on the specific spring-boot-\u003ctech\u003e module(s) you use (spring-boot-jackson, spring-boot-jdbc, ...) instead of spring-boot-autoconfigure."
+              },
+              "help": {
+                "text": "Depend on the specific spring-boot-\u003ctech\u003e module(s) you use (spring-boot-jackson, spring-boot-jdbc, ...) instead of spring-boot-autoconfigure."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "starters",
+                "unitHours": 0.3,
+                "openRewriteRecipe": "org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0"
+              }
+            },
+            {
+              "id": "JDK-018",
+              "name": "legacy-date-formatting",
+              "shortDescription": {
+                "text": "java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8)"
+              },
+              "fullDescription": {
+                "text": "java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8). Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data."
+              },
+              "help": {
+                "text": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data."
+              },
+              "helpUri": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/SimpleDateFormat.html",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "jdk",
+                "unitHours": 0.3
+              }
+            },
+            {
+              "id": "SB4-006",
+              "name": "actuator-package-split",
+              "shortDescription": {
+                "text": "Actuator health and metrics types moved to org.springframework.boot.health / org.springframework.boot.micrometer"
+              },
+              "fullDescription": {
+                "text": "Actuator health and metrics types moved to org.springframework.boot.health / org.springframework.boot.micrometer. Re-target the import to the Boot 4 package and add the matching module (spring-boot-health, spring-boot-micrometer); UpgradeSpringBoot_4_0 does most of it."
+              },
+              "help": {
+                "text": "Re-target the import to the Boot 4 package and add the matching module (spring-boot-health, spring-boot-micrometer); UpgradeSpringBoot_4_0 does most of it."
+              },
+              "helpUri": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "starters",
+                "unitHours": 0.05,
+                "openRewriteRecipe": "org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0"
+              }
+            },
+            {
+              "id": "SB4-026",
+              "name": "jpa-deprecated-properties",
+              "shortDescription": {
+                "text": "Hibernate/JPA properties that no longer exist or no longer have an effect"
+              },
+              "fullDescription": {
+                "text": "Hibernate/JPA properties that no longer exist or no longer have an effect. Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored."
+              },
+              "help": {
+                "text": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored."
+              },
+              "helpUri": "https://hibernate.org/orm/documentation/",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "persistence",
+                "unitHours": 0.1,
+                "openRewriteRecipe": "io.quietstack.sb4recipes.sb4-hibernate-7"
+              }
+            },
+            {
+              "id": "SB4-031",
+              "name": "vt-fixed-thread-pool",
+              "shortDescription": {
+                "text": "Platform-thread pool used for I/O-bound work while virtual threads are (or will be) enabled"
+              },
+              "fullDescription": {
+                "text": "Platform-thread pool used for I/O-bound work while virtual threads are (or will be) enabled. For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why."
+              },
+              "help": {
+                "text": "For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why."
+              },
+              "helpUri": "https://docs.spring.io/spring-boot/how-to/concurrency.html",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "virtual-threads",
+                "unitHours": 0.5
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "endTimeUtc": "2026-12-19T19:29:50.873156Z",
+          "properties": {
+            "profile": "all",
+            "rulesEvaluated": 55
+          }
+        }
+      ],
+      "columnKind": "utf16CodeUnits",
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file:///"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "SB4-003",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "spring-boot-starter-undertow does not exist in Boot 4 (profile); the dependency no longer resolves, so any build activating this profile fails"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 87
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-003:pom.xml:87"
+          },
+          "properties": {
+            "remediation": "Remove the Undertow starter and the Tomcat exclusion; stay on Tomcat (or move to Jetty). Delete Undertow*Customizer classes.",
+            "unitHours": 0.3,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "SB4-008",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Jackson 2 import com.fasterxml.jackson.databind.DeserializationFeature moved to tools.jackson.databind.DeserializationFeature"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-008:src/main/java/com/example/orders/config/JacksonConfig.java:4"
+          },
+          "properties": {
+            "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+            "unitHours": 0.05,
+            "snippet": "import com.fasterxml.jackson.databind.DeserializationFeature;"
+          }
+        },
+        {
+          "ruleId": "SB4-008",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Jackson 2 import com.fasterxml.jackson.databind.ObjectMapper moved to tools.jackson.databind.ObjectMapper"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-008:src/main/java/com/example/orders/config/JacksonConfig.java:5"
+          },
+          "properties": {
+            "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+            "unitHours": 0.05,
+            "snippet": "import com.fasterxml.jackson.databind.ObjectMapper;"
+          }
+        },
+        {
+          "ruleId": "SB4-008",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Jackson 2 import com.fasterxml.jackson.databind.SerializationFeature moved to tools.jackson.databind.SerializationFeature"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-008:src/main/java/com/example/orders/config/JacksonConfig.java:6"
+          },
+          "properties": {
+            "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+            "unitHours": 0.05,
+            "snippet": "import com.fasterxml.jackson.databind.SerializationFeature;"
+          }
+        },
+        {
+          "ruleId": "SB4-008",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Jackson 2 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule is built into tools.jackson.databind (no separate module)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-008:src/main/java/com/example/orders/config/JacksonConfig.java:7"
+          },
+          "properties": {
+            "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+            "unitHours": 0.05,
+            "snippet": "import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;"
+          }
+        },
+        {
+          "ruleId": "SB4-008",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Jackson 2 import com.fasterxml.jackson.core.JsonProcessingException moved to tools.jackson.core.JsonProcessingException"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/InventoryClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-008:src/main/java/com/example/orders/service/InventoryClient.java:3"
+          },
+          "properties": {
+            "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+            "unitHours": 0.05,
+            "snippet": "import com.fasterxml.jackson.core.JsonProcessingException;"
+          }
+        },
+        {
+          "ruleId": "SB4-008",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Jackson 2 import com.fasterxml.jackson.databind.JsonNode moved to tools.jackson.databind.JsonNode"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/InventoryClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-008:src/main/java/com/example/orders/service/InventoryClient.java:4"
+          },
+          "properties": {
+            "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+            "unitHours": 0.05,
+            "snippet": "import com.fasterxml.jackson.databind.JsonNode;"
+          }
+        },
+        {
+          "ruleId": "SB4-008",
+          "ruleIndex": 1,
+          "level": "error",
+          "message": {
+            "text": "Jackson 2 import com.fasterxml.jackson.core.JsonProcessingException moved to tools.jackson.core.JsonProcessingException"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/web/OrderController.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-008:src/main/java/com/example/orders/web/OrderController.java:4"
+          },
+          "properties": {
+            "remediation": "Move the import to tools.jackson.* (annotations stay in com.fasterxml.jackson.annotation). java.time types are built into tools.jackson.databind; drop jackson-datatype-jsr310.",
+            "unitHours": 0.05,
+            "snippet": "import com.fasterxml.jackson.core.JsonProcessingException;"
+          }
+        },
+        {
+          "ruleId": "SB4-009",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "new ObjectMapper(): in Jackson 3 the mapper is immutable and constructed via JsonMapper.builder()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 26
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-009:src/main/java/com/example/orders/config/JacksonConfig.java:26"
+          },
+          "properties": {
+            "remediation": "Use JsonMapper.builder().build() (or JsonMapper.mapper() for defaults) and inject the Spring-managed JsonMapper instead of constructing one.",
+            "unitHours": 0.3,
+            "snippet": "ObjectMapper mapper = new ObjectMapper();"
+          }
+        },
+        {
+          "ruleId": "SB4-015",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/OrdersApplicationTests.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-015:src/test/java/com/example/orders/OrdersApplicationTests.java:10"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+            "unitHours": 0.05,
+            "snippet": "import org.springframework.boot.test.mock.mockito.MockBean;"
+          }
+        },
+        {
+          "ruleId": "SB4-015",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/OrdersApplicationTests.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-015:src/test/java/com/example/orders/OrdersApplicationTests.java:22"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+            "unitHours": 0.05,
+            "snippet": "@MockBean"
+          }
+        },
+        {
+          "ruleId": "SB4-015",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean (attributes 'name = \"reportRepository\"' need manual mapping)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/OrdersApplicationTests.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 25
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-015:src/test/java/com/example/orders/OrdersApplicationTests.java:25"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+            "unitHours": 0.05,
+            "snippet": "@MockBean(name = \"reportRepository\")"
+          }
+        },
+        {
+          "ruleId": "SB4-015",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/web/OrderControllerIT.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-015:src/test/java/com/example/orders/web/OrderControllerIT.java:7"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+            "unitHours": 0.05,
+            "snippet": "import org.springframework.boot.test.mock.mockito.MockBean;"
+          }
+        },
+        {
+          "ruleId": "SB4-015",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "@MockBean was removed in Spring Boot 4; use @MockitoBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/web/OrderControllerIT.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-015:src/test/java/com/example/orders/web/OrderControllerIT.java:15"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoBean (org.springframework.test.context.bean.override.mockito). name= maps to @MockitoBean(name=...); answer=/reset= semantics differ — use @MockitoBean with Mockito answers or reset attributes.",
+            "unitHours": 0.05,
+            "snippet": "@MockBean"
+          }
+        },
+        {
+          "ruleId": "SB4-016",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "@SpyBean was removed in Spring Boot 4; use @MockitoSpyBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/OrdersApplicationTests.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 11
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-016:src/test/java/com/example/orders/OrdersApplicationTests.java:11"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoSpyBean (org.springframework.test.context.bean.override.mockito); it always wraps a real bean, so @SpyBean on types without a bean must become @SpyBean from Mockito.",
+            "unitHours": 0.05,
+            "snippet": "import org.springframework.boot.test.mock.mockito.SpyBean;"
+          }
+        },
+        {
+          "ruleId": "SB4-016",
+          "ruleIndex": 4,
+          "level": "error",
+          "message": {
+            "text": "@SpyBean was removed in Spring Boot 4; use @MockitoSpyBean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/OrdersApplicationTests.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-016:src/test/java/com/example/orders/OrdersApplicationTests.java:28"
+          },
+          "properties": {
+            "remediation": "Replace with @MockitoSpyBean (org.springframework.test.context.bean.override.mockito); it always wraps a real bean, so @SpyBean on types without a bean must become @SpyBean from Mockito.",
+            "unitHours": 0.05,
+            "snippet": "@SpyBean"
+          }
+        },
+        {
+          "ruleId": "SB4-017",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "authorizeRequests() no longer exists in Spring Security 7; use authorizeHttpRequests(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/ApiSecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-017:src/main/java/com/example/orders/config/ApiSecurityConfig.java:18"
+          },
+          "properties": {
+            "remediation": "Use http.authorizeHttpRequests(a -\u003e a.requestMatchers(...).authenticated()); the lambda DSL is the only DSL in 7.",
+            "unitHours": 0.4,
+            "snippet": ".authorizeRequests()"
+          }
+        },
+        {
+          "ruleId": "SB4-017",
+          "ruleIndex": 5,
+          "level": "error",
+          "message": {
+            "text": "authorizeRequests() no longer exists in Spring Security 7; use authorizeHttpRequests(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-017:src/main/java/com/example/orders/config/SecurityConfig.java:21"
+          },
+          "properties": {
+            "remediation": "Use http.authorizeHttpRequests(a -\u003e a.requestMatchers(...).authenticated()); the lambda DSL is the only DSL in 7.",
+            "unitHours": 0.4,
+            "snippet": "http.authorizeRequests()"
+          }
+        },
+        {
+          "ruleId": "SB4-018",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "antMatchers() no longer exists in Spring Security 7; use requestMatchers(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/ApiSecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-018:src/main/java/com/example/orders/config/ApiSecurityConfig.java:19"
+          },
+          "properties": {
+            "remediation": "Use requestMatchers(\"/path/**\") (PathPattern semantics) and re-test trailing slash and /api vs /api/** matching with a MockMvc matrix.",
+            "unitHours": 0.4,
+            "snippet": ".antMatchers(\"/api/public/**\").permitAll()"
+          }
+        },
+        {
+          "ruleId": "SB4-018",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "antMatchers() no longer exists in Spring Security 7; use requestMatchers(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-018:src/main/java/com/example/orders/config/SecurityConfig.java:22"
+          },
+          "properties": {
+            "remediation": "Use requestMatchers(\"/path/**\") (PathPattern semantics) and re-test trailing slash and /api vs /api/** matching with a MockMvc matrix.",
+            "unitHours": 0.4,
+            "snippet": ".antMatchers(\"/api/admin/**\").hasRole(\"ADMIN\")"
+          }
+        },
+        {
+          "ruleId": "SB4-018",
+          "ruleIndex": 6,
+          "level": "error",
+          "message": {
+            "text": "mvcMatchers() no longer exists in Spring Security 7; use requestMatchers(...)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-018:src/main/java/com/example/orders/config/SecurityConfig.java:23"
+          },
+          "properties": {
+            "remediation": "Use requestMatchers(\"/path/**\") (PathPattern semantics) and re-test trailing slash and /api vs /api/** matching with a MockMvc matrix.",
+            "unitHours": 0.4,
+            "snippet": ".mvcMatchers(\"/public/**\").permitAll()"
+          }
+        },
+        {
+          "ruleId": "SB4-019",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {
+            "text": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/ApiSecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-019:src/main/java/com/example/orders/config/ApiSecurityConfig.java:21"
+          },
+          "properties": {
+            "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+            "unitHours": 0.4,
+            "snippet": ".and()"
+          }
+        },
+        {
+          "ruleId": "SB4-019",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {
+            "text": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/ApiSecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-019:src/main/java/com/example/orders/config/ApiSecurityConfig.java:23"
+          },
+          "properties": {
+            "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+            "unitHours": 0.4,
+            "snippet": ".and()"
+          }
+        },
+        {
+          "ruleId": "SB4-019",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {
+            "text": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 25
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-019:src/main/java/com/example/orders/config/SecurityConfig.java:25"
+          },
+          "properties": {
+            "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+            "unitHours": 0.4,
+            "snippet": ".and()"
+          }
+        },
+        {
+          "ruleId": "SB4-019",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {
+            "text": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-019:src/main/java/com/example/orders/config/SecurityConfig.java:27"
+          },
+          "properties": {
+            "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+            "unitHours": 0.4,
+            "snippet": ".and()"
+          }
+        },
+        {
+          "ruleId": "SB4-019",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {
+            "text": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 29
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-019:src/main/java/com/example/orders/config/SecurityConfig.java:29"
+          },
+          "properties": {
+            "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+            "unitHours": 0.4,
+            "snippet": ".and()"
+          }
+        },
+        {
+          "ruleId": "SB4-019",
+          "ruleIndex": 7,
+          "level": "error",
+          "message": {
+            "text": "and() no longer exists in Spring Security 7; chain configurers directly on HttpSecurity"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-019:src/main/java/com/example/orders/config/SecurityConfig.java:31"
+          },
+          "properties": {
+            "remediation": "Split the chain: call each configurer on the HttpSecurity directly (http.csrf(c -\u003e c.disable()).authorizeHttpRequests(...)); no and() in 7.",
+            "unitHours": 0.4,
+            "snippet": ".and()"
+          }
+        },
+        {
+          "ruleId": "SB4-020",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {
+            "text": "WebSecurityConfigurerAdapter no longer exists in Spring Security 7; migrate to SecurityFilterChain beans"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-020:src/main/java/com/example/orders/config/SecurityConfig.java:7"
+          },
+          "properties": {
+            "remediation": "Declare a SecurityFilterChain @Bean (HttpSecurity parameter) and a WebSecurityCustomizer bean for web.ignoring(); rewrite configure() bodies with the lambda DSL.",
+            "unitHours": 1.5,
+            "snippet": "import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;"
+          }
+        },
+        {
+          "ruleId": "SB4-020",
+          "ruleIndex": 8,
+          "level": "error",
+          "message": {
+            "text": "WebSecurityConfigurerAdapter no longer exists in Spring Security 7; migrate to SecurityFilterChain beans"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-020:src/main/java/com/example/orders/config/SecurityConfig.java:17"
+          },
+          "properties": {
+            "remediation": "Declare a SecurityFilterChain @Bean (HttpSecurity parameter) and a WebSecurityCustomizer bean for web.ignoring(); rewrite configure() bodies with the lambda DSL.",
+            "unitHours": 1.5,
+            "snippet": "public class SecurityConfig extends WebSecurityConfigurerAdapter {"
+          }
+        },
+        {
+          "ruleId": "SB4-021",
+          "ruleIndex": 9,
+          "level": "error",
+          "message": {
+            "text": "sessionManagement() (no-arg, for chaining) no longer exists in Spring Security 7; use sessionManagement(Customizer), e.g. sessionManagement(Customizer.withDefaults())"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/ApiSecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-021:src/main/java/com/example/orders/config/ApiSecurityConfig.java:22"
+          },
+          "properties": {
+            "remediation": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\")).",
+            "unitHours": 0.4,
+            "snippet": ".sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)"
+          }
+        },
+        {
+          "ruleId": "SB4-021",
+          "ruleIndex": 9,
+          "level": "error",
+          "message": {
+            "text": "formLogin() (no-arg, for chaining) no longer exists in Spring Security 7; use formLogin(Customizer), e.g. formLogin(Customizer.withDefaults())"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 26
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-021:src/main/java/com/example/orders/config/SecurityConfig.java:26"
+          },
+          "properties": {
+            "remediation": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\")).",
+            "unitHours": 0.4,
+            "snippet": ".formLogin().loginPage(\"/login\").permitAll()"
+          }
+        },
+        {
+          "ruleId": "SB4-021",
+          "ruleIndex": 9,
+          "level": "error",
+          "message": {
+            "text": "logout() (no-arg, for chaining) no longer exists in Spring Security 7; use logout(Customizer), e.g. logout(Customizer.withDefaults())"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-021:src/main/java/com/example/orders/config/SecurityConfig.java:28"
+          },
+          "properties": {
+            "remediation": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\")).",
+            "unitHours": 0.4,
+            "snippet": ".logout().logoutSuccessUrl(\"/\")"
+          }
+        },
+        {
+          "ruleId": "SB4-021",
+          "ruleIndex": 9,
+          "level": "error",
+          "message": {
+            "text": "csrf() (no-arg, for chaining) no longer exists in Spring Security 7; use csrf(Customizer), e.g. csrf(Customizer.withDefaults())"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 30
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-021:src/main/java/com/example/orders/config/SecurityConfig.java:30"
+          },
+          "properties": {
+            "remediation": "Use the Customizer overload: csrf(AbstractHttpConfigurer::disable), httpBasic(Customizer.withDefaults()), formLogin(c -\u003e c.loginPage(\"/login\")).",
+            "unitHours": 0.4,
+            "snippet": ".csrf().ignoringAntMatchers(\"/webhooks/**\")"
+          }
+        },
+        {
+          "ruleId": "SB4-022",
+          "ruleIndex": 10,
+          "level": "error",
+          "message": {
+            "text": "ignoringAntMatchers() was removed in Spring Security 7; use csrf(c -\u003e c.ignoringRequestMatchers(...))"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/ApiSecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 24
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-022:src/main/java/com/example/orders/config/ApiSecurityConfig.java:24"
+          },
+          "properties": {
+            "remediation": "Define a PasswordEncoder bean (BCrypt) and use User.withDefaultPasswordEncoder() nowhere; csrf(c -\u003e c.ignoringRequestMatchers(...)) replaces ignoringAntMatchers().",
+            "unitHours": 0.3,
+            "snippet": ".csrf(csrf -\u003e csrf.ignoringAntMatchers(\"/api/webhooks/**\"))"
+          }
+        },
+        {
+          "ruleId": "SB4-022",
+          "ruleIndex": 10,
+          "level": "error",
+          "message": {
+            "text": "ignoringAntMatchers() was removed in Spring Security 7; use csrf(c -\u003e c.ignoringRequestMatchers(...))"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 30
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-022:src/main/java/com/example/orders/config/SecurityConfig.java:30"
+          },
+          "properties": {
+            "remediation": "Define a PasswordEncoder bean (BCrypt) and use User.withDefaultPasswordEncoder() nowhere; csrf(c -\u003e c.ignoringRequestMatchers(...)) replaces ignoringAntMatchers().",
+            "unitHours": 0.3,
+            "snippet": ".csrf().ignoringAntMatchers(\"/webhooks/**\")"
+          }
+        },
+        {
+          "ruleId": "SB4-035",
+          "ruleIndex": 11,
+          "level": "error",
+          "message": {
+            "text": "SerializationFeature.WRITE_ENUMS_USING_TO_STRING was removed from SerializationFeature/DeserializationFeature; use tools.jackson.databind.cfg.EnumFeature"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 29
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-035:src/main/java/com/example/orders/config/JacksonConfig.java:29"
+          },
+          "properties": {
+            "remediation": "Reference the constants on EnumFeature (JsonMapper.builder().enable(EnumFeature.WRITE_ENUMS_USING_TO_STRING)) and add enum round-trip tests.",
+            "unitHours": 0.2,
+            "snippet": "mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);"
+          }
+        },
+        {
+          "ruleId": "SB4-035",
+          "ruleIndex": 11,
+          "level": "error",
+          "message": {
+            "text": "SerializationFeature.WRITE_ENUMS_USING_INDEX was removed from SerializationFeature/DeserializationFeature; use tools.jackson.databind.cfg.EnumFeature"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 42
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-035:src/main/java/com/example/orders/config/JacksonConfig.java:42"
+          },
+          "properties": {
+            "remediation": "Reference the constants on EnumFeature (JsonMapper.builder().enable(EnumFeature.WRITE_ENUMS_USING_TO_STRING)) and add enum round-trip tests.",
+            "unitHours": 0.2,
+            "snippet": "builder.featuresToEnable(SerializationFeature.WRITE_ENUMS_USING_INDEX);"
+          }
+        },
+        {
+          "ruleId": "JDK-007",
+          "ruleIndex": 12,
+          "level": "warning",
+          "message": {
+            "text": "new SimpleDateFormat with the implicit default locale: since JDK 9 the default locale data is CLDR (JEP 252), so AM/PM markers, weekday and month names for the default (zh_CN) locale differ from the JDK 8 JRE data — pass Locale.ROOT for machine formats or use DateTimeFormatter.ofPattern(pattern, Locale.ROOT)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-007:src/main/java/com/example/orders/service/OrderService.java:15"
+          },
+          "properties": {
+            "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+            "unitHours": 0.3,
+            "snippet": "private static final ThreadLocal\u003cSimpleDateFormat\u003e STAMP = ThreadLocal.withInitial(() -\u003e new SimpleDateFormat(\"yyyyMMdd\"));"
+          }
+        },
+        {
+          "ruleId": "JDK-007",
+          "ruleIndex": 12,
+          "level": "warning",
+          "message": {
+            "text": "new SimpleDateFormat with the implicit default locale: since JDK 9 the default locale data is CLDR (JEP 252), so AM/PM markers, weekday and month names for the default (zh_CN) locale differ from the JDK 8 JRE data — pass Locale.ROOT for machine formats or use DateTimeFormatter.ofPattern(pattern, Locale.ROOT)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-007:src/main/java/com/example/orders/service/OrderService.java:17"
+          },
+          "properties": {
+            "remediation": "For machine-readable output pass Locale.ROOT (SimpleDateFormat(pattern, Locale.ROOT), DateTimeFormatter.ofPattern(pattern, Locale.ROOT)); for zh_CN UI text pin the symbols explicitly (DateTimeFormatterBuilder.withLocale + DecimalFormatSymbols) and re-golden the expected strings, because JDK 8's JRE locale data and JDK 9+'s CLDR render AM/PM, weekday and month names differently.",
+            "unitHours": 0.3,
+            "snippet": "private static final SimpleDateFormat LEGACY_DATE = new SimpleDateFormat(\"dd/MM/yyyy\");"
+          }
+        },
+        {
+          "ruleId": "SB4-001",
+          "ruleIndex": 13,
+          "level": "warning",
+          "message": {
+            "text": "spring-boot-starter-web is deprecated in Boot 4; the MVC starter is now spring-boot-starter-webmvc"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-001:pom.xml:27"
+          },
+          "properties": {
+            "remediation": "Replace the artifactId with spring-boot-starter-webmvc (keep exclusions as they are).",
+            "unitHours": 0.1,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "SB4-002",
+          "ruleIndex": 14,
+          "level": "warning",
+          "message": {
+            "text": "spring-boot-starter-json is deprecated in Boot 4; the Jackson starter is now spring-boot-starter-jackson"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-002:pom.xml:31"
+          },
+          "properties": {
+            "remediation": "Replace the artifactId with spring-boot-starter-jackson; it brings Jackson 3 (tools.jackson.*).",
+            "unitHours": 0.1,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "SB4-005",
+          "ruleIndex": 15,
+          "level": "warning",
+          "message": {
+            "text": "JsonPath usage without an explicit com.jayway.jsonpath:json-path dependency (test scope)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/OrdersApplicationTests.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-005:src/test/java/com/example/orders/OrdersApplicationTests.java:15"
+          },
+          "properties": {
+            "remediation": "Add com.jayway.jsonpath:json-path with test scope (or the Boot 4 test starter that carries it); AssertJ and Hamcrest are unaffected.",
+            "unitHours": 0.1,
+            "snippet": "import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;"
+          }
+        },
+        {
+          "ruleId": "SB4-005",
+          "ruleIndex": 15,
+          "level": "warning",
+          "message": {
+            "text": "JsonPath usage without an explicit com.jayway.jsonpath:json-path dependency (test scope)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/test/java/com/example/orders/OrdersApplicationTests.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-005:src/test/java/com/example/orders/OrdersApplicationTests.java:36"
+          },
+          "properties": {
+            "remediation": "Add com.jayway.jsonpath:json-path with test scope (or the Boot 4 test starter that carries it); AssertJ and Hamcrest are unaffected.",
+            "unitHours": 0.1,
+            "snippet": "mvc.perform(get(\"/api/orders/1\")).andExpect(status().isOk()).andExpect(jsonPath(\"$.status\").exists());"
+          }
+        },
+        {
+          "ruleId": "SB4-007",
+          "ruleIndex": 16,
+          "level": "warning",
+          "message": {
+            "text": "Import of org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration moved to org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-007:src/main/java/com/example/orders/config/JacksonConfig.java:9"
+          },
+          "properties": {
+            "remediation": "Re-target the import to the module package (org.springframework.boot.\u003ctech\u003e.autoconfigure) and depend on spring-boot-\u003ctech\u003e instead of spring-boot-autoconfigure.",
+            "unitHours": 0.05,
+            "snippet": "import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "Jackson2ObjectMapperBuilder is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:12"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "Jackson2ObjectMapperBuilderCustomizer is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:13"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "import org.springframework.http.converter.json.Jackson2ObjectMapperBuilderCustomizer;"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "MappingJackson2HttpMessageConverter is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:14"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "Jackson2ObjectMapperBuilderCustomizer is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:22"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "public class JacksonConfig implements Jackson2ObjectMapperBuilderCustomizer {"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "@Bean method 'objectMapper' returns a Jackson 2 ObjectMapper; Boot 4 expects a tools.jackson.databind.json.JsonMapper bean"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 25
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:25"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "public ObjectMapper objectMapper() {"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "MappingJackson2HttpMessageConverter is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 34
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:34"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "public MappingJackson2HttpMessageConverter jsonConverter(ObjectMapper mapper) {"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "MappingJackson2HttpMessageConverter is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:36"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "return new MappingJackson2HttpMessageConverter(mapper);"
+          }
+        },
+        {
+          "ruleId": "SB4-010",
+          "ruleIndex": 17,
+          "level": "warning",
+          "message": {
+            "text": "Jackson2ObjectMapperBuilder is Jackson 2-only in Spring Framework 7; use the Jackson 3 counterpart (JsonMapper / JacksonJsonHttpMessageConverter)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-010:src/main/java/com/example/orders/config/JacksonConfig.java:40"
+          },
+          "properties": {
+            "remediation": "Replace ObjectMapper beans with tools.jackson.databind.json.JsonMapper beans; use JacksonJsonHttpMessageConverter and JsonMapperBuilderCustomizer (Boot 4).",
+            "unitHours": 0.4,
+            "snippet": "public void customize(Jackson2ObjectMapperBuilder builder) {"
+          }
+        },
+        {
+          "ruleId": "SB4-011",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "JavaTimeModule is unnecessary in Jackson 3: java.time (de)serialization lives in tools.jackson.databind"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-011:src/main/java/com/example/orders/config/JacksonConfig.java:27"
+          },
+          "properties": {
+            "remediation": "Delete the registerModule(new JavaTimeModule()) call and the com.fasterxml.jackson.datatype:jackson-datatype-jsr310 dependency; register only third-party modules through JsonMapper.builder().",
+            "unitHours": 0.3,
+            "snippet": "mapper.registerModule(new JavaTimeModule());"
+          }
+        },
+        {
+          "ruleId": "SB4-011",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "JavaTimeModule is unnecessary in Jackson 3: java.time (de)serialization lives in tools.jackson.databind"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 41
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-011:src/main/java/com/example/orders/config/JacksonConfig.java:41"
+          },
+          "properties": {
+            "remediation": "Delete the registerModule(new JavaTimeModule()) call and the com.fasterxml.jackson.datatype:jackson-datatype-jsr310 dependency; register only third-party modules through JsonMapper.builder().",
+            "unitHours": 0.3,
+            "snippet": "builder.modulesToInstall(new JavaTimeModule());"
+          }
+        },
+        {
+          "ruleId": "SB4-012",
+          "ruleIndex": 19,
+          "level": "warning",
+          "message": {
+            "text": "No explicit spring.jackson.mapper.sort-properties-alphabetically: Jackson 3 serializes properties alphabetically (Jackson 2 kept declaration order); verify JSON contracts or pin the order"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application-prod.properties",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-012:src/main/resources/application-prod.properties:1"
+          },
+          "properties": {
+            "remediation": "Add golden-file JSON contract tests for public DTOs, pin the order with @JsonPropertyOrder, or set spring.jackson.mapper.sort-properties-alphabetically=false during the transition.",
+            "unitHours": 0.5,
+            "snippet": "# Production profile, carried over from Boot 2.x."
+          }
+        },
+        {
+          "ruleId": "SB4-013",
+          "ruleIndex": 20,
+          "level": "warning",
+          "message": {
+            "text": "ObjectMapper.registerModule() no longer exists in Jackson 3 (the mapper is immutable); configure through JsonMapper.builder()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-013:src/main/java/com/example/orders/config/JacksonConfig.java:27"
+          },
+          "properties": {
+            "remediation": "Move every configuration call to JsonMapper.builder() (enable/disable/addModule/...) and build the mapper once; inject the resulting JsonMapper.",
+            "unitHours": 0.3,
+            "snippet": "mapper.registerModule(new JavaTimeModule());"
+          }
+        },
+        {
+          "ruleId": "SB4-013",
+          "ruleIndex": 20,
+          "level": "warning",
+          "message": {
+            "text": "ObjectMapper.configure() no longer exists in Jackson 3 (the mapper is immutable); configure through JsonMapper.builder()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-013:src/main/java/com/example/orders/config/JacksonConfig.java:28"
+          },
+          "properties": {
+            "remediation": "Move every configuration call to JsonMapper.builder() (enable/disable/addModule/...) and build the mapper once; inject the resulting JsonMapper.",
+            "unitHours": 0.3,
+            "snippet": "mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);"
+          }
+        },
+        {
+          "ruleId": "SB4-013",
+          "ruleIndex": 20,
+          "level": "warning",
+          "message": {
+            "text": "ObjectMapper.enable() no longer exists in Jackson 3 (the mapper is immutable); configure through JsonMapper.builder()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 29
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-013:src/main/java/com/example/orders/config/JacksonConfig.java:29"
+          },
+          "properties": {
+            "remediation": "Move every configuration call to JsonMapper.builder() (enable/disable/addModule/...) and build the mapper once; inject the resulting JsonMapper.",
+            "unitHours": 0.3,
+            "snippet": "mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);"
+          }
+        },
+        {
+          "ruleId": "SB4-013",
+          "ruleIndex": 20,
+          "level": "warning",
+          "message": {
+            "text": "ObjectMapper.setSerializationInclusion() no longer exists in Jackson 3 (the mapper is immutable); configure through JsonMapper.builder()"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/JacksonConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 35
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-013:src/main/java/com/example/orders/config/JacksonConfig.java:35"
+          },
+          "properties": {
+            "remediation": "Move every configuration call to JsonMapper.builder() (enable/disable/addModule/...) and build the mapper once; inject the resulting JsonMapper.",
+            "unitHours": 0.3,
+            "snippet": "mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);"
+          }
+        },
+        {
+          "ruleId": "SB4-014",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/InventoryClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-014:src/main/java/com/example/orders/service/InventoryClient.java:17"
+          },
+          "properties": {
+            "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
+            "unitHours": 0.3,
+            "snippet": "} catch (JsonProcessingException e) {"
+          }
+        },
+        {
+          "ruleId": "SB4-014",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/InventoryClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-014:src/main/java/com/example/orders/service/InventoryClient.java:22"
+          },
+          "properties": {
+            "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
+            "unitHours": 0.3,
+            "snippet": "private JsonNode parse(String body) throws JsonProcessingException {"
+          }
+        },
+        {
+          "ruleId": "SB4-014",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/web/OrderController.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-014:src/main/java/com/example/orders/web/OrderController.java:21"
+          },
+          "properties": {
+            "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
+            "unitHours": 0.3,
+            "snippet": "public String order(@PathVariable Long id) throws JsonProcessingException {"
+          }
+        },
+        {
+          "ruleId": "SB4-023",
+          "ruleIndex": 22,
+          "level": "warning",
+          "message": {
+            "text": "AntPathRequestMatcher is deprecated in Spring Security 7; migrate to PathPatternRequestMatcher"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-023:src/main/java/com/example/orders/config/SecurityConfig.java:10"
+          },
+          "properties": {
+            "remediation": "Use PathPatternRequestMatcher.withDefaults().matcher(\"/path/**\") (or requestMatchers in the DSL); constructor shapes differ so this is a manual edit.",
+            "unitHours": 0.3,
+            "snippet": "import org.springframework.security.web.util.matcher.AntPathRequestMatcher;"
+          }
+        },
+        {
+          "ruleId": "SB4-023",
+          "ruleIndex": 22,
+          "level": "warning",
+          "message": {
+            "text": "AntPathRequestMatcher is deprecated in Spring Security 7; migrate to PathPatternRequestMatcher"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 41
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-023:src/main/java/com/example/orders/config/SecurityConfig.java:41"
+          },
+          "properties": {
+            "remediation": "Use PathPatternRequestMatcher.withDefaults().matcher(\"/path/**\") (or requestMatchers in the DSL); constructor shapes differ so this is a manual edit.",
+            "unitHours": 0.3,
+            "snippet": "public AntPathRequestMatcher apiMatcher() {"
+          }
+        },
+        {
+          "ruleId": "SB4-023",
+          "ruleIndex": 22,
+          "level": "warning",
+          "message": {
+            "text": "AntPathRequestMatcher is deprecated in Spring Security 7; migrate to PathPatternRequestMatcher"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/config/SecurityConfig.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 42
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-023:src/main/java/com/example/orders/config/SecurityConfig.java:42"
+          },
+          "properties": {
+            "remediation": "Use PathPatternRequestMatcher.withDefaults().matcher(\"/path/**\") (or requestMatchers in the DSL); constructor shapes differ so this is a manual edit.",
+            "unitHours": 0.3,
+            "snippet": "return new AntPathRequestMatcher(\"/api/**\");"
+          }
+        },
+        {
+          "ruleId": "SB4-025",
+          "ruleIndex": 23,
+          "level": "warning",
+          "message": {
+            "text": "@Type(type = was removed in Hibernate ORM 7"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/repository/OrderEntity.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-025:src/main/java/com/example/orders/repository/OrderEntity.java:17"
+          },
+          "properties": {
+            "remediation": "Use JPA 3.2 / Hibernate 6+ APIs: TupleTransformer + ResultListTransformer, @JdbcTypeCode(SqlTypes.JSON) for JSON columns, @Type(MyType.class) with a typed class, and remove explicit dialects.",
+            "unitHours": 0.8,
+            "snippet": "@Type(type = \"json\")"
+          }
+        },
+        {
+          "ruleId": "SB4-025",
+          "ruleIndex": 23,
+          "level": "warning",
+          "message": {
+            "text": ".doWork( was removed in Hibernate 7; use Session.doReturningWork/jdbc work via Hibernate 6+ alternatives or JdbcTemplate"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/repository/ReportRepository.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-025:src/main/java/com/example/orders/repository/ReportRepository.java:15"
+          },
+          "properties": {
+            "remediation": "Use JPA 3.2 / Hibernate 6+ APIs: TupleTransformer + ResultListTransformer, @JdbcTypeCode(SqlTypes.JSON) for JSON columns, @Type(MyType.class) with a typed class, and remove explicit dialects.",
+            "unitHours": 0.8,
+            "snippet": "entityManager.unwrap(Session.class).doWork(connection -\u003e connection.createStatement().execute(\"vacuum orders\"));"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property spring.mvc.pathmatch.matching-strategy was removed in Boot 4 (no replacement)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application-prod.properties",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application-prod.properties:2"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "spring.mvc.pathmatch.matching-strategy=ant_path_matcher"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property spring.mvc.converters.preferred-json-mapper was removed in Boot 4 (no replacement)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application-prod.properties",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application-prod.properties:3"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "spring.mvc.converters.preferred-json-mapper=gson"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property spring.resources.cache.cachecontrol.max-age moved to spring.web.resources.cache.cachecontrol.max-age in Boot 4 (silently ignored at the old key)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 26
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application.yml:26"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "max-age: 3600"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property spring.mvc.static-path-pattern moved to spring.web.resources.static-path-pattern in Boot 4 (silently ignored at the old key)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application.yml:28"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "static-path-pattern: /static/**"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property spring.mvc.locale moved to spring.web.locale in Boot 4 (silently ignored at the old key)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 29
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application.yml:29"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "locale: de_DE"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property spring.mvc.locale-resolver moved to spring.web.locale-resolver in Boot 4 (silently ignored at the old key)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 30
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application.yml:30"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "locale-resolver: fixed"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property server.max-http-header-size moved to server.max-http-request-header-size in Boot 4 (silently ignored at the old key)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 37
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application.yml:37"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "max-http-header-size: 32KB"
+          }
+        },
+        {
+          "ruleId": "SB4-027",
+          "ruleIndex": 24,
+          "level": "warning",
+          "message": {
+            "text": "Property server.tomcat.max-http-form-post-size was removed in Boot 4 (no replacement)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 39
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-027:src/main/resources/application.yml:39"
+          },
+          "properties": {
+            "remediation": "Rename the key to the Boot 4 replacement (or delete it when removed); add spring-boot-properties-migrator temporarily on Boot 3.5 to surface every stale key at startup.",
+            "unitHours": 0.05,
+            "snippet": "max-http-form-post-size: 4MB"
+          }
+        },
+        {
+          "ruleId": "SB4-028",
+          "ruleIndex": 25,
+          "level": "warning",
+          "message": {
+            "text": "Virtual threads enabled but no spring.datasource.hikari.maximum-pool-size: HikariCP defaults to 10 connections, so unbounded virtual threads queue on the pool and hit connection-timeout under load"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-028:src/main/resources/application.yml:6"
+          },
+          "properties": {
+            "remediation": "Size the pool deliberately: spring.datasource.hikari.maximum-pool-size to the database capacity, tune connection-timeout, and bulkhead database-bound work (spring.task.execution.simple.concurrency-limit or a Semaphore). JDK 24+ removed carrier pinning, so the pool is now the first bottleneck.",
+            "unitHours": 0.5,
+            "snippet": "enabled: true"
+          }
+        },
+        {
+          "ruleId": "SB4-029",
+          "ruleIndex": 26,
+          "level": "warning",
+          "message": {
+            "text": "synchronized method contains blocking call(s) getConnection()@32, prepareStatement()@33, executeQuery()@35: JDK 21–23 pin the carrier thread here; on JDK 24+ (JEP 491) the monitor still serializes virtual threads — prefer ReentrantLock or shrink the critical section"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-029:src/main/java/com/example/orders/service/OrderService.java:31"
+          },
+          "properties": {
+            "remediation": "Replace the monitor with ReentrantLock/tryLock or shrink the critical section to the in-memory part. On JDK 24+ (JEP 491) synchronized no longer pins, but the lock still serializes virtual threads; run tests with -Djdk.tracePinnedThreads=full on JDK 21–23.",
+            "unitHours": 0.5,
+            "snippet": "public synchronized String load(long id) {"
+          }
+        },
+        {
+          "ruleId": "SB4-029",
+          "ruleIndex": 26,
+          "level": "warning",
+          "message": {
+            "text": "synchronized block contains blocking call(s) sleep()@46: JDK 21–23 pin the carrier thread here; on JDK 24+ (JEP 491) the monitor still serializes virtual threads — prefer ReentrantLock or shrink the critical section"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 44
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-029:src/main/java/com/example/orders/service/OrderService.java:44"
+          },
+          "properties": {
+            "remediation": "Replace the monitor with ReentrantLock/tryLock or shrink the critical section to the in-memory part. On JDK 24+ (JEP 491) synchronized no longer pins, but the lock still serializes virtual threads; run tests with -Djdk.tracePinnedThreads=full on JDK 21–23.",
+            "unitHours": 0.5,
+            "snippet": "synchronized (this) {"
+          }
+        },
+        {
+          "ruleId": "SB4-029",
+          "ruleIndex": 26,
+          "level": "warning",
+          "message": {
+            "text": "allow-pool-suspension=true: with HikariCP \u003c 5 the synchronized borrow path pinned carriers on JDK 21–23; Boot 4 ships HikariCP 6 (ReentrantLock), so drop the flag unless you measured a gain"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-029:src/main/resources/application.yml:14"
+          },
+          "properties": {
+            "remediation": "Replace the monitor with ReentrantLock/tryLock or shrink the critical section to the in-memory part. On JDK 24+ (JEP 491) synchronized no longer pins, but the lock still serializes virtual threads; run tests with -Djdk.tracePinnedThreads=full on JDK 21–23.",
+            "unitHours": 0.5,
+            "snippet": "allow-pool-suspension: true"
+          }
+        },
+        {
+          "ruleId": "SB4-030",
+          "ruleIndex": 27,
+          "level": "warning",
+          "message": {
+            "text": "ThreadLocal 'TENANT' is written but never removed: every virtual thread materialises its own copy (memory amplification) and pooled executors inherit stale values — remove it in finally or use ScopedValue"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 16
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-030:src/main/java/com/example/orders/service/OrderService.java:16"
+          },
+          "properties": {
+            "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
+            "unitHours": 0.5,
+            "snippet": "private static final InheritableThreadLocal\u003cString\u003e TENANT = new InheritableThreadLocal\u003c\u003e();"
+          }
+        },
+        {
+          "ruleId": "SB4-030",
+          "ruleIndex": 27,
+          "level": "warning",
+          "message": {
+            "text": "Shared static SimpleDateFormat/DecimalFormat is not thread-safe; with virtual threads the per-thread-instance fix becomes a memory cost — use DateTimeFormatter (immutable)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-030:src/main/java/com/example/orders/service/OrderService.java:17"
+          },
+          "properties": {
+            "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
+            "unitHours": 0.5,
+            "snippet": "private static final SimpleDateFormat LEGACY_DATE = new SimpleDateFormat(\"dd/MM/yyyy\");"
+          }
+        },
+        {
+          "ruleId": "SB4-030",
+          "ruleIndex": 27,
+          "level": "warning",
+          "message": {
+            "text": "MDC.put without MDC.clear/remove or a TaskDecorator: trace ids leak or vanish across virtual and pooled threads — clean up in finally or propagate with a decorator"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-030:src/main/java/com/example/orders/service/OrderService.java:27"
+          },
+          "properties": {
+            "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
+            "unitHours": 0.5,
+            "snippet": "MDC.put(\"orderId\", String.valueOf(id));"
+          }
+        },
+        {
+          "ruleId": "SB4-034",
+          "ruleIndex": 28,
+          "level": "warning",
+          "message": {
+            "text": "spring-boot-autoconfigure is no longer a monolithic jar in Boot 4; declare the specific spring-boot-\u003ctech\u003e module"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pom.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 52
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-034:pom.xml:52"
+          },
+          "properties": {
+            "remediation": "Depend on the specific spring-boot-\u003ctech\u003e module(s) you use (spring-boot-jackson, spring-boot-jdbc, ...) instead of spring-boot-autoconfigure.",
+            "unitHours": 0.3,
+            "snippet": "\u003cdependency\u003e"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 29,
+          "level": "note",
+          "message": {
+            "text": "static SimpleDateFormat is shared by every thread; the class is not synchronized, so concurrent format() calls corrupt the output — DateTimeFormatter is immutable, or keep a ThreadLocal\u003cSimpleDateFormat\u003e"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/orders/service/OrderService.java:17"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "private static final SimpleDateFormat LEGACY_DATE = new SimpleDateFormat(\"dd/MM/yyyy\");"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 29,
+          "level": "note",
+          "message": {
+            "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/OrderService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 28
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "JDK-018:src/main/java/com/example/orders/service/OrderService.java:28"
+          },
+          "properties": {
+            "remediation": "Use java.time (Instant for machine timestamps, ZonedDateTime/LocalDateTime for wall-clock values) and DateTimeFormatter (immutable, thread-safe); keep SimpleDateFormat out of static or singleton-bean fields, or guard it with ThreadLocal. Re-check time-zone expectations: JDK 9+ ships newer tzdb data.",
+            "unitHours": 0.3,
+            "snippet": "return load(id) + \" \" + STAMP.get().format(new java.util.Date()) + \" \" + LEGACY_DATE.format(new java.util.Date());"
+          }
+        },
+        {
+          "ruleId": "SB4-006",
+          "ruleIndex": 30,
+          "level": "note",
+          "message": {
+            "text": "Import of org.springframework.boot.actuate.health.Health moved to org.springframework.boot.health.contributor.Health"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-006:src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java:3"
+          },
+          "properties": {
+            "remediation": "Re-target the import to the Boot 4 package and add the matching module (spring-boot-health, spring-boot-micrometer); UpgradeSpringBoot_4_0 does most of it.",
+            "unitHours": 0.05,
+            "snippet": "import org.springframework.boot.actuate.health.Health;"
+          }
+        },
+        {
+          "ruleId": "SB4-006",
+          "ruleIndex": 30,
+          "level": "note",
+          "message": {
+            "text": "Import of org.springframework.boot.actuate.health.HealthIndicator moved to org.springframework.boot.health.contributor.HealthIndicator"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-006:src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java:4"
+          },
+          "properties": {
+            "remediation": "Re-target the import to the Boot 4 package and add the matching module (spring-boot-health, spring-boot-micrometer); UpgradeSpringBoot_4_0 does most of it.",
+            "unitHours": 0.05,
+            "snippet": "import org.springframework.boot.actuate.health.HealthIndicator;"
+          }
+        },
+        {
+          "ruleId": "SB4-026",
+          "ruleIndex": 31,
+          "level": "note",
+          "message": {
+            "text": "Property spring.jpa.properties.hibernate.transaction.jta_platform=org.hibernate.engine.transaction.jts.platform.internal.JBossAppServerJtaPlatform has no effect with Hibernate 7; remove it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application-prod.properties",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-026:src/main/resources/application-prod.properties:4"
+          },
+          "properties": {
+            "remediation": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored.",
+            "unitHours": 0.1,
+            "snippet": "spring.jpa.properties.hibernate.transaction.jta_platform=org.hibernate.engine.transaction.jts.platform.internal.JBossAppServerJtaPlatform"
+          }
+        },
+        {
+          "ruleId": "SB4-026",
+          "ruleIndex": 31,
+          "level": "note",
+          "message": {
+            "text": "Property spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect has no effect with Hibernate 7; remove it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-026:src/main/resources/application.yml:20"
+          },
+          "properties": {
+            "remediation": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored.",
+            "unitHours": 0.1,
+            "snippet": "dialect: org.hibernate.dialect.PostgreSQLDialect"
+          }
+        },
+        {
+          "ruleId": "SB4-026",
+          "ruleIndex": 31,
+          "level": "note",
+          "message": {
+            "text": "Property spring.jpa.properties.hibernate.id.new_generator_mappings=false has no effect with Hibernate 7; remove it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-026:src/main/resources/application.yml:22"
+          },
+          "properties": {
+            "remediation": "Delete the property: Hibernate 7 detects the dialect itself and the generator-mapping/JTA keys are ignored.",
+            "unitHours": 0.1,
+            "snippet": "new_generator_mappings: false"
+          }
+        },
+        {
+          "ruleId": "SB4-031",
+          "ruleIndex": 32,
+          "level": "note",
+          "message": {
+            "text": "Platform-thread executor (Executors.newFixedThreadPool(): I/O-bound tasks here bypass virtual threads and cap concurrency at the pool size"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/NotificationService.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 11
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-031:src/main/java/com/example/orders/service/NotificationService.java:11"
+          },
+          "properties": {
+            "remediation": "For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why.",
+            "unitHours": 0.5,
+            "snippet": "private final ExecutorService pool = Executors.newFixedThreadPool(8);"
+          }
+        },
+        {
+          "ruleId": "SB4-031",
+          "ruleIndex": 32,
+          "level": "note",
+          "message": {
+            "text": "spring.task.execution.pool.size is ignored when virtual threads are enabled; use spring.task.execution.simple.concurrency-limit (or ...scheduling.simple.concurrency-limit) to bound concurrency"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 34
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-031:src/main/resources/application.yml:34"
+          },
+          "properties": {
+            "remediation": "For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why.",
+            "unitHours": 0.5,
+            "snippet": "size: 16"
+          }
+        }
+      ]
+    }
+  ]
+}

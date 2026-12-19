@@ -1,6 +1,6 @@
 # Executive Summary — Spring Boot 4 Readiness
 
-Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-19T15:57:19.606333Z · Tool: sb4-upgrade-scanner 0.2.0 · Rules: 55 (profile: all) · Facts verified on: 2026-12-19
+Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-19T19:29:51.051351Z · Tool: sb4-upgrade-scanner 0.3.0 · Rules: 55 (profile: all) · Facts verified on: 2026-12-19
 
 ## Verdict
 

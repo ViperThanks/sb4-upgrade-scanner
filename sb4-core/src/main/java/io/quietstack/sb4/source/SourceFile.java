@@ -85,6 +85,9 @@ public final class SourceFile {
         if (name.equals("pom.xml")) {
             return FileKind.POM;
         }
+        if (isGradleBuildFile(name, lower)) {
+            return FileKind.GRADLE_BUILD;
+        }
         if (name.endsWith(".yml") || name.endsWith(".yaml")) {
             return FileKind.YAML;
         }
@@ -102,6 +105,17 @@ public final class SourceFile {
             return FileKind.SCRIPT;
         }
         return FileKind.OTHER;
+    }
+
+    static boolean isGradleBuildFile(String name, String lowerPath) {
+        return name.equals("build.gradle") || name.equals("build.gradle.kts") || name.equals("settings.gradle")
+                || name.equals("settings.gradle.kts") || lowerPath.equals("gradle/libs.versions.toml")
+                || lowerPath.endsWith("/gradle/libs.versions.toml") || lowerPath.endsWith("gradle/wrapper/gradle-wrapper.properties");
+    }
+
+    /** Groovy or Kotlin build script ({@code *.gradle}, {@code *.gradle.kts}), as opposed to catalog and wrapper files. */
+    public boolean isGradleScript() {
+        return kind == FileKind.GRADLE_BUILD && (relativePath.endsWith(".gradle") || relativePath.endsWith(".gradle.kts"));
     }
 
     public Path root() {

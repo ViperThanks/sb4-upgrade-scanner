@@ -4,6 +4,12 @@ package io.quietstack.sb4.source;
 public enum FileKind {
     JAVA,
     POM,
+    /**
+     * Gradle build files: {@code build.gradle}, {@code build.gradle.kts}, {@code settings.gradle}, {@code settings.gradle.kts},
+     * {@code gradle/libs.versions.toml} and {@code gradle/wrapper/gradle-wrapper.properties}. Dependency, starter,
+     * toolchain and JVM-flag rules read them like a POM, with exact line numbers.
+     */
+    GRADLE_BUILD,
     YAML,
     PROPERTIES,
     /** {@code META-INF/spring.factories}: the auto-configuration registration Boot 3 stopped reading. */

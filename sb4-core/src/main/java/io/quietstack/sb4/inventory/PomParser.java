@@ -47,8 +47,8 @@ public final class PomParser {
         private final Deque<String> stack = new ArrayDeque<>();
         private final StringBuilder text = new StringBuilder();
         private final Map<String, String> properties = new LinkedHashMap<>();
-        private final List<PomModel.Dependency> dependencies = new ArrayList<>();
-        private final List<PomModel.Plugin> plugins = new ArrayList<>();
+        private final List<Dependency> dependencies = new ArrayList<>();
+        private final List<BuildPlugin> plugins = new ArrayList<>();
         private final List<String> modules = new ArrayList<>();
         private String parentGroup = "";
         private String parentArtifact = "";
@@ -167,8 +167,8 @@ public final class PomParser {
             }
         }
 
-        PomModel.Dependency build() {
-            return new PomModel.Dependency(groupId, artifactId, version, scope, line, inProfile);
+        Dependency build() {
+            return new Dependency(groupId, artifactId, version, scope, line, inProfile);
         }
     }
 
@@ -194,8 +194,8 @@ public final class PomParser {
             }
         }
 
-        PomModel.Plugin build() {
-            return new PomModel.Plugin(groupId, artifactId, version, configuration, line);
+        BuildPlugin build() {
+            return new BuildPlugin(groupId, artifactId, version, configuration, line);
         }
     }
 }

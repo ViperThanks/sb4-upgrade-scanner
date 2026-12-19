@@ -15,11 +15,16 @@ and the OpenRewrite recipe (if any) that automates the mechanical part.
 
 - 55 deterministic rules — 35 Spring Boot 4 rules (`SB4-001..035`) and 20 JDK 8 → 21/25 rules (`JDK-001..020`) — each
   with a positive and a negative test
-- Scans Java, `pom.xml`, YAML/properties, `META-INF/spring.factories`, `Dockerfile`/`Dockerfile.*`/`*.dockerfile`,
-  `*.sh`, `jvm.options`, `Procfile` and the `JAVA_OPTS`/`JAVA_TOOL_OPTIONS` of Kubernetes manifests
+- Scans Java, `pom.xml` **and Gradle builds** (`build.gradle`, `build.gradle.kts`, `settings.gradle(.kts)`,
+  `gradle/libs.versions.toml`, the wrapper properties), YAML/properties, `META-INF/spring.factories`,
+  `Dockerfile`/`Dockerfile.*`/`*.dockerfile`, `*.sh`, `jvm.options`, `Procfile` and the `JAVA_OPTS`/`JAVA_TOOL_OPTIONS`
+  of Kubernetes manifests
 - `--profile all|sb4|jdk8-to-25`: the full funnel, or a focused JDK-upgrade readiness pass
-- Outputs `findings.json` (sorted, stable schema), `executive-summary.md` (P0 blockers, person-days, waves) and a
-  self-contained `report.html` (no CDN, opens offline)
+- Outputs `findings.json` (sorted, stable schema), `executive-summary.md` (P0 blockers, person-days, waves), a
+  self-contained `report.html` (no CDN, opens offline) and `--format sarif` for **GitHub Code Scanning**
+- Drop-in GitHub Action: `uses: ViperThanks/sb4-upgrade-scanner@v0.3.0`
+- Browser pre-checker on GitHub Pages (`docs/index.html`): paste a `pom.xml`, `build.gradle.kts`, `application.yml`,
+  `Dockerfile` or Java file and see the findings instantly — 100% client-side, no network
 - Zero runtime dependencies in `sb4-core` — designed to be embedded verbatim in a JetBrains IntelliJ Platform plugin
 - Ships 9 Apache-2.0 OpenRewrite YAML recipes for the mechanical fixes
 - Runs on JDK 21–25 (compiled with `--release 21`)
@@ -30,17 +35,19 @@ Requirements: JDK 21 or newer and Maven 3.9+ (a Maven wrapper is on the roadmap)
 at scan time.
 
 ```bash
-git clone <your-handle>/sb4-upgrade-scanner && cd sb4-upgrade-scanner
+git clone https://github.com/ViperThanks/sb4-upgrade-scanner && cd sb4-upgrade-scanner
 mvn -B -q -DskipTests package
-java -jar sb4-cli/target/sb4-cli-0.2.0-shaded.jar scan path/to/your-app --out sb4-report
-java -jar sb4-cli/target/sb4-cli-0.2.0-shaded.jar scan path/to/jdk8-app --profile jdk8-to-25 --out jdk-report
+java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/your-app --out sb4-report --format json,md,html,sarif
+java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/jdk8-app --profile jdk8-to-25 --out jdk-report
+java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/gradle-app --fail-on P0   # exit 2 on P0 blockers (CI gate)
 ```
 
 ```
-sb4scan 0.2.0: 92 findings (P0=37 P1=46 P2=9) in samples/boot32-vulnerable [profile=all] · 14.6 person-days (range 13.1–16.8) · rules=55
+sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in samples/boot32-vulnerable [profile=all] · 14.6 person-days (range 13.1–16.8) · rules=55
   wrote sb4-report/findings.json
   wrote sb4-report/executive-summary.md
   wrote sb4-report/report.html
+  wrote sb4-report/sb4-findings.sarif
   wrote sb4-report/findings.md
   top rules:
     P0 SB4-003 starter-undertow-removed ×1
@@ -48,11 +55,51 @@ sb4scan 0.2.0: 92 findings (P0=37 P1=46 P2=9) in samples/boot32-vulnerable [prof
     ...
 ```
 
+### GitHub Action (SARIF → Code Scanning)
+
+Any Java repository — Maven or Gradle — can run the scanner as a drop-in composite action:
+
+```yaml
+# .github/workflows/sb4.yml
+name: sb4-upgrade-scanner
+on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write   # needed for the SARIF upload
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ViperThanks/sb4-upgrade-scanner@v0.3.0
+        id: sb4
+        with:
+          path: .                 # project directory (Maven or Gradle layout)
+          profile: all            # all | sb4 | jdk8-to-25
+          fail-on: P0             # P0 | P1 | P2 | empty (never fails); the SARIF upload happens first
+          upload-sarif: true      # push sb4-findings.sarif to GitHub Code Scanning
+          java-version: '21'      # JDK that runs the scanner
+      - run: echo "${{ steps.sb4.outputs.findings-count }} findings"
+        # outputs: findings-count, p0-count, p1-count, p2-count, sarif-path, report-dir
+```
+
+The action downloads the shaded CLI jar of the release (building it from the checkout when the asset is not
+published yet), scans `path`, writes the executive summary to the job summary, uploads the SARIF and only then
+applies the `fail-on` threshold. Pin to a tag (`@v0.3.0`) or to a commit SHA.
+
+### Browser pre-checker (GitHub Pages)
+
+`docs/index.html` is a single-file, zero-upload pre-checker: paste a `pom.xml`, `build.gradle.kts`/`build.gradle`,
+`libs.versions.toml`, `application.yml`, `Dockerfile` or a Java class — or load one of the bundled vulnerable samples —
+and see the matched SB4/JDK rules with P0/P1/P2, the remediation, a HikariCP pool-sizing calculator for virtual
+threads and copy-ready CLI / GitHub Action commands. No CDN, no fonts, no `fetch()`: the page is the whole program.
+Publish it with GitHub Pages (deploy from the `main` branch, `/docs` folder) — until then it opens from disk.
+
 ### Commands
 
 | Command | What it does |
 |---|---|
-| `scan <dir> [--out DIR] [--format json,md,html] [--profile all\|sb4\|jdk8-to-25] [--fail-on P0\|P1\|P2] [--quiet]` | Scan a Maven or Gradle layout project and write the reports. `--profile` picks the rule family (`all` by default). Exit code `2` when `--fail-on` is met (CI gate), `1` on error. |
+| `scan <dir> [--out DIR] [--format json,md,html,sarif] [--profile all\|sb4\|jdk8-to-25] [--fail-on P0\|P1\|P2] [--quiet]` | Scan a Maven or Gradle layout project and write the reports (`findings.json`, `executive-summary.md` + `findings.md`, `report.html`, `sb4-findings.sarif`). `--profile` picks the rule family (`all` by default). Exit code `2` when `--fail-on` is met (CI gate), `1` on error. |
 | `rules [--format table\|md\|json] [--profile ...]` | The rule catalog (id, category, default severity, effort per finding), optionally narrowed to one family. |
 | `facts` | The version-sensitive facts table behind the rules (moved properties, package moves, `javax.*` remnants, JVM flags removed before JDK 21 and their behaviour on JDK 25) with its `Verified on` date. |
 | `recipes [export --dir DIR]` | List or export the shipped OpenRewrite YAML recipes. |
@@ -108,14 +155,21 @@ JDK 8 base image becomes P0 when the build already targets release 21 (`Unsuppor
 | W3 Spring Security 7 | Authorization parity | Lambda DSL only (SB4-017..023); MockMvc authz matrix green per chain | … |
 ```
 
-The full reports for both fixtures are committed and re-verified on every build:
+The full reports for the three fixtures are committed (`findings.json`, `executive-summary.md`, `findings.md`,
+`report.html`, `sb4-findings.sarif`) and re-verified on every build:
 
-- `samples/boot32-vulnerable` → `samples/expected-output/` — a Boot 3.2 service (92 findings; the JDK rules add the
-  CLDR `SimpleDateFormat` and shared-`Date` findings on top of the 88 Boot 4 findings).
+- `samples/boot32-vulnerable` → `samples/expected-output/` — a Boot 3.2 Maven service (92 findings; the JDK rules add
+  the CLDR `SimpleDateFormat` and shared-`Date` findings on top of the 88 Boot 4 findings).
 - `samples/jdk8-legacy-service` → `samples/expected-jdk8-output/` — a JDK 8 + Boot 2.7 billing service with CMS/PermGen
   flags in `start.sh`, `Dockerfile`, `Procfile` and the Kubernetes manifest, a `spring.factories` auto-configuration,
   JAXB/SOAP/`BASE64Encoder` imports, `Unsafe`, Nashorn, `SecurityManager`, fastjson 1.x, Lombok 1.18.20 and a JDK 8
   base image (117 findings; `--profile jdk8-to-25` yields 103, `--profile sb4` 14). Every `JDK-*` rule fires at least once.
+- `samples/gradle-boot3-service` → `samples/expected-gradle-output/` — a Boot 3.2 service on the **Gradle Kotlin DSL**
+  with a version catalog: the starter, Lombok/ASM/Byte-Buddy, `jaxb-api`, `javax.annotation-api` and `jsr305` rules fire
+  on `build.gradle.kts` with exact line numbers (catalog aliases resolve through `libs.versions.toml`), the Spring Boot
+  plugin version stands in for the Maven parent, the JDK 17 toolchain keeps `JDK-019` quiet on the build file while the
+  `eclipse-temurin:17-jre` image and the ZGC flag fire in the `Dockerfile` (49 findings; `--profile sb4` 33,
+  `--profile jdk8-to-25` 16).
 
 ## Rule catalog (55 rules)
 
@@ -145,7 +199,7 @@ starting `java -XX:<flag> -version` on OpenJDK 25.
 | JDK-016 | `jdk-internal-api-usage` | jdk | P1 | 0.5 | javax.xml.soap, sun.reflect.Reflection, sun.nio.ch.DirectBuffer and com.sun.xml.internal usage (removed from the JDK or strongly encapsulated) | `JakartaEE10` |
 | JDK-017 | `jvm-zgc-generational` | jdk | P1 | 0.1 | ZGC mode not pinned: -XX:+UseZGC without -XX:+ZGenerational (JDK 21 runs non-generational), or -XX:-ZGenerational (ignored since JDK 24) | manual |
 | JDK-018 | `legacy-date-formatting` | jdk | P2 | 0.3 | java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8) | manual |
-| JDK-019 | `pinned-toolchain` | jdk | P1 | 0.3 | Maven compiler pinned to source/target 1.8 (or release < 17), maven-compiler-plugin < 3.11, maven-surefire-plugin < 3.0, or a base image below JDK 21 | `UpgradeToJava21` |
+| JDK-019 | `pinned-toolchain` | jdk | P1 | 0.3 | Maven or Gradle compiler pinned below release 17 (source/target 1.8, sourceCompatibility 1.8, toolchain 8), maven-compiler-plugin < 3.11, maven-surefire-plugin < 3.0, Gradle wrapper < 8.5, or a base image below JDK 21 | `UpgradeToJava21` |
 | JDK-020 | `exit-exec-finalizers` | jdk | P1 | 0.3 | System.exit in service code, Runtime.exec(String) (deprecated since JDK 18) and the removed runFinalizersOnExit / deprecated runFinalization | manual |
 | SB4-001 | `starter-web-mvc` | starters | P1 | 0.1 | spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4 | `sb4-starters` |
 | SB4-002 | `starter-json-jackson` | starters | P1 | 0.1 | spring-boot-starter-json is renamed to spring-boot-starter-jackson (Jackson 3) in Boot 4 | `sb4-starters` |
@@ -183,6 +237,37 @@ starting `java -XX:<flag> -version` on OpenJDK 25.
 | SB4-034 | `direct-autoconfigure-dependency` | starters | P1 | 0.3 | Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules) | `UpgradeSpringBoot_4_0` |
 | SB4-035 | `jackson3-enum-features` | jackson | P0 | 0.2 | Enum (de)serialization feature constants moved to tools.jackson.databind.cfg.EnumFeature | `sb4-jackson-3` |
 
+## Gradle support
+
+Gradle build files are read the same way as a POM — as a list of dependencies, plugins and toolchain pins with exact
+line numbers — so every dependency, starter and toolchain rule fires on both build tools with the same messages:
+
+- `build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`, `gradle/libs.versions.toml` and
+  `gradle/wrapper/gradle-wrapper.properties` are recognised (the `build/` and `.gradle/` output directories are skipped).
+- Dependencies in every notation: string (`implementation("g:a:v")`, `implementation 'g:a:v'`, multi-line calls), map
+  (`implementation group: 'g', name: 'a', version: 'v'`) and version catalog (`implementation(libs.lombok)`,
+  `alias(libs.plugins.spring.boot)` with `version.ref` resolution through `[versions]`). BOM imports
+  (`mavenBom(...)`, `platform(...)`) and `buildscript` classpaths are not dependencies; the latter supplies the Spring
+  Boot plugin version when there is no `plugins` block.
+- Placeholders (`$version`, `${version}`, `${project.version}`) resolve against `val`/`def`/`ext` declarations of the same
+  file and the catalog's `[versions]`; comments are stripped with string literals kept, so a commented-out dependency
+  never fires and `//` inside a URL survives.
+- Facts: the `org.springframework.boot` plugin version replaces the Maven parent (`project.bootParentVersion`), the
+  toolchain / `options.release` / `sourceCompatibility` level becomes `javaRelease`, the applied Boot plugin or an
+  explicit `-parameters` in `compilerArgs` enables `compilerParametersEnabled`, and build scripts count as modules.
+- Findings point at the build file where the dependency is used (`build.gradle.kts:43`), never at the catalog.
+
+## SARIF output (`--format sarif`)
+
+`sb4-findings.sarif` is SARIF 2.1.0 (`$schema` = `https://json.schemastore.org/sarif-2.1.0.json`, `version` `2.1.0`):
+`runs[0].tool.driver` carries the tool identity and every rule that fired (`id`, `name`, `shortDescription`,
+`fullDescription`, `help` = remediation, `helpUri`, `defaultConfiguration.level` with P0 → `error`, P1 → `warning`,
+P2 → `note`); `results[]` carry `ruleId`, `ruleIndex`, the finding's own `level`, `message.text`, a
+`partialFingerprints` entry (`rule:file:line`) and `locations[0].physicalLocation` with a repository-relative,
+percent-encoded `artifactLocation.uri` (`uriBaseId` `%SRCROOT%`) and `region.startLine`. Paths are never absolute, so
+the file can be uploaded as-is with `github/codeql-action/upload-sarif`. A project without findings yields a valid
+SARIF file with empty `rules` and `results`.
+
 ## JDK 8 → 21/25 runtime rules in detail
 
 The `JDK-*` rules exist because the JDK upgrade is the step that compiles, passes unit tests and then fails on the
@@ -193,23 +278,23 @@ has a negative test proving that clean JDK 21/25 code stays silent.
 |---|---|---|
 | `JDK-001` | `EnableAutoConfiguration=` under `META-INF/spring.factories`: Boot 3.0 stopped reading it, the listed classes are never loaded and nothing reports it (move them to `META-INF/spring/…AutoConfiguration.imports`). | `spring.factories` |
 | `JDK-002` | 30 HotSpot flags that no longer exist on JDK 21/25 — the CMS family (JEP 363), `PermSize`/`MaxPermSize` (JEP 122), legacy GC/class-loading logging (JEP 158), `AggressiveOpts`, `UseBiasedLocking` (JEP 374), `UseSplitVerifier`. Flags the JVM rejects are P0; the two logging aliases it only warns about are P1. | Dockerfiles, `*.sh`, `jvm.options`, `Procfile`, YAML `JAVA_OPTS`/`JAVA_TOOL_OPTIONS` |
-| `JDK-003` | `javax.xml.bind`, `javax.xml.ws`, `javax.jws`, `javax.activation`, `javax.corba`/`org.omg` (JEP 320) and the never-supported `sun.misc.BASE64Encoder`/`Decoder`, `com.sun.image.codec`; plus the Java EE API artifacts in the POM (`jaxb-api` below 2.3 is P0). | Java, `pom.xml` |
+| `JDK-003` | `javax.xml.bind`, `javax.xml.ws`, `javax.jws`, `javax.activation`, `javax.corba`/`org.omg` (JEP 320) and the never-supported `sun.misc.BASE64Encoder`/`Decoder`, `com.sun.image.codec`; plus the Java EE API artifacts in the build file (`jaxb-api` below 2.3 is P0). | Java, `pom.xml`, Gradle |
 | `JDK-004` | `SecurityManager`, `AccessController`/`PrivilegedAction` (JEP 411, disabled by JEP 486 in JDK 24) and `Thread.stop()` (throws since JDK 19) / `suspend()` / `resume()` (removed in JDK 20). | Java |
 | `JDK-005` | `sun.misc.Unsafe` memory/field access, `getUnsafe()`, the `theUnsafe` idiom and `objectFieldOffset` (JEP 471 deprecation, JEP 498 terminal warning). | Java |
 | `JDK-006` | `setAccessible(true)` / `trySetAccessible` in a project whose launch files carry no `--add-opens` (JEP 403), and `Class.forName("sun.*")` that no flag fixes. | Java + launch files |
 | `JDK-007` | `SimpleDateFormat` and `DateFormat.get*Instance` with the implicit default locale or `Locale.CHINA`/`CHINESE`: CLDR (JEP 252) renders zh_CN differently from the JDK 8 JRE data. | Java |
 | `JDK-008` | `new String(bytes)`, `getBytes()`, `new FileReader/FileWriter/InputStreamReader/OutputStreamWriter` without a charset and `Charset.defaultCharset()`: the default became UTF-8 in JDK 18 (JEP 400). | Java |
-| `JDK-009` | Lombok < 1.18.30, `com.alibaba:fastjson` 1.x, `cglib`, ASM < 9.5, Groovy < 4, Javassist < 3.29, Kryo < 5.4, Byte Buddy < 1.14.9 — libraries that read or write class files and fail on JDK 21/25. Unversioned Lombok under a Boot 2.x parent counts as old. | `pom.xml` |
+| `JDK-009` | Lombok < 1.18.30, `com.alibaba:fastjson` 1.x, `cglib`, ASM < 9.5, Groovy < 4, Javassist < 3.29, Kryo < 5.4, Byte Buddy < 1.14.9 — libraries that read or write class files and fail on JDK 21/25. Unversioned Lombok under a Boot 2.x parent (Maven) or Boot 2.x Gradle plugin counts as old; Gradle versions resolve through string, map and `libs.versions.toml` catalog notation. | `pom.xml`, Gradle |
 | `JDK-010` | `finalize()` overrides (JEP 421). | Java |
 | `JDK-011` | `new Integer/Long/Double/Boolean/Byte/Short/Float/Character(...)` (JEP 390). | Java |
-| `JDK-012` | `javax.annotation.PostConstruct/PreDestroy/Resource/Generated/Nullable`: Boot 3+ only processes `jakarta.annotation`, so the javax lifecycle callbacks are never invoked; JSR-305 has no successor (use jspecify). Also flags `javax.annotation-api` and `jsr305` in the POM. | Java, `pom.xml` |
+| `JDK-012` | `javax.annotation.PostConstruct/PreDestroy/Resource/Generated/Nullable`: Boot 3+ only processes `jakarta.annotation`, so the javax lifecycle callbacks are never invoked; JSR-305 has no successor (use jspecify). Also flags `javax.annotation-api` and `jsr305` in the build file. | Java, `pom.xml`, Gradle |
 | `JDK-013` | `-XX:+UseCGroupMemoryLimitForHeap` (JVM refuses to start, P0) and a hardcoded `-Xmx` in a containerised project with no `-XX:MaxRAMPercentage` anywhere (P1). | Dockerfiles, scripts, YAML |
 | `JDK-014` | `new URL(...)` constructors, deprecated since JDK 20 (use `URI.create(spec).toURL()`). | Java |
 | `JDK-015` | `jdk.nashorn.*` imports and `getEngineByName("nashorn"/"javascript"/"js"/"ecmascript")`: Nashorn was removed in JDK 15 (JEP 372), the lookup returns null. | Java |
 | `JDK-016` | `javax.xml.soap`, `sun.reflect.Reflection`, `sun.nio.ch.DirectBuffer` and `com.sun.xml.internal.*`: removed from the JDK (JEP 320) or strongly encapsulated (JEP 261). | Java |
 | `JDK-017` | `-XX:+UseZGC` without `-XX:+ZGenerational` (JDK 21 runs non-generational, JEP 439; 23+ generational, JEP 474) and `-XX:-ZGenerational` (ignored since JDK 24, JEP 490). | Dockerfiles, scripts, YAML |
 | `JDK-018` | `java.util.Date`, static `SimpleDateFormat`/`DateFormat` fields and formatters held in singleton bean fields (mutable, not thread-safe, default time zone). | Java |
-| `JDK-019` | `<source>1.8</source>`/`<target>8</target>` and `maven.compiler.source/target` (no `--release` guard, JEP 247), `java.version`/`release` below 17, `maven-compiler-plugin` < 3.11 and `maven-surefire-plugin` < 3.0 (including versions inherited from a Boot 2.x parent), and `FROM` images carrying a JDK below 21 (P0 when the build already targets a newer release). | `pom.xml`, Dockerfiles |
+| `JDK-019` | `<source>1.8</source>`/`<target>8</target>` and `maven.compiler.source/target` (no `--release` guard, JEP 247), `java.version`/`release` below 17, `maven-compiler-plugin` < 3.11 and `maven-surefire-plugin` < 3.0 (including versions inherited from a Boot 2.x parent); in Gradle `sourceCompatibility`/`targetCompatibility` without `options.release`, toolchains below 17 (`languageVersion = JavaLanguageVersion.of(8)`, `jvmToolchain(8)`) and wrapper distributions that cannot run on the target JDK (Gradle < 7.3 for JDK 17, < 8.5 for JDK 21); and `FROM` images carrying a JDK below 21 (P0 when the build already targets a newer release). | `pom.xml`, Gradle, Dockerfiles |
 | `JDK-020` | `System.exit` in service code (skips graceful shutdown and `@PreDestroy`), `Runtime.getRuntime().exec(String)` (deprecated since JDK 18), `runFinalizersOnExit` (removed in JDK 11) and `runFinalization` (JEP 421). | Java |
 
 Launch files are read with comments removed (`#` lines in Dockerfiles and scripts, YAML comments), so a commented-out
@@ -258,6 +343,9 @@ Files.writeString(Path.of("findings.json"), JsonRenderer.render(result));
 - `pom.xml` is parsed with JDK StAX (namespaces, profiles, `dependencyManagement`, plugin configuration, line numbers;
   DTDs and external entities are disabled). `${property}` versions resolve against the POM's own properties; inherited
   ones are treated as unknown unless the Boot parent version settles the question.
+- Gradle files are read on a comment-free view (string literals kept, `"""` multi-line strings blanked) by a
+  line-oriented reader; the version catalog is parsed first so `libs.*` aliases resolve. Both build tools feed the
+  same `BuildModel` (dependencies, plugins, properties), which is why the rules are shared verbatim.
 - Java files are scanned on a comment- and string-literal-stripped view, so `// TODO drop @MockBean` and
   `"antMatchers("` never produce findings; import lines and usage lines are both reported. A few JDK rules consult the
   raw line on purpose (a `"theUnsafe"` or `"nashorn"` literal, an empty `getBytes()` argument list).
@@ -277,17 +365,20 @@ Files.writeString(Path.of("findings.json"), JsonRenderer.render(result));
 ## Development
 
 ```bash
-mvn -B clean test package          # 55 rules, 2 tests each + parser/estimator/renderer/golden tests
-java -jar sb4-cli/target/sb4-cli-0.2.0-shaded.jar scan samples/boot32-vulnerable --out samples/expected-output
-java -jar sb4-cli/target/sb4-cli-0.2.0-shaded.jar scan samples/jdk8-legacy-service --out samples/expected-jdk8-output
+mvn -B clean test package          # 55 rules, 2 tests each + parser/estimator/renderer/SARIF/golden tests
+J=sb4-cli/target/sb4-cli-0.3.0-shaded.jar
+java -jar $J scan samples/boot32-vulnerable --out samples/expected-output --format json,md,html,sarif
+java -jar $J scan samples/jdk8-legacy-service --out samples/expected-jdk8-output --format json,md,html,sarif
+java -jar $J scan samples/gradle-boot3-service --out samples/expected-gradle-output --format json,md,html,sarif
                                    # regenerate the golden files after an intentional rule change
 sb4scan facts                      # facts table (incl. removed JVM flags verified on JDK 25); re-check before an audit
 ```
 
-Module layout: `sb4-core` (scanner, rules, estimator, renderers), `sb4-recipes` (OpenRewrite YAML + catalog),
-`sb4-cli` (picocli entry point, shaded uber-jar), `samples/boot32-vulnerable` (golden Boot 3.2 fixture),
-`samples/jdk8-legacy-service` (golden JDK 8 + Boot 2.7 fixture), `samples/expected-output` and
-`samples/expected-jdk8-output` (committed reports).
+Module layout: `sb4-core` (scanner, rules, estimator, renderers incl. SARIF), `sb4-recipes` (OpenRewrite YAML + catalog),
+`sb4-cli` (picocli entry point, shaded uber-jar), `samples/boot32-vulnerable` (golden Boot 3.2 Maven fixture),
+`samples/jdk8-legacy-service` (golden JDK 8 + Boot 2.7 fixture), `samples/gradle-boot3-service` (golden Boot 3.2
+Gradle Kotlin DSL fixture), `samples/expected-output`, `samples/expected-jdk8-output` and `samples/expected-gradle-output`
+(committed reports), `action.yml` (GitHub Action), `docs/index.html` (GitHub Pages pre-checker).
 
 ## Disclaimer
 
@@ -299,8 +390,11 @@ minor releases and JDK updates — run `sb4scan facts` and cross-check the offic
 
 ## Privacy
 
-Reports reference files by path relative to the scan root and never contain absolute paths, host names or
-environment details; the scanner performs no network access and reads only the directory you point it at.
+Reports (JSON, Markdown, HTML and SARIF) reference files by path relative to the scan root and never contain absolute
+paths, host names or environment details; the scanner performs no network access and reads only the directory you point
+it at. The GitHub Action talks to GitHub alone (the release download and the SARIF upload you opt into); the browser
+pre-checker has no network access at all. CI greps every tracked file for local paths, IP addresses, credentials and
+personal emails.
 
 ## License
 

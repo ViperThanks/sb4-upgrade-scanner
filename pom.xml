@@ -6,7 +6,7 @@
 
   <groupId>io.quietstack</groupId>
   <artifactId>sb4-upgrade-scanner</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <packaging>pom</packaging>
 
   <name>sb4-upgrade-scanner</name>

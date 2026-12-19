@@ -208,7 +208,8 @@ class ScannerIntegrationTest {
     void reportFormatParsing() {
         assertEquals(List.of(ReportFormat.JSON), ReportFormat.parse("json"));
         assertEquals(List.of(ReportFormat.JSON, ReportFormat.HTML), ReportFormat.parse("json, html"));
-        assertEquals(3, ReportFormat.parse("").size());
+        assertEquals(List.of(ReportFormat.JSON, ReportFormat.MD, ReportFormat.HTML, ReportFormat.SARIF), ReportFormat.parse(""));
+        assertEquals(ReportFormat.SARIF, ReportFormat.fromId("SARIF"));
     }
 
     private static String stripVolatile(String json) {

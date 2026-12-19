@@ -1066,7 +1066,7 @@ FROM openjdk:8u212-jre-alpine
 
 **Message.** base image openjdk:8u212-jre-alpine is pinned to JDK 8: the JDK 21/25 upgrade needs a JDK 21+ base image — switch to eclipse-temurin:21-jre (or 25-jre, or your vendor's equivalent) in the same change as the compiler release
 
-**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.
+**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.
 
 **Automation.** `org.openrewrite.java.migrate.UpgradeToJava21` · **Effort.** 0.3 h · **Ref.** https://openjdk.org/jeps/247
 
@@ -1078,7 +1078,7 @@ FROM openjdk:8u212-jre-alpine
 
 **Message.** <java.version>1.8</…> pins the build to Java 8: Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (maven.compiler.release) before touching the base image
 
-**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.
+**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.
 
 **Automation.** `org.openrewrite.java.migrate.UpgradeToJava21` · **Effort.** 0.3 h · **Ref.** https://openjdk.org/jeps/247
 
@@ -1090,7 +1090,7 @@ FROM openjdk:8u212-jre-alpine
 
 **Message.** maven-compiler-plugin 3.8.1 is older than 3.11.0: the first release validated on JDK 19+; older releases rely on plexus-compiler versions that break on JDK 21/25 and mishandle --release and <parameters> — pin 3.13.0 or newer
 
-**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.
+**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.
 
 **Automation.** `org.openrewrite.java.migrate.UpgradeToJava21` · **Effort.** 0.3 h · **Ref.** https://openjdk.org/jeps/247
 
@@ -1102,7 +1102,7 @@ FROM openjdk:8u212-jre-alpine
 
 **Message.** <source>1.8</…> on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with <maven.compiler.release>21</maven.compiler.release>
 
-**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.
+**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.
 
 **Automation.** `org.openrewrite.java.migrate.UpgradeToJava21` · **Effort.** 0.3 h · **Ref.** https://openjdk.org/jeps/247
 
@@ -1114,7 +1114,7 @@ FROM openjdk:8u212-jre-alpine
 
 **Message.** <target>1.8</…> on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with <maven.compiler.release>21</maven.compiler.release>
 
-**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.
+**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.
 
 **Automation.** `org.openrewrite.java.migrate.UpgradeToJava21` · **Effort.** 0.3 h · **Ref.** https://openjdk.org/jeps/247
 
@@ -1126,7 +1126,7 @@ FROM openjdk:8u212-jre-alpine
 
 **Message.** maven-surefire-plugin 2.22.2 is older than 3.0.0: the 2.x forked booter fails on JDK 17+ ('The forked VM terminated without properly saying goodbye', module-path and reflective-access errors) — pin 3.2.5 or newer
 
-**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.
+**Remediation.** Set <maven.compiler.release>21</maven.compiler.release> (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.
 
 **Automation.** `org.openrewrite.java.migrate.UpgradeToJava21` · **Effort.** 0.3 h · **Ref.** https://openjdk.org/jeps/247
 

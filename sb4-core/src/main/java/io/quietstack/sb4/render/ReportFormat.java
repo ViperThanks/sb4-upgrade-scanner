@@ -12,7 +12,9 @@ import io.quietstack.sb4.rules.RuleCatalog;
 public enum ReportFormat {
     JSON("json", "findings.json"),
     MD("md", "executive-summary.md"),
-    HTML("html", "report.html");
+    HTML("html", "report.html"),
+    /** SARIF 2.1.0 for GitHub Code Scanning. */
+    SARIF("sarif", "sb4-findings.sarif");
 
     private final String id;
     private final String fileName;
@@ -36,10 +38,10 @@ public enum ReportFormat {
                 return format;
             }
         }
-        throw new IllegalArgumentException("Unknown format '" + id + "' (expected one of json, md, html)");
+        throw new IllegalArgumentException("Unknown format '" + id + "' (expected one of json, md, html, sarif)");
     }
 
-    /** Parses {@code json,md,html}; empty means all formats. */
+    /** Parses {@code json,md,html,sarif}; empty means all formats. */
     public static List<ReportFormat> parse(String commaSeparated) {
         if (commaSeparated == null || commaSeparated.isBlank()) {
             return List.of(values());

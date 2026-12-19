@@ -1,8 +1,8 @@
 {
   "schema": "sb4-scan/v1",
   "tool": "sb4-upgrade-scanner",
-  "toolVersion": "0.2.0",
-  "generatedAt": "2026-12-19T15:57:19.440578Z",
+  "toolVersion": "0.3.0",
+  "generatedAt": "2026-12-19T19:29:50.873156Z",
   "factsVerifiedOn": "2026-12-19",
   "target": "samples/boot32-vulnerable",
   "profile": "all",

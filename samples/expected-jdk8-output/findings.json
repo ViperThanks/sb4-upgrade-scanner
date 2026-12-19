@@ -1,8 +1,8 @@
 {
   "schema": "sb4-scan/v1",
   "tool": "sb4-upgrade-scanner",
-  "toolVersion": "0.2.0",
-  "generatedAt": "2026-12-19T15:57:19.606333Z",
+  "toolVersion": "0.3.0",
+  "generatedAt": "2026-12-19T19:29:51.051351Z",
   "factsVerifiedOn": "2026-12-19",
   "target": "samples/jdk8-legacy-service",
   "profile": "all",
@@ -1278,7 +1278,7 @@
       "line": 2,
       "snippet": "FROM openjdk:8u212-jre-alpine",
       "message": "base image openjdk:8u212-jre-alpine is pinned to JDK 8: the JDK 21/25 upgrade needs a JDK 21+ base image — switch to eclipse-temurin:21-jre (or 25-jre, or your vendor's equivalent) in the same change as the compiler release",
-      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
       "estimatedHours": 0.3,
       "recipe": "org.openrewrite.java.migrate.UpgradeToJava21"
     },
@@ -1292,7 +1292,7 @@
       "line": 23,
       "snippet": "\u003cjava.version\u003e1.8\u003c/java.version\u003e",
       "message": "\u003cjava.version\u003e1.8\u003c/…\u003e pins the build to Java 8: Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (maven.compiler.release) before touching the base image",
-      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
       "estimatedHours": 0.3,
       "recipe": "org.openrewrite.java.migrate.UpgradeToJava21"
     },
@@ -1306,7 +1306,7 @@
       "line": 116,
       "snippet": "\u003cplugin\u003e",
       "message": "maven-compiler-plugin 3.8.1 is older than 3.11.0: the first release validated on JDK 19+; older releases rely on plexus-compiler versions that break on JDK 21/25 and mishandle --release and \u003cparameters\u003e — pin 3.13.0 or newer",
-      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
       "estimatedHours": 0.3,
       "recipe": "org.openrewrite.java.migrate.UpgradeToJava21"
     },
@@ -1320,7 +1320,7 @@
       "line": 121,
       "snippet": "\u003csource\u003e1.8\u003c/source\u003e",
       "message": "\u003csource\u003e1.8\u003c/…\u003e on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e",
-      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
       "estimatedHours": 0.3,
       "recipe": "org.openrewrite.java.migrate.UpgradeToJava21"
     },
@@ -1334,7 +1334,7 @@
       "line": 122,
       "snippet": "\u003ctarget\u003e1.8\u003c/target\u003e",
       "message": "\u003ctarget\u003e1.8\u003c/…\u003e on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e",
-      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
       "estimatedHours": 0.3,
       "recipe": "org.openrewrite.java.migrate.UpgradeToJava21"
     },
@@ -1348,7 +1348,7 @@
       "line": 125,
       "snippet": "\u003cplugin\u003e",
       "message": "maven-surefire-plugin 2.22.2 is older than 3.0.0: the 2.x forked booter fails on JDK 17+ ('The forked VM terminated without properly saying goodbye', module-path and reflective-access errors) — pin 3.2.5 or newer",
-      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+      "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
       "estimatedHours": 0.3,
       "recipe": "org.openrewrite.java.migrate.UpgradeToJava21"
     },

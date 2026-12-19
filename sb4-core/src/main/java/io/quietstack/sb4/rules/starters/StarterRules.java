@@ -6,13 +6,14 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.quietstack.sb4.inventory.PomModel;
+import io.quietstack.sb4.inventory.BuildModel;
+import io.quietstack.sb4.inventory.Dependency;
 import io.quietstack.sb4.model.Category;
 import io.quietstack.sb4.model.Finding;
 import io.quietstack.sb4.model.RuleInfo;
 import io.quietstack.sb4.model.Severity;
 import io.quietstack.sb4.rules.AbstractJavaLineRule;
-import io.quietstack.sb4.rules.AbstractPomRule;
+import io.quietstack.sb4.rules.AbstractBuildFileRule;
 import io.quietstack.sb4.rules.Facts;
 import io.quietstack.sb4.rules.Rule;
 
@@ -25,7 +26,7 @@ public final class StarterRules {
     static final String RECIPE_STARTERS = "io.quietstack.sb4recipes.sb4-starters";
 
     /** SB4-001: spring-boot-starter-web → spring-boot-starter-webmvc. */
-    public static final class StarterWebMvc extends AbstractPomRule {
+    public static final class StarterWebMvc extends AbstractBuildFileRule {
         static final RuleInfo INFO = new RuleInfo("SB4-001", "starter-web-mvc",
                 "spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4",
                 Category.STARTERS, Severity.P1, 0.1,
@@ -37,7 +38,7 @@ public final class StarterRules {
         }
 
         @Override
-        protected void onDependency(PomModel.Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
+        protected void onDependency(Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
             if ("org.springframework.boot".equals(dependency.groupId()) && "spring-boot-starter-web".equals(dependency.artifactId())) {
                 out.add(finding(ctx, dependency.line(),
                         "spring-boot-starter-web is deprecated in Boot 4; the MVC starter is now spring-boot-starter-webmvc"
@@ -47,7 +48,7 @@ public final class StarterRules {
     }
 
     /** SB4-002: spring-boot-starter-json → spring-boot-starter-jackson. */
-    public static final class StarterJsonJackson extends AbstractPomRule {
+    public static final class StarterJsonJackson extends AbstractBuildFileRule {
         static final RuleInfo INFO = new RuleInfo("SB4-002", "starter-json-jackson",
                 "spring-boot-starter-json is renamed to spring-boot-starter-jackson (Jackson 3) in Boot 4",
                 Category.STARTERS, Severity.P1, 0.1,
@@ -59,7 +60,7 @@ public final class StarterRules {
         }
 
         @Override
-        protected void onDependency(PomModel.Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
+        protected void onDependency(Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
             if ("org.springframework.boot".equals(dependency.groupId()) && "spring-boot-starter-json".equals(dependency.artifactId())) {
                 out.add(finding(ctx, dependency.line(),
                         "spring-boot-starter-json is deprecated in Boot 4; the Jackson starter is now spring-boot-starter-jackson",
@@ -69,7 +70,7 @@ public final class StarterRules {
     }
 
     /** SB4-003: spring-boot-starter-undertow is removed (Undertow is no longer supported). */
-    public static final class StarterUndertowRemoved extends AbstractPomRule {
+    public static final class StarterUndertowRemoved extends AbstractBuildFileRule {
         static final RuleInfo INFO = new RuleInfo("SB4-003", "starter-undertow-removed",
                 "spring-boot-starter-undertow was removed: Boot 4 does not support Undertow",
                 Category.STARTERS, Severity.P0, 0.3,
@@ -81,18 +82,21 @@ public final class StarterRules {
         }
 
         @Override
-        protected void onDependency(PomModel.Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
+        protected void onDependency(Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
             if ("spring-boot-starter-undertow".equals(dependency.artifactId())) {
-                out.add(finding(ctx, dependency.line(),
-                        "spring-boot-starter-undertow does not exist in Boot 4" + (dependency.inProfile() ? " (profile)" : "")
-                                + "; the dependency no longer resolves, so any build activating this profile fails",
-                        Severity.P0));
+                BuildModel model = ctx.facts().buildFile(ctx.file().relativePath());
+                String tail = dependency.inProfile()
+                        ? " (profile); the dependency no longer resolves, so any build activating this profile fails"
+                        : model != null && model.isGradle()
+                                ? "; the dependency no longer resolves, so the Gradle build fails on the first dependency refresh"
+                                : "; the dependency no longer resolves, so the build fails";
+                out.add(finding(ctx, dependency.line(), "spring-boot-starter-undertow does not exist in Boot 4" + tail, Severity.P0));
             }
         }
     }
 
     /** SB4-004: spring-boot-starter-hateoas is removed. */
-    public static final class StarterHateoasRemoved extends AbstractPomRule {
+    public static final class StarterHateoasRemoved extends AbstractBuildFileRule {
         static final RuleInfo INFO = new RuleInfo("SB4-004", "starter-hateoas-removed",
                 "spring-boot-starter-hateoas was removed in Boot 4 (Spring HATEOAS is no longer a starter)",
                 Category.STARTERS, Severity.P0, 0.3,
@@ -104,7 +108,7 @@ public final class StarterRules {
         }
 
         @Override
-        protected void onDependency(PomModel.Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
+        protected void onDependency(Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
             if ("spring-boot-starter-hateoas".equals(dependency.artifactId())) {
                 out.add(finding(ctx, dependency.line(), "spring-boot-starter-hateoas does not exist in Boot 4", Severity.P0));
             }
@@ -162,7 +166,7 @@ public final class StarterRules {
     }
 
     /** SB4-034: a direct dependency on the monolithic spring-boot-autoconfigure jar. */
-    public static final class DirectAutoconfigureDependency extends AbstractPomRule {
+    public static final class DirectAutoconfigureDependency extends AbstractBuildFileRule {
         static final RuleInfo INFO = new RuleInfo("SB4-034", "direct-autoconfigure-dependency",
                 "Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules)",
                 Category.STARTERS, Severity.P1, 0.3,
@@ -174,7 +178,7 @@ public final class StarterRules {
         }
 
         @Override
-        protected void onDependency(PomModel.Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
+        protected void onDependency(Dependency dependency, Rule.ScanContext ctx, List<Finding> out) {
             if ("org.springframework.boot".equals(dependency.groupId()) && "spring-boot-autoconfigure".equals(dependency.artifactId())) {
                 out.add(finding(ctx, dependency.line(),
                         "spring-boot-autoconfigure is no longer a monolithic jar in Boot 4; declare the specific spring-boot-<tech> module",

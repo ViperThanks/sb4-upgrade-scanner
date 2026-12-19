@@ -132,6 +132,14 @@ class RuleCatalogTest {
         assertEquals(io.quietstack.sb4.source.FileKind.OTHER, io.quietstack.sb4.source.SourceFile.kindOf("Dockerfile.md"));
         assertEquals(io.quietstack.sb4.source.FileKind.OTHER, io.quietstack.sb4.source.SourceFile.kindOf("src/main/resources/META-INF/spring.factories.bak"));
         assertEquals(io.quietstack.sb4.source.FileKind.YAML, io.quietstack.sb4.source.SourceFile.kindOf("deploy/k8s/deployment.yaml"));
+        // Gradle build files
+        for (String gradle : List.of("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle/libs.versions.toml",
+                "gradle/wrapper/gradle-wrapper.properties", "service/build.gradle.kts", "service/gradle/libs.versions.toml")) {
+            assertEquals(io.quietstack.sb4.source.FileKind.GRADLE_BUILD, io.quietstack.sb4.source.SourceFile.kindOf(gradle), gradle);
+        }
+        assertEquals(io.quietstack.sb4.source.FileKind.PROPERTIES, io.quietstack.sb4.source.SourceFile.kindOf("gradle.properties"), "read as a properties file, not a build script");
+        assertEquals(io.quietstack.sb4.source.FileKind.OTHER, io.quietstack.sb4.source.SourceFile.kindOf("build.gradle.bak"));
+        assertEquals(io.quietstack.sb4.source.FileKind.OTHER, io.quietstack.sb4.source.SourceFile.kindOf("libs.versions.toml"), "only under gradle/");
         // JDK rules cover every new launch-file kind
         Set<io.quietstack.sb4.source.FileKind> covered = new HashSet<>();
         for (Rule rule : RuleCatalog.all()) {

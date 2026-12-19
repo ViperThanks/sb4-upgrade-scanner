@@ -21,34 +21,14 @@ public record PomModel(
         String packaging,
         Map<String, String> properties,
         List<Dependency> dependencies,
-        List<Plugin> plugins,
-        List<String> modules) {
+        List<BuildPlugin> plugins,
+        List<String> modules) implements BuildModel {
 
     public PomModel {
         properties = Map.copyOf(properties);
         dependencies = List.copyOf(dependencies);
         plugins = List.copyOf(plugins);
         modules = List.copyOf(modules);
-    }
-
-    public record Dependency(String groupId, String artifactId, String version, String scope, int line, boolean inProfile) {
-        public String coordinates() {
-            return groupId + ":" + artifactId;
-        }
-
-        public boolean isTestScope() {
-            return "test".equals(scope);
-        }
-    }
-
-    public record Plugin(String groupId, String artifactId, String version, Map<String, String> configuration, int line) {
-        public Plugin {
-            configuration = Map.copyOf(configuration);
-        }
-
-        public String coordinates() {
-            return groupId + ":" + artifactId;
-        }
     }
 
     public record ParentPom(String groupId, String artifactId, String version, int line) {

@@ -159,7 +159,7 @@ class Jdk8GoldenSampleTest {
         String committed = Files.readString(expectedJson, StandardCharsets.UTF_8);
         assertEquals(stripVolatile(committed), stripVolatile(fresh));
         assertTrue(committed.contains("\"profile\": \"all\""));
-        assertTrue(committed.contains("\"toolVersion\": \"0.2.0\""));
+        assertTrue(committed.contains("\"toolVersion\": \"0.3.0\""));
         assertTrue(committed.contains("\"ruleId\": \"JDK-001\""));
         String md = MarkdownRenderer.executiveSummary(scan(ScanProfile.ALL));
         assertTrue(md.contains("(profile: all)"));

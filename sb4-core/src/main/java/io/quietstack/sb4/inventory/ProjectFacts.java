@@ -1,5 +1,6 @@
 package io.quietstack.sb4.inventory;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -8,11 +9,13 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Repository-level facts that rules need beyond a single file: declared dependencies, Boot parent,
- * compiler {@code -parameters} flag, virtual-thread and HikariCP settings.
+ * Repository-level facts that rules need beyond a single file: declared dependencies (Maven and Gradle), Boot
+ * parent / plugin version, compiler {@code -parameters} flag, virtual-thread and HikariCP settings.
  */
 public final class ProjectFacts {
     private final List<PomModel> poms;
+    private final List<GradleModel> gradle;
+    private final Map<String, BuildModel> buildFiles;
     private final Map<String, PomModel> pomsByPath;
     private final Set<String> dependencyCoordinates;
     private final List<ConfigEntry> configEntries;
@@ -29,18 +32,34 @@ public final class ProjectFacts {
     private final int totalLines;
     private final String configFileForProjectFindings;
 
+    /** Maven-only project (convenience for tests and embedders). */
     public ProjectFacts(List<PomModel> poms, List<ConfigEntry> configEntries, Set<String> javaImports,
                         int javaFileCount, int totalLines, String configFileForProjectFindings) {
+        this(poms, List.of(), configEntries, javaImports, javaFileCount, totalLines, configFileForProjectFindings);
+    }
+
+    public ProjectFacts(List<PomModel> poms, List<GradleModel> gradle, List<ConfigEntry> configEntries,
+                        Set<String> javaImports, int javaFileCount, int totalLines, String configFileForProjectFindings) {
         this.poms = List.copyOf(poms);
-        Map<String, PomModel> byPath = new LinkedHashMap<>();
+        this.gradle = List.copyOf(gradle);
+        Map<String, BuildModel> byPath = new LinkedHashMap<>();
+        Map<String, PomModel> pomByPath = new LinkedHashMap<>();
         Set<String> coordinates = new LinkedHashSet<>();
         for (PomModel pom : this.poms) {
             byPath.put(pom.path(), pom);
-            for (PomModel.Dependency dependency : pom.dependencies()) {
+            pomByPath.put(pom.path(), pom);
+            for (Dependency dependency : pom.dependencies()) {
                 coordinates.add(dependency.coordinates());
             }
         }
-        this.pomsByPath = Map.copyOf(byPath);
+        for (GradleModel model : this.gradle) {
+            byPath.put(model.path(), model);
+            for (Dependency dependency : model.dependencies()) {
+                coordinates.add(dependency.coordinates());
+            }
+        }
+        this.buildFiles = Map.copyOf(byPath);
+        this.pomsByPath = Map.copyOf(pomByPath);
         this.dependencyCoordinates = Set.copyOf(coordinates);
         this.configEntries = List.copyOf(configEntries);
         Map<String, List<ConfigEntry>> byFile = new LinkedHashMap<>();
@@ -64,7 +83,7 @@ public final class ProjectFacts {
             if (property != null && property.trim().equalsIgnoreCase("true")) {
                 parameters = true;
             }
-            for (PomModel.Plugin plugin : pom.plugins()) {
+            for (BuildPlugin plugin : pom.plugins()) {
                 if ("maven-compiler-plugin".equals(plugin.artifactId())) {
                     if ("true".equalsIgnoreCase(plugin.configuration().get("parameters"))) {
                         parameters = true;
@@ -78,8 +97,28 @@ public final class ProjectFacts {
                 release = firstNonEmpty(pom.properties().get("maven.compiler.release"), pom.properties().get("java.version"));
             }
         }
+        boolean bootPluginApplied = false;
+        boolean mavenBootParent = parentVersion != null;
+        for (GradleModel model : this.gradle) {
+            if (parentVersion == null) {
+                BuildPlugin boot = model.springBootPlugin();
+                if (boot != null && boot.version() != null) {
+                    parentVersion = boot.version();
+                }
+            }
+            if (model.parametersLine() > 0) {
+                parameters = true;
+            }
+            if (model.springBootPluginApplied()) {
+                bootPluginApplied = true;
+            }
+            if (release == null) {
+                release = model.javaRelease();
+            }
+        }
         this.bootParentVersion = parentVersion;
-        this.compilerParametersEnabled = parameters || parentVersion != null;
+        // The Spring Boot Gradle plugin configures every JavaCompile task with -parameters.
+        this.compilerParametersEnabled = parameters || mavenBootParent || bootPluginApplied;
         this.javaRelease = release == null ? "unknown" : release;
 
         boolean virtual = false;
@@ -152,8 +191,37 @@ public final class ProjectFacts {
         return poms;
     }
 
+    public List<GradleModel> gradle() {
+        return gradle;
+    }
+
+    /** Every build file (POMs and Gradle files) in scan order. */
+    public List<BuildModel> buildFiles() {
+        return new ArrayList<>(buildFiles.values());
+    }
+
+    /** POM or Gradle model of a build file, or null when the path is not a recognised build file. */
+    public BuildModel buildFile(String relativePath) {
+        return buildFiles.get(relativePath);
+    }
+
     public PomModel pom(String relativePath) {
         return pomsByPath.get(relativePath);
+    }
+
+    public GradleModel gradle(String relativePath) {
+        BuildModel model = buildFiles.get(relativePath);
+        return model instanceof GradleModel g ? g : null;
+    }
+
+    /** True when the repository has at least one Gradle build script. */
+    public boolean usesGradle() {
+        for (GradleModel model : gradle) {
+            if (model.isBuildScript()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean hasDependency(String groupId, String artifactId) {
@@ -190,6 +258,10 @@ public final class ProjectFacts {
         return Optional.empty();
     }
 
+    /**
+     * Spring Boot version the build inherits: the Maven parent, or for Gradle projects the version of the
+     * {@code org.springframework.boot} plugin.
+     */
     public String bootParentVersion() {
         return bootParentVersion;
     }
@@ -227,8 +299,15 @@ public final class ProjectFacts {
         return javaRelease;
     }
 
+    /** Maven modules plus Gradle build scripts (settings, catalog and wrapper files do not count). */
     public int moduleCount() {
-        return Math.max(1, poms.size());
+        int modules = poms.size();
+        for (GradleModel model : gradle) {
+            if (model.isBuildScript()) {
+                modules++;
+            }
+        }
+        return Math.max(1, modules);
     }
 
     public int javaFileCount() {

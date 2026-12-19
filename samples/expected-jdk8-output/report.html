@@ -33,7 +33,7 @@ footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid 
 <body>
 <header>
 <h1>Spring Boot 4 Readiness</h1>
-<div class="meta">Target <code>samples/jdk8-legacy-service</code> · Generated 2026-12-19T15:57:19.606333Z · sb4-upgrade-scanner 0.2.0 · 55 rules · profile all · facts verified on 2026-12-19</div>
+<div class="meta">Target <code>samples/jdk8-legacy-service</code> · Generated 2026-12-19T19:29:51.051351Z · sb4-upgrade-scanner 0.3.0 · 55 rules · profile all · facts verified on 2026-12-19</div>
 <div class="kpi"><div class="kpi-card p0"><b>47</b><span>P0 compile / start</span></div>
 <div class="kpi-card p1"><b>59</b><span>P1 runtime behaviour</span></div>
 <div class="kpi-card p2"><b>11</b><span>P2 maintenance</span></div>
@@ -1128,7 +1128,7 @@ const FINDINGS = [
     "line": 2,
     "snippet": "FROM openjdk:8u212-jre-alpine",
     "message": "base image openjdk:8u212-jre-alpine is pinned to JDK 8: the JDK 21/25 upgrade needs a JDK 21+ base image — switch to eclipse-temurin:21-jre (or 25-jre, or your vendor's equivalent) in the same change as the compiler release",
-    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
     "hours": 0.3
   },
   {
@@ -1140,7 +1140,7 @@ const FINDINGS = [
     "line": 23,
     "snippet": "\u003cjava.version\u003e1.8\u003c/java.version\u003e",
     "message": "\u003cjava.version\u003e1.8\u003c/…\u003e pins the build to Java 8: Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (maven.compiler.release) before touching the base image",
-    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
     "hours": 0.3
   },
   {
@@ -1152,7 +1152,7 @@ const FINDINGS = [
     "line": 116,
     "snippet": "\u003cplugin\u003e",
     "message": "maven-compiler-plugin 3.8.1 is older than 3.11.0: the first release validated on JDK 19+; older releases rely on plexus-compiler versions that break on JDK 21/25 and mishandle --release and \u003cparameters\u003e — pin 3.13.0 or newer",
-    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
     "hours": 0.3
   },
   {
@@ -1164,7 +1164,7 @@ const FINDINGS = [
     "line": 121,
     "snippet": "\u003csource\u003e1.8\u003c/source\u003e",
     "message": "\u003csource\u003e1.8\u003c/…\u003e on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e",
-    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
     "hours": 0.3
   },
   {
@@ -1176,7 +1176,7 @@ const FINDINGS = [
     "line": 122,
     "snippet": "\u003ctarget\u003e1.8\u003c/target\u003e",
     "message": "\u003ctarget\u003e1.8\u003c/…\u003e on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247), so code using newer APIs compiles and fails on older JDKs, and the plugin warns 'source value 8 is obsolete' — replace with \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e",
-    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
     "hours": 0.3
   },
   {
@@ -1188,7 +1188,7 @@ const FINDINGS = [
     "line": 125,
     "snippet": "\u003cplugin\u003e",
     "message": "maven-surefire-plugin 2.22.2 is older than 3.0.0: the 2.x forked booter fails on JDK 17+ ('The forked VM terminated without properly saying goodbye', module-path and reflective-access errors) — pin 3.2.5 or newer",
-    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); move every Dockerfile base image to a JDK 21+ tag.",
+    "remediation": "Set \u003cmaven.compiler.release\u003e21\u003c/maven.compiler.release\u003e (or java.version 21) instead of source/target so javac guards API usage with --release (JEP 247); in Gradle use a 21 toolchain or options.release.set(21) instead of sourceCompatibility; pin maven-compiler-plugin 3.13+ and maven-surefire-plugin 3.2+ (Boot 3/4 manage them); run Gradle 8.5+ on JDK 21; move every Dockerfile base image to a JDK 21+ tag.",
     "hours": 0.3
   },
   {
@@ -1487,7 +1487,7 @@ const RULES = {
   "JDK-015": "Nashorn usage: jdk.nashorn.* imports or ScriptEngineManager.getEngineByName(\"nashorn\"/\"javascript\") (removed in JDK 15, JEP 372)",
   "JDK-016": "javax.xml.soap, sun.reflect.Reflection, sun.nio.ch.DirectBuffer and com.sun.xml.internal usage (removed from the JDK or strongly encapsulated)",
   "JDK-017": "ZGC mode not pinned: -XX:+UseZGC without -XX:+ZGenerational (JDK 21 runs non-generational), or -XX:-ZGenerational (ignored since JDK 24)",
-  "JDK-019": "Maven compiler pinned to source/target 1.8 (or release \u003c 17), maven-compiler-plugin \u003c 3.11, maven-surefire-plugin \u003c 3.0, or a base image below JDK 21",
+  "JDK-019": "Maven or Gradle compiler pinned below release 17 (source/target 1.8, sourceCompatibility 1.8, toolchain 8), maven-compiler-plugin \u003c 3.11, maven-surefire-plugin \u003c 3.0, Gradle wrapper \u003c 8.5, or a base image below JDK 21",
   "JDK-020": "System.exit in service code, Runtime.exec(String) (deprecated since JDK 18) and the removed runFinalizersOnExit / deprecated runFinalization",
   "SB4-001": "spring-boot-starter-web is renamed to spring-boot-starter-webmvc in Boot 4",
   "SB4-024": "Java EE javax.* imports have no place on the Jakarta EE 11 classpath",

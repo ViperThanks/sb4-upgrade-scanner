@@ -22,15 +22,54 @@ jobs:
           cache: maven
       - name: Build, test and package
         run: mvn -B clean test package
-      - name: Run the CLI against the golden fixtures
+      - name: Run the CLI against the three golden fixtures (Maven, JDK 8 Maven, Gradle Kotlin DSL)
         run: |
-          java -jar sb4-cli/target/sb4-cli-0.2.0-shaded.jar scan samples/boot32-vulnerable --out target/golden --fail-on P0 || test $? -eq 2
-          java -jar sb4-cli/target/sb4-cli-0.2.0-shaded.jar scan samples/jdk8-legacy-service --out target/golden-jdk8 --profile jdk8-to-25 --fail-on P0 || test $? -eq 2
-      - name: Golden outputs are in sync with the committed reports
+          JAR=sb4-cli/target/sb4-cli-0.3.0-shaded.jar
+          java -jar $JAR scan samples/boot32-vulnerable --out target/golden --format json,md,html,sarif --fail-on P0 || test $? -eq 2
+          java -jar $JAR scan samples/jdk8-legacy-service --out target/golden-jdk8 --profile jdk8-to-25 --fail-on P0 || test $? -eq 2
+          java -jar $JAR scan samples/gradle-boot3-service --out target/golden-gradle --format json,md,html,sarif --fail-on P0 || test $? -eq 2
+          java -jar $JAR scan samples/boot32-vulnerable --profile sb4 --quiet --out target/sb4-profile | grep -q 'rules=35'
+          java -jar $JAR --version | grep -q 'sb4-upgrade-scanner 0.3.0'
+      - name: Golden outputs are in sync with the committed reports (JSON and SARIF)
         run: |
-          diff <(grep -v '"generatedAt"' target/golden/findings.json) <(grep -v '"generatedAt"' samples/expected-output/findings.json)
-          diff <(grep -v '"generatedAt"' target/golden-jdk8/findings.json) <(grep -v '"generatedAt"' samples/expected-jdk8-output/findings.json)
+          for fixture in boot32-vulnerable:expected-output jdk8-legacy-service:expected-jdk8-output gradle-boot3-service:expected-gradle-output; do
+            name=${fixture%%:*}
+            out=target/golden
+            case $name in jdk8-legacy-service) out=target/golden-jdk8;; gradle-boot3-service) out=target/golden-gradle;; esac
+            diff <(grep -v '"generatedAt"' $out/findings.json) <(grep -v '"generatedAt"' samples/${fixture##*:}/findings.json)
+            diff <(grep -v '"endTimeUtc"' $out/sb4-findings.sarif) <(grep -v '"endTimeUtc"' samples/${fixture##*:}/sb4-findings.sarif)
+          done
+      - name: SARIF is valid JSON with relative paths only
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib, sys
+          for fixture in ["expected-output", "expected-jdk8-output", "expected-gradle-output"]:
+              doc = json.loads(pathlib.Path(f"samples/{fixture}/sb4-findings.sarif").read_text())
+              run = doc["runs"][0]
+              assert doc["version"] == "2.1.0" and doc["$schema"].endswith("sarif-2.1.0.json")
+              assert run["columnKind"] == "utf16CodeUnits" and run["invocations"][0]["executionSuccessful"] is True
+              rules = [r["id"] for r in run["tool"]["driver"]["rules"]]
+              for result in run["results"]:
+                  assert result["ruleId"] in rules and rules[result["ruleIndex"]] == result["ruleId"]
+                  assert result["level"] in ("error", "warning", "note")
+                  uri = result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+                  assert not uri.startswith("/") and "\\" not in uri and ":" not in uri, uri
+                  assert result["locations"][0]["physicalLocation"]["region"]["startLine"] >= 1
+          print("sarif ok")
+          EOF
+      - name: Gradle fixture findings point at build.gradle.kts with exact lines
+        run: |
+          grep -q '"file": "build.gradle.kts"' target/golden-gradle/findings.json
+          grep -q '"file": "gradle/libs.versions.toml"' target/golden-gradle/findings.json && exit 1 || true
+          grep -q 'sb4-findings.sarif' <(ls target/golden-gradle)
+      - name: The browser pre-checker has no network references
+        run: |
+          ! grep -nE 'https?://(cdn|unpkg|jsdelivr|fonts\.googleapis|ajax)' docs/index.html
+          ! grep -nE '<(script|link)[^>]+(src|href)="https?://' docs/index.html
+          grep -q 'fetch(' docs/index.html && exit 1 || true
       - name: Privacy audit (no local paths, IPs or credentials in tracked files)
         run: |
-          ! grep -rnE "/Users/|/home/" --exclude-dir=.git --exclude-dir=target .
-          ! grep -rnoE "\b[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b" --exclude-dir=.git --exclude-dir=target .
+          ! grep -rnE "/(Users|home)/" --exclude-dir=.git --exclude-dir=target --exclude-dir=.github .
+          ! grep -rnoE "\b[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\b" --exclude-dir=.git --exclude-dir=target --exclude-dir=.github .
+          ! grep -rnE "(password|secret|token|api[_-]?key)\s*[:=]\s*['\"][^'\"\$\{]{6,}" --exclude-dir=.git --exclude-dir=target --exclude-dir=.github --exclude=*.md .
+          ! grep -rnoE "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}" --exclude-dir=.git --exclude-dir=target . | grep -v "@users\.noreply\.github\.com"
