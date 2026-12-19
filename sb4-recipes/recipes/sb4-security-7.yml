@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-security-7.yml — Spring Security 7 compile-safe pass
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite.recipe:rewrite-spring  6.x   -> UpgradeSpringBoot_4_0 rewrites part of the and() chains
+#   Target Spring Security: 7.0.x (authorizeRequests, antMatchers, and(), WebSecurityConfigurerAdapter and the
+#   no-arg configurer methods are REMOVED — see SB4-017..SB4-021)
+# What stays manual (the scanner emits one card per occurrence): and() chain rewrites into lambda DSL,
+#   and constructor shapes after the ChangeType below (AntPathRequestMatcher("/x/**") ->
+#   PathPatternRequestMatcher.withDefaults().matcher("/x/**")).
+# Rules covered: SB4-017..SB4-023 (mechanical parts only)
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:REWRITE_SPRING_VERSION \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-security-7
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-security-7
+displayName: Spring Security 7 compile-safe pass
+description: Applies the mechanical part of the Security 7 migration (deprecated matcher types); DSL chain rewrites are emitted as review cards by sb4-upgrade-scanner.
+recipeList:
+  - org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.springframework.security.web.util.matcher.AntPathRequestMatcher
+      newFullyQualifiedTypeName: org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.springframework.security.web.servlet.util.matcher.MvcRequestMatcher
+      newFullyQualifiedTypeName: org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher

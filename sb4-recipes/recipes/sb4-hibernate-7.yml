@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-hibernate-7.yml — Hibernate ORM 7 cleanups
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite:rewrite-maven 8.x            -> RemoveDependency
+#   org.openrewrite:rewrite-core 8.x             -> org.openrewrite.properties.DeleteProperty
+#   Target Hibernate ORM: 7.x (Session.doWork, ResultTransformer, org.hibernate.Criteria, @Type("...")
+#   and versioned dialects are gone — see SB4-025 / SB4-026)
+# Rules covered: SB4-026 jpa-deprecated-properties, SB4-025 (dependency part)
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-hibernate-7
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-hibernate-7
+displayName: Hibernate ORM 7 cleanups
+description: Removes the hibernate-types-55/60 dependencies and deletes Hibernate properties that no longer exist or have no effect.
+recipeList:
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: com.vladmihalcea
+      artifactId: hibernate-types-60
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: com.vladmihalcea
+      artifactId: hibernate-types-55
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: spring.jpa.properties.hibernate.dialect
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: spring.jpa.properties.hibernate.id.new_generator_mappings
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: spring.jpa.properties.hibernate.transaction.jta_platform
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: spring.jpa.hibernate.use-new-id-generator-mappings

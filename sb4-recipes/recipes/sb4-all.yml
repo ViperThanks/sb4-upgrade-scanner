@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-all.yml — the full chain, in wave order
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite.recipe:rewrite-spring         6.x  -> UpgradeSpringBoot_3_5, UpgradeSpringBoot_4_0
+#   org.openrewrite.recipe:rewrite-migrate-java   6.x  -> UpgradeToJava21
+#   org.openrewrite:rewrite-maven                 8.x  -> dependency and POM recipes
+#   Target: Spring Boot 4.0.x on Java 21+ (25 recommended)
+# Order matters: pre-flight on 3.5 -> Boot 4.0 -> starters -> Jackson 3 -> MockitoBean -> properties -> Security 7 -> Hibernate 7 -> toolchain.
+# Every recipe is also a standalone PR; see the scanner's executive summary for what stays manual.
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:REWRITE_SPRING_VERSION,org.openrewrite.recipe:rewrite-migrate-java:REWRITE_MIGRATE_JAVA_VERSION \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-all
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-all
+displayName: Spring Boot 4 migration chain
+description: "Runs every sb4 recipe in wave order: Boot 3.5 pre-flight, Boot 4.0, starters, Jackson 3, MockitoBean, properties, Security 7, Hibernate 7, toolchain."
+recipeList:
+  - io.quietstack.sb4recipes.sb4-preflight-boot35
+  - org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0
+  - io.quietstack.sb4recipes.sb4-starters
+  - io.quietstack.sb4recipes.sb4-jackson-3
+  - io.quietstack.sb4recipes.sb4-mockito-bean
+  - io.quietstack.sb4recipes.sb4-properties
+  - io.quietstack.sb4recipes.sb4-security-7
+  - io.quietstack.sb4recipes.sb4-hibernate-7
+  - io.quietstack.sb4recipes.sb4-toolchain-jdk25

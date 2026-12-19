@@ -1,0 +1,27 @@
+# Build output
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Scanner scratch output (the committed golden files under samples/expected-output are tracked)
+sb4-report/
+out/
+
+# Secrets never belong in this repository
+*.pem
+*.key
+.env

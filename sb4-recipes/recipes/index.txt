@@ -1,0 +1,10 @@
+# Recipe files shipped in the jar, in recommended wave order. One file name per line.
+sb4-preflight-boot35.yml
+sb4-starters.yml
+sb4-jackson-3.yml
+sb4-mockito-bean.yml
+sb4-properties.yml
+sb4-security-7.yml
+sb4-hibernate-7.yml
+sb4-toolchain-jdk25.yml
+sb4-all.yml

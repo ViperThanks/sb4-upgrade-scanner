@@ -1,0 +1,10 @@
+# Spike image for the JDK 21 migration. ZGC flags copied from the JDK 11 runbook without re-checking.
+FROM eclipse-temurin:21-jre
+
+WORKDIR /app
+COPY target/legacy-billing-service-1.4.0-SNAPSHOT.jar app.jar
+
+# Non-generational ZGC kept because generational mode used more memory in the first spike; heap still fixed
+ENV JAVA_OPTS="-XX:+UnlockExperimentalVMOptions -XX:+UseZGC -XX:-ZGenerational -Xmx1g"
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

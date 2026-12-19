@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-toolchain-jdk25.yml — Java 25 toolchain pass (W4)
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite.recipe:rewrite-migrate-java 6.x -> org.openrewrite.java.migrate.UpgradeToJava21 is the
+#   baseline the recipe relies on; the later UpgradeToJava* recipes in the same artifact move 21 -> 25
+#   (check the version's recipe list with `mvn org.openrewrite.maven:rewrite-maven-plugin:discover`).
+#   Target JDK: 25 (LTS) — virtual threads on JDK 24+ no longer pin carriers on synchronized (JEP 491).
+# Rules covered: SB4-032 compiler-parameters-flag (UpgradeToJava21 sets <parameters>true</parameters>),
+#   SB4-029..SB4-031 need code review, not a recipe.
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-migrate-java:REWRITE_MIGRATE_JAVA_VERSION \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-toolchain-jdk25
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-toolchain-jdk25
+displayName: Java 25 toolchain pass
+description: Raises the Java release to 21 as the Boot 4 baseline with -parameters enabled; bump to 25 with the UpgradeToJava* recipe of your rewrite-migrate-java version.
+recipeList:
+  - org.openrewrite.java.migrate.UpgradeToJava21

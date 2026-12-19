@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-preflight-boot35.yml — last Boot 3.x step before the 4.0 jump
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite.recipe:rewrite-spring  6.x   -> org.openrewrite.java.spring.boot3.UpgradeSpringBoot_3_5
+#   Target Spring Boot: 3.5.x (latest patch) — run this and make the build green BEFORE any Boot 4 recipe
+# Rules covered: prepares SB4-026 / SB4-027 (properties migrator reports stale keys on 3.5)
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:REWRITE_SPRING_VERSION \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-preflight-boot35
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-preflight-boot35
+displayName: Spring Boot 3.5 pre-flight
+description: Upgrades the Boot parent and starters to the latest 3.5.x and the Java release to 17, so the 4.0 jump starts from a supported baseline.
+recipeList:
+  - org.openrewrite.java.spring.boot3.UpgradeSpringBoot_3_5
+  - org.openrewrite.java.migrate.UpgradeToJava17

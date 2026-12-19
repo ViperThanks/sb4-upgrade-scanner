@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-mockito-bean.yml — @MockBean / @SpyBean to @MockitoBean / @MockitoSpyBean
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite.recipe:rewrite-spring  6.x   -> Spring Framework 6.2+ / Boot 3.4+ already offer the targets
+#   org.springframework.test.context.bean.override.mockito.MockitoBean exists since Spring Framework 6.2
+#   Target Spring Boot: 4.0.x
+# Rules covered: SB4-015 @MockBean, SB4-016 @SpyBean, SB4-005 json-path test dependency
+# Attribute mapping that ChangeType cannot do automatically: @MockBean(answer=...) -> @MockitoBean(answers=...),
+#   @MockBean(reset=...) -> @MockitoBean(reset=...); @MockitoSpyBean always wraps an existing bean.
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:REWRITE_SPRING_VERSION \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-mockito-bean
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-mockito-bean
+displayName: '@MockBean / @SpyBean to @MockitoBean / @MockitoSpyBean'
+description: Boot 4 removed @MockBean and @SpyBean. Swaps the annotation types and adds json-path as an explicit test dependency when JsonPath is used.
+recipeList:
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.springframework.boot.test.mock.mockito.MockBean
+      newFullyQualifiedTypeName: org.springframework.test.context.bean.override.mockito.MockitoBean
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: org.springframework.boot.test.mock.mockito.SpyBean
+      newFullyQualifiedTypeName: org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+  - org.openrewrite.java.dependencies.AddDependency:
+      groupId: com.jayway.jsonpath
+      artifactId: json-path
+      scope: test
+      onlyIfUsing: com.jayway.jsonpath.JsonPath
+      acceptTransitive: true

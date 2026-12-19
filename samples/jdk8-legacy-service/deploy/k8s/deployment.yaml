@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-billing-service
+  labels:
+    app: legacy-billing-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: legacy-billing-service
+  template:
+    metadata:
+      labels:
+        app: legacy-billing-service
+    spec:
+      containers:
+        - name: legacy-billing-service
+          image: registry.example.com/platform/legacy-billing-service:1.4.0
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            # JVM flags for the JDK 21 candidate: legacy GC log plus ZGC as tried in the spike, heap still fixed
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:+PrintGCDetails -XX:+UseZGC -Xmx1g"

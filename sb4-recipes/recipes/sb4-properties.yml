@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-properties.yml — Spring Boot 4 moved / removed properties
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite.recipe:rewrite-spring  6.x   -> UpgradeSpringBoot_4_0 handles application.yml; this recipe
+#                                                     covers *.properties files it leaves behind
+#   Target Spring Boot: 4.0.x (keys verified 2026-12-19 against the 4.0 migration guide)
+# Rules covered: SB4-027 boot4-moved-properties
+# Tip: add org.springframework.boot:spring-boot-properties-migrator (runtime scope) on Boot 3.5 first;
+#      it reports every stale key at startup, which is the authoritative list for your project.
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:REWRITE_SPRING_VERSION \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-properties
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-properties
+displayName: Spring Boot 4 moved properties
+description: Renames configuration keys that moved in Boot 4 (spring.resources.*, spring.mvc.static-path-pattern, locale keys, server.max-http-header-size) and deletes keys that were removed.
+recipeList:
+  - org.openrewrite.properties.ChangeProperty:
+      oldPropertyKey: spring.resources.cache.cachecontrol.max-age
+      newPropertyKey: spring.web.resources.cache.cachecontrol.max-age
+  - org.openrewrite.properties.ChangeProperty:
+      oldPropertyKey: spring.resources.chain.cache
+      newPropertyKey: spring.web.resources.chain.cache
+  - org.openrewrite.properties.ChangeProperty:
+      oldPropertyKey: spring.mvc.static-path-pattern
+      newPropertyKey: spring.web.resources.static-path-pattern
+  - org.openrewrite.properties.ChangeProperty:
+      oldPropertyKey: spring.mvc.locale
+      newPropertyKey: spring.web.locale
+  - org.openrewrite.properties.ChangeProperty:
+      oldPropertyKey: spring.mvc.locale-resolver
+      newPropertyKey: spring.web.locale-resolver
+  - org.openrewrite.properties.ChangeProperty:
+      oldPropertyKey: server.max-http-header-size
+      newPropertyKey: server.max-http-request-header-size
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: spring.mvc.pathmatch.matching-strategy
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: spring.mvc.converters.preferred-json-mapper
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: server.tomcat.max-http-form-post-size
+  - org.openrewrite.properties.DeleteProperty:
+      propertyKey: server.tomcat.max-swallow-size

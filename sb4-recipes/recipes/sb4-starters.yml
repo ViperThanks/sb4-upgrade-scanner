@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+# sb4-starters.yml — Spring Boot 4 starter renames and removals
+#
+# Version assumptions (verify against the target OpenRewrite BOM before running):
+#   org.openrewrite.recipe:rewrite-spring  6.x   -> provides org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0
+#   org.openrewrite:rewrite-maven           8.x   -> ChangeDependencyGroupIdArtifactId, RemoveDependency
+#   Target Spring Boot: 4.0.x (starter names may move again in 4.1 / 4.2 — re-check the migration guide)
+# Rules covered: SB4-001 spring-boot-starter-web, SB4-002 spring-boot-starter-json,
+#                SB4-003 spring-boot-starter-undertow (removed), SB4-004 spring-boot-starter-hateoas (removed)
+# Dry run:
+#   mvn -B org.openrewrite.maven:rewrite-maven-plugin:REWRITE_MAVEN_VERSION:dryRun \
+#     -Drewrite.recipeArtifactCoordinates=org.openrewrite.recipe:rewrite-spring:REWRITE_SPRING_VERSION \
+#     -Drewrite.activeRecipes=io.quietstack.sb4recipes.sb4-starters
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.quietstack.sb4recipes.sb4-starters
+displayName: Spring Boot 4 starter renames and removals
+description: Renames the deprecated web and JSON starters, removes the Undertow and HATEOAS starters (gone in Boot 4) and runs the Boot 4.0 upgrade recipe.
+recipeList:
+  - org.openrewrite.java.dependencies.ChangeDependencyGroupIdArtifactId:
+      groupId: org.springframework.boot
+      artifactId: spring-boot-starter-web
+      newArtifactId: spring-boot-starter-webmvc
+  - org.openrewrite.java.dependencies.ChangeDependencyGroupIdArtifactId:
+      groupId: org.springframework.boot
+      artifactId: spring-boot-starter-json
+      newArtifactId: spring-boot-starter-jackson
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: org.springframework.boot
+      artifactId: spring-boot-starter-undertow
+  - org.openrewrite.java.dependencies.RemoveDependency:
+      groupId: org.springframework.boot
+      artifactId: spring-boot-starter-hateoas
+  - org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0

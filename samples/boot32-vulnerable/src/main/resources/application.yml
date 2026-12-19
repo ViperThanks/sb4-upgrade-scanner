@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: orders-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://db.example.com:5432/orders
+    username: orders_app
+    password: ${ORDERS_DB_PASSWORD}
+    hikari:
+      minimum-idle: 2
+      # maximum-pool-size intentionally left at the default (10)
+      allow-pool-suspension: true
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        id:
+          new_generator_mappings: false
+  resources:
+    cache:
+      cachecontrol:
+        max-age: 3600
+  mvc:
+    static-path-pattern: /static/**
+    locale: de_DE
+    locale-resolver: fixed
+  task:
+    execution:
+      pool:
+        size: 16
+
+server:
+  max-http-header-size: 32KB
+  tomcat:
+    max-http-form-post-size: 4MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics

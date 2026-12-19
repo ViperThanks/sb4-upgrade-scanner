@@ -1,0 +1,5 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+com.example.billing.config.BillingAutoConfiguration,\
+com.example.billing.config.SessionCacheAutoConfiguration
+org.springframework.context.ApplicationListener=com.example.billing.listener.StartupListener
+org.springframework.boot.env.EnvironmentPostProcessor=com.example.billing.config.BillingEnvironmentPostProcessor
