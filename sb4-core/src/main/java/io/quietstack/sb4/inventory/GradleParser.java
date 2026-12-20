@@ -27,6 +27,10 @@ public final class GradleParser {
     private static final Pattern BOOT_CLASSPATH = Pattern.compile("org\\.springframework\\.boot:spring-boot-gradle-plugin:([^\"'\\s]+)");
     private static final Pattern ALIAS_CALL = Pattern.compile("^\\s*([A-Za-z_]\\w*)\\s*\\(\\s*libs\\.((?!plugins\\.)[\\w.-]+)\\s*\\)");
     private static final Pattern ALIAS_BARE = Pattern.compile("^\\s*([A-Za-z_]\\w*)\\s+libs\\.((?!plugins\\.)[\\w.-]+)\\s*$");
+    /** {@code libs.xxx.yyy} alone on a continuation line of a multi-line call. */
+    private static final Pattern ALIAS_ARGUMENT = Pattern.compile("^\\s*libs\\.((?!plugins\\.)[\\w.-]+)\\s*$");
+    /** Longest argument list a multi-line call may span (IntelliJ / ktlint never produce more). */
+    private static final int MAX_CONTINUATION_LINES = 12;
     private static final Pattern CALL = Pattern.compile("^\\s*([A-Za-z_]\\w*)\\s*(\\(?)(.*)$");
     private static final Pattern STRING_LITERAL = Pattern.compile("([\"'])([^\"']+)\\1");
     /** {@code g:a}, {@code g:a:v}, {@code g:a:v:classifier@ext}; the version stops at the classifier or extension. */
@@ -265,7 +269,9 @@ public final class GradleParser {
                 return;
             }
             Matcher mapGroup = MAP_GROUP.matcher(line);
-            if (mapGroup.find()) {
+            int closure = line.indexOf('{');
+            if (mapGroup.find() && (closure < 0 || mapGroup.start() < closure)) {
+                // map notation of the dependency itself, not the exclude(...) block that follows a string notation
                 Matcher mapName = MAP_NAME.matcher(line);
                 if (mapName.find()) {
                     Matcher mapVersion = MAP_VERSION.matcher(line);
@@ -281,33 +287,99 @@ public final class GradleParser {
             }
             String config = call.group(1);
             String rest = call.group(3);
-            String literal = firstLiteral(rest);
-            int declarationLine = index + 1;
-            if (literal == null && call.group(2).equals("(")) {
-                // multi-line call: implementation(\n    "g:a:v"\n)
-                for (int j = index + 1; j < code.size() && j <= index + 12; j++) {
-                    String next = code.get(j);
-                    if (next.isBlank()) {
-                        break;
-                    }
-                    literal = firstLiteral(next);
-                    if (literal != null) {
-                        declarationLine = j + 1;
-                        break;
-                    }
-                    if (next.contains(")")) {
-                        break;
-                    }
-                }
-            }
-            if (literal == null || NON_DEPENDENCY_NOTATIONS.contains(config)) {
+            if (NON_DEPENDENCY_NOTATIONS.contains(config)) {
                 return;
             }
-            String[] parts = coordinates(literal);
+            if (call.group(2).equals("(") && rest.isBlank()) {
+                continuation(config, index);
+                return;
+            }
+            notation(config, rest, index + 1);
+        }
+
+        /**
+         * String notation of one configuration call: the coordinate literal is the first argument. Anything whose
+         * arguments start with something else ({@code val x = "g:a:v"}, {@code ext.mod = 'g:a:v'}, {@code files("local.jar")},
+         * {@code project(":core")}) is an assignment or a helper call, never a dependency.
+         */
+        private void notation(String config, String arguments, int line) {
+            String trimmed = arguments.trim();
+            if (trimmed.isEmpty() || (trimmed.charAt(0) != '"' && trimmed.charAt(0) != '\'')) {
+                return;
+            }
+            String literal = firstLiteral(trimmed);
+            String[] parts = literal == null ? null : coordinates(literal);
             if (parts == null) {
                 return;
             }
-            dependencies.add(new Dependency(parts[0], parts[1], parts[2] == null ? null : resolve(parts[2]), config, declarationLine, false));
+            dependencies.add(new Dependency(parts[0], parts[1], parts[2] == null ? null : resolve(parts[2]), config, line, false));
+        }
+
+        /**
+         * Argument list that continues on the following lines (how IntelliJ and ktlint wrap long declarations):
+         * <pre>
+         * implementation(
+         *     "org.springframework.boot:spring-boot-starter-web"
+         * )
+         * implementation(
+         *     libs.spring.boot.starter.web
+         * )
+         * implementation(
+         *     group = "org.springframework.boot",
+         *     name = "spring-boot-starter-web",
+         *     version = "3.2.12"
+         * )
+         * </pre>
+         * Each dependency points at the line carrying its coordinate, alias or {@code group} (never at the
+         * {@code implementation(} line), and a blank line ends the call.
+         */
+        private void continuation(String config, int index) {
+            String group = null;
+            String name = null;
+            String version = null;
+            int anchorLine = 0;
+            for (int j = index + 1; j < code.size() && j <= index + MAX_CONTINUATION_LINES; j++) {
+                String next = code.get(j);
+                if (next.isBlank()) {
+                    break;
+                }
+                int close = next.indexOf(')');
+                String segment = close >= 0 ? next.substring(0, close) : next;
+                Matcher alias = ALIAS_ARGUMENT.matcher(segment);
+                if (alias.matches()) {
+                    VersionCatalog.Library library = catalog.library(alias.group(1));
+                    if (library != null) {
+                        dependencies.add(new Dependency(library.groupId(), library.artifactId(), library.version(), config, j + 1, false));
+                    }
+                } else if (segment.trim().startsWith("\"") || segment.trim().startsWith("'")) {
+                    notation(config, segment, j + 1);
+                } else {
+                    Matcher mapGroup = MAP_GROUP.matcher(segment);
+                    if (mapGroup.find()) {
+                        group = mapGroup.group(2);
+                        if (anchorLine == 0) {
+                            anchorLine = j + 1;
+                        }
+                    }
+                    Matcher mapName = MAP_NAME.matcher(segment);
+                    if (mapName.find()) {
+                        name = mapName.group(2);
+                        if (anchorLine == 0) {
+                            anchorLine = j + 1;
+                        }
+                    }
+                    Matcher mapVersion = MAP_VERSION.matcher(segment);
+                    if (mapVersion.find()) {
+                        version = resolve(mapVersion.group(2));
+                    }
+                }
+                if (close >= 0) {
+                    break;
+                }
+            }
+            if (group != null && name != null) {
+                dependencies.add(new Dependency(group, name, version, config, anchorLine, false));
+            }
         }
 
         private static String configOf(String line, int before) {

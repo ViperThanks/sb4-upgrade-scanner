@@ -289,4 +289,164 @@ class GradleParserTest {
         assertNull(GradleParser.coordinates("libs/local.jar"));
         assertNull(GradleParser.coordinates("project(':core')"));
     }
+
+    @Test
+    void stringAssignmentsAndHelperCallsAreNotDependencies() {
+        String build = """
+                val undertow = "org.springframework.boot:spring-boot-starter-undertow:3.2.12"
+                def web = 'org.springframework.boot:spring-boot-starter-web:3.2.12'
+                var hateoas = "org.springframework.boot:spring-boot-starter-hateoas:3.2.12"
+                ext.json = 'org.springframework.boot:spring-boot-starter-json:3.2.12'
+                extra { coordinates = "org.springframework.boot:spring-boot-starter-data-jpa:3.2.12" }
+                coordinates = "org.springframework.boot:spring-boot-starter-actuator:3.2.12"
+                dependencies {
+                    implementation files("libs/local.jar")
+                    implementation(project(":core"))
+                    implementation("org.springframework.boot:spring-boot-starter-undertow")
+                    implementation("org.springframework.boot:spring-boot-starter-json") { exclude(group = "org.springframework.boot", name = "spring-boot-starter-tomcat") }
+                    implementation("org.springframework.boot:spring-boot-starter-web") {
+                        exclude(group = "org.springframework.boot", module = "spring-boot-starter-tomcat")
+                    }
+                }
+                """;
+        GradleModel model = GradleParser.parse(file("build.gradle.kts", build), VersionCatalog.EMPTY);
+        assertEquals(List.of("org.springframework.boot:spring-boot-starter-undertow", "org.springframework.boot:spring-boot-starter-json",
+                        "org.springframework.boot:spring-boot-starter-web"),
+                model.dependencies().stream().map(Dependency::coordinates).toList(),
+                "val/def/var/ext/extra/plain assignments and files()/project() calls are not dependencies, and an exclude() map is not the dependency");
+        assertEquals(List.of(10, 11, 12), model.dependencies().stream().map(Dependency::line).toList());
+    }
+
+    @Test
+    void multiLineCallsResolveStringAliasAndNamedArgumentNotations() {
+        VersionCatalog catalog = VersionCatalog.parse("gradle/libs.versions.toml", file("gradle/libs.versions.toml", """
+                [versions]
+                boot = "3.2.12"
+                json-path = "2.9.0"
+
+                [libraries]
+                spring-boot_starter-undertow = { module = "org.springframework.boot:spring-boot-starter-undertow", version.ref = "boot" }
+                lombok = "org.projectlombok:lombok:1.18.20"
+                """).lines());
+        String kotlin = """
+                plugins { java }
+                dependencies {
+                    implementation(
+                        "org.springframework.boot:spring-boot-starter-hateoas"
+                    )
+                    implementation(
+                        libs.spring.boot.starter.undertow
+                    ) {
+                        exclude(group = "org.springframework.boot", module = "spring-boot-starter-tomcat")
+                    }
+                    implementation(
+                        group = "org.springframework.boot",
+                        name = "spring-boot-starter-web",
+                        version = "3.2.12"
+                    )
+                    testImplementation(
+                        "com.jayway.jsonpath:json-path:$jsonPathVersion",
+                    )
+                    compileOnly(
+                        libs.lombok
+                    )
+                    implementation(
+                        platform("org.springframework.boot:spring-boot-dependencies:3.2.12")
+                    )
+
+                    runtimeOnly("org.postgresql:postgresql")
+                }
+                val jsonPathVersion = "2.9.0"
+                """;
+        GradleModel model = GradleParser.parse(file("build.gradle.kts", kotlin), catalog);
+        assertEquals(List.of("org.springframework.boot:spring-boot-starter-hateoas", "org.springframework.boot:spring-boot-starter-undertow",
+                        "org.springframework.boot:spring-boot-starter-web", "com.jayway.jsonpath:json-path", "org.projectlombok:lombok",
+                        "org.postgresql:postgresql"),
+                model.dependencies().stream().map(Dependency::coordinates).toList(), "platform(...) is a BOM import, not a dependency");
+        assertEquals(List.of(4, 7, 12, 17, 20, 26), model.dependencies().stream().map(Dependency::line).toList(),
+                "each dependency points at the line carrying its coordinate, alias or group; the blank line ends the call before the one-line runtimeOnly");
+        assertEquals("3.2.12", model.dependencies().get(1).version(), "the underscore/dash alias resolves through the catalog and version.ref");
+        assertEquals("3.2.12", model.dependencies().get(2).version());
+        assertEquals("2.9.0", model.dependencies().get(3).version());
+        assertEquals("testImplementation", model.dependencies().get(3).scope());
+        assertEquals("1.18.20", model.dependencies().get(4).version());
+
+        String groovy = """
+                dependencies {
+                    implementation(
+                        'org.springframework.boot:spring-boot-starter-hateoas'
+                    )
+                    implementation(
+                        libs.lombok
+                    )
+                    implementation(
+                        group: 'mysql',
+                        name: 'mysql-connector-java',
+                        version: '8.0.33'
+                    )
+                }
+                """;
+        GradleModel groovyModel = GradleParser.parse(file("build.gradle", groovy), catalog);
+        assertEquals(List.of("org.springframework.boot:spring-boot-starter-hateoas", "org.projectlombok:lombok", "mysql:mysql-connector-java"),
+                groovyModel.dependencies().stream().map(Dependency::coordinates).toList());
+        assertEquals(List.of(3, 6, 9), groovyModel.dependencies().stream().map(Dependency::line).toList(), "Groovy map notation points at group:");
+        assertEquals("8.0.33", groovyModel.dependencies().get(2).version());
+    }
+
+    @Test
+    void catalogAliasesTreatDashesUnderscoresAndDotsAlike() {
+        VersionCatalog catalog = VersionCatalog.parse("gradle/libs.versions.toml", file("gradle/libs.versions.toml", """
+                [versions]
+                boot = "3.2.12"
+                [libraries]
+                spring-boot-starter-web = "org.springframework.boot:spring-boot-starter-web:3.2.12"
+                spring_boot_starter_json = { module = "org.springframework.boot:spring-boot-starter-json", version.ref = "boot" }
+                "spring.boot.starter.data-jpa" = "org.springframework.boot:spring-boot-starter-data-jpa:3.2.12"
+                spring-boot_starter.test = "org.springframework.boot:spring-boot-starter-test:3.2.12"
+                [plugins]
+                spring_boot = { id = "org.springframework.boot", version.ref = "boot" }
+                """).lines());
+        assertEquals(new VersionCatalog.Library("org.springframework.boot", "spring-boot-starter-web", "3.2.12"), catalog.library("spring.boot.starter.web"));
+        assertEquals(new VersionCatalog.Library("org.springframework.boot", "spring-boot-starter-json", "3.2.12"), catalog.library("spring.boot.starter.json"),
+                "spring_boot_starter_json is accessed as libs.spring.boot.starter.json");
+        assertEquals(new VersionCatalog.Library("org.springframework.boot", "spring-boot-starter-data-jpa", "3.2.12"), catalog.library("spring.boot.starter.data.jpa"),
+                "a quoted dotted alias is accessed verbatim");
+        assertEquals(new VersionCatalog.Library("org.springframework.boot", "spring-boot-starter-test", "3.2.12"), catalog.library("spring.boot.starter.test"),
+                "mixed separators in the catalog key resolve the same accessor");
+        assertEquals(new VersionCatalog.Library("org.springframework.boot", "spring-boot-starter-web", "3.2.12"), catalog.library("spring-boot-starter-web"),
+                "the raw alias is accepted too");
+        assertEquals(new VersionCatalog.Library("org.springframework.boot", "spring-boot-starter-json", "3.2.12"), catalog.library("spring-boot-starter-json"),
+                "dash form of an underscore alias");
+        assertEquals(new VersionCatalog.Library("org.springframework.boot", "spring-boot-starter-json", "3.2.12"), catalog.library("spring_boot_starter_json"),
+                "underscore form as written in the catalog");
+        assertEquals("spring.boot.starter.web", VersionCatalog.normalize("spring-boot-starter-web"));
+        assertEquals("spring.boot.starter.web", VersionCatalog.normalize("spring_boot_starter_web"));
+        assertNull(catalog.library("spring.boot.starter.missing"));
+        assertNull(catalog.library("spring.boot.starter"), "a namespace prefix is not an alias");
+        assertEquals(new VersionCatalog.PluginDeclaration("org.springframework.boot", "3.2.12"), catalog.plugin("spring.boot"), "plugin aliases normalise the same way");
+        assertEquals(new VersionCatalog.PluginDeclaration("org.springframework.boot", "3.2.12"), catalog.plugin("spring-boot"));
+        assertNull(catalog.plugin("spring.bootx"));
+
+        String build = """
+                plugins {
+                    java
+                    alias(libs.plugins.spring.boot)
+                }
+                dependencies {
+                    implementation(libs.spring.boot.starter.web)
+                    implementation(libs.spring.boot.starter.json)
+                    implementation(libs.spring.boot.starter.data.jpa)
+                    implementation libs.spring.boot.starter.web
+                    implementation(libs.spring.boot.starter.test)
+                }
+                """;
+        GradleModel model = GradleParser.parse(file("build.gradle.kts", build), catalog);
+        assertEquals("org.springframework.boot", model.springBootPlugin().artifactId());
+        assertEquals("3.2.12", model.springBootPlugin().version());
+        assertEquals(List.of("org.springframework.boot:spring-boot-starter-web", "org.springframework.boot:spring-boot-starter-json",
+                        "org.springframework.boot:spring-boot-starter-data-jpa", "org.springframework.boot:spring-boot-starter-web",
+                        "org.springframework.boot:spring-boot-starter-test"),
+                model.dependencies().stream().map(Dependency::coordinates).toList());
+        assertEquals(List.of(6, 7, 8, 9, 10), model.dependencies().stream().map(Dependency::line).toList());
+    }
 }

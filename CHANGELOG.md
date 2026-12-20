@@ -4,6 +4,51 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A non-UTF-8 or UTF-16 file no longer aborts the scan.** `Files.readString` threw `MalformedInputException` on a
+  Latin-1 `application.properties` (exit code 1 for the whole repository); files are now decoded leniently (UTF-8 with
+  U+FFFD for malformed bytes, UTF-16 through its byte-order mark or an ASCII-heavy zero lane), so ASCII keys, tags and
+  code survive untouched. A UTF-8 byte-order mark is stripped before parsing: a BOM in front of `<project>` used to make
+  the StAX parser reject the whole POM (every dependency finding lost) and glued itself to the first property key.
+- **Unreadable entries are skipped and reported, never fatal.** A directory or file without read permission made
+  `Files.walkFileTree` throw `AccessDeniedException`; the loader now records it (`ScanResult.unreadable()`, the CLI
+  prints `warning: could not read <path> (<exception>); skipped` on stderr) and keeps scanning the rest of the tree.
+  Symbolic links (files, directories, broken) were already skipped and are now covered by tests.
+- **JDK-019 no longer fires on commented-out POM elements.** `<!-- <java.version>1.8</java.version> -->`,
+  `<!-- <source>1.8</source> -->` and the like were matched by the raw-line regex pass; the pass now runs on a
+  line-preserving, comment-free view of the POM (`XmlText.withoutComments`), so live elements keep their exact lines.
+- **Gradle string assignments are not dependencies.** `val undertow = "org.springframework.boot:spring-boot-starter-undertow:3.2.12"`,
+  `def`/`var`/`ext`/plain assignments and helper calls (`files(...)`, `project(...)`) produced P0 findings because the
+  coordinate literal was searched anywhere in the argument list; it must now be the first argument. An
+  `exclude(group = …, name = …)` block after a string notation is no longer mistaken for the dependency itself.
+- **Gradle multi-line calls resolve every notation.** `implementation(` / `libs.a.b` / `)`, `implementation(` /
+  `"g:a:v"` / `)` and named arguments one per line (`group = …`, `name = …`, `version = …`) now yield the dependency
+  on the line that carries the coordinate, alias or `group` (previously only the string form was read, aliases and
+  map notation were silently dropped). Version-catalog aliases treat dashes, underscores and dots alike, as Gradle's
+  type-safe accessors do (`spring_boot_starter_web` → `libs.spring.boot.starter.web` was unresolved before).
+- **Text blocks with `"""` no longer swallow the rest of the file.** The Java stripper treated the escaped quote as
+  the closing delimiter, so the real closing `"""` opened a new block and every rule went blind after it.
+- **SB4-012 anchors on a Spring Boot config file.** The project-level Jackson ordering finding was attached to the
+  first YAML/properties file in path order, i.e. `.github/workflows/ci.yml` or a `docker-compose.yml` in most
+  repositories; `application*.yml|yaml|properties` and `bootstrap*` are preferred, the first config file remains the
+  fallback.
+- **Browser pre-checker**: the Maven sample was stored HTML-escaped inside `<script type="text/plain">` (script
+  content is raw text, so `&lt;project&gt;` reached the editor and every pom.xml regex missed: "Boot version unknown",
+  no dependency findings). Commented-out POM elements no longer fire in the browser either, Gradle multi-line calls
+  and underscore aliases resolve like the CLI.
+
+### Added
+
+- Regression tests for adversarial inputs: Latin-1 / UTF-16 (BE and LE, with and without BOM) / UTF-8 BOM files,
+  binaries with source-like names, empty and whitespace-only files of every kind, truncated and mismatched XML,
+  malformed YAML, symbolic links, unreadable entries and CRLF copies of the three golden fixtures (identical findings
+  and line numbers), commented-out POM pins, text-block escapes, Gradle assignments / multi-line calls / alias forms,
+  the SB4-012 anchor and the CLI warnings (`ProjectLoaderEdgeCasesTest`, `XmlTextTest`, `InventoryBuilderTest`, plus
+  additions to the Gradle, toolchain, JavaText and CLI tests).
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

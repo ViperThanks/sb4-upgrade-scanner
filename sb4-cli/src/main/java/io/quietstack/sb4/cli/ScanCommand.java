@@ -105,6 +105,9 @@ public class ScanCommand implements Callable<Integer>, Out {
         }
         try {
             ScanResult result = new Scanner().scan(target, target.toString(), selectedProfile);
+            for (String entry : result.unreadable()) {
+                stderr.println("warning: could not read " + entry + "; skipped");
+            }
             Files.createDirectories(out);
             if (formats.contains(ReportFormat.JSON)) {
                 Files.writeString(out.resolve(ReportFormat.JSON.fileName()), JsonRenderer.render(result));

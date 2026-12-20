@@ -55,11 +55,28 @@ public final class InventoryBuilder {
             }
         }
         String configFile = project.files().stream()
-                .filter(f -> f.kind().isConfig())
+                // project-level property findings anchor on a Spring Boot config file (application*.yml / .properties), never on a
+                // workflow, compose or manifest YAML that merely happens to sort first
+                .filter(f -> f.kind().isConfig() && isSpringConfigFile(f.relativePath()))
                 .map(SourceFile::relativePath)
                 .findFirst()
+                .or(() -> project.files().stream().filter(f -> f.kind().isConfig()).map(SourceFile::relativePath).findFirst())
                 .orElse(project.files(FileKind.POM).isEmpty() ? firstBuildScript(project) : project.files(FileKind.POM).get(0).relativePath());
         return new ProjectFacts(poms, gradle, entries, imports, javaFiles, totalLines, configFile);
+    }
+
+    /** {@code application*.yml|yaml|properties} and {@code bootstrap*} counterparts, the files Spring Boot actually reads. */
+    static boolean isSpringConfigFile(String relativePath) {
+        String name = relativePath.substring(relativePath.lastIndexOf('/') + 1).toLowerCase(java.util.Locale.ROOT);
+        int dot = name.lastIndexOf('.');
+        if (dot < 0) {
+            return false;
+        }
+        String extension = name.substring(dot + 1);
+        String stem = name.substring(0, dot);
+        boolean configExtension = extension.equals("yml") || extension.equals("yaml") || extension.equals("properties");
+        return configExtension && (stem.equals("application") || stem.startsWith("application-") || stem.equals("bootstrap")
+                || stem.startsWith("bootstrap-"));
     }
 
     private static String firstBuildScript(ProjectScan project) {

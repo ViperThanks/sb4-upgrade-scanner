@@ -94,7 +94,11 @@ public final class JavaText {
                         }
                     }
                     case TEXT_BLOCK -> {
-                        if (c == '"' && i + 2 < line.length() && line.charAt(i + 1) == '"' && line.charAt(i + 2) == '"') {
+                        if (c == '\\' && i + 1 < line.length()) {
+                            // an escaped quote is content: \""" must not close the block (JLS 3.10.6)
+                            sb.append("  ");
+                            i += 2;
+                        } else if (c == '"' && i + 2 < line.length() && line.charAt(i + 1) == '"' && line.charAt(i + 2) == '"') {
                             sb.append("   ");
                             i += 3;
                             state = CODE;

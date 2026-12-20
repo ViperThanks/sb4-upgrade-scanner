@@ -18,6 +18,7 @@ import io.quietstack.sb4.rules.AbstractBuildFileRule;
 import io.quietstack.sb4.rules.AbstractRule;
 import io.quietstack.sb4.rules.Rule;
 import io.quietstack.sb4.source.FileKind;
+import io.quietstack.sb4.source.XmlText;
 
 /** Build toolchain and dependency pins that break a JDK 21/25 build or runtime before any code rule fires. */
 public final class ToolchainRules {
@@ -219,7 +220,8 @@ public final class ToolchainRules {
             for (BuildPlugin plugin : pom.plugins()) {
                 onPlugin(plugin, ctx, pom, out);
             }
-            List<String> lines = ctx.file().lines();
+            // raw-line pass: comment-free so a commented-out <source>1.8</source> or <java.version> never fires
+            List<String> lines = XmlText.withoutComments(ctx.file().lines());
             for (int i = 0; i < lines.size(); i++) {
                 String line = lines.get(i);
                 Matcher sourceTarget = SOURCE_TARGET.matcher(line);

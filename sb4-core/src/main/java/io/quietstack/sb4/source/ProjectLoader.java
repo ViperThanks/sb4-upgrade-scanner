@@ -12,7 +12,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
-/** Loads a repository into a {@link ProjectScan}, skipping build output and VCS directories. */
+/**
+ * Loads a repository into a {@link ProjectScan}, skipping build output and VCS directories. Symbolic links are never
+ * followed, files that are unreadable (permissions, vanished mid-walk) or not text are skipped and listed in
+ * {@link ProjectScan#unreadable()} instead of aborting the scan.
+ */
 public final class ProjectLoader {
     /** Directories that never contain first-party source worth scanning. */
     public static final Set<String> SKIPPED_DIRS = Set.of(
@@ -30,6 +34,7 @@ public final class ProjectLoader {
             throw new IOException("Not a directory: " + root);
         }
         List<SourceFile> files = new ArrayList<>();
+        List<String> unreadable = new ArrayList<>();
         Files.walkFileTree(absolute, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
@@ -40,19 +45,38 @@ public final class ProjectLoader {
             }
 
             @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
                 if (attrs.isSymbolicLink() || attrs.size() > MAX_FILE_BYTES) {
                     return FileVisitResult.CONTINUE;
                 }
-                String relative = absolute.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/");
-                if (SourceFile.kindOf(relative) != FileKind.OTHER && looksLikeText(file)) {
-                    files.add(SourceFile.load(absolute, file));
+                String relative = relativePath(absolute, file);
+                if (SourceFile.kindOf(relative) == FileKind.OTHER) {
+                    return FileVisitResult.CONTINUE;
                 }
+                try {
+                    if (looksLikeText(file)) {
+                        files.add(SourceFile.load(absolute, file));
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // a file that vanished or cannot be read mid-walk is reported, never fatal
+                    unreadable.add(relative + " (" + e.getClass().getSimpleName() + ")");
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                // permission denied on a directory or file: skip that entry, keep scanning the rest of the tree
+                unreadable.add(relativePath(absolute, file) + " (" + exc.getClass().getSimpleName() + ")");
                 return FileVisitResult.CONTINUE;
             }
         });
         files.sort(Comparator.comparing(SourceFile::relativePath));
-        return new ProjectScan(absolute, files);
+        return new ProjectScan(absolute, files, List.copyOf(unreadable));
+    }
+
+    private static String relativePath(Path root, Path file) {
+        return root.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/");
     }
 
     private static boolean looksLikeText(Path file) throws IOException {
@@ -60,11 +84,6 @@ public final class ProjectLoader {
         try (InputStream in = Files.newInputStream(file)) {
             head = in.readNBytes(4096);
         }
-        for (byte b : head) {
-            if (b == 0) {
-                return false;
-            }
-        }
-        return true;
+        return TextFiles.looksLikeText(head);
     }
 }

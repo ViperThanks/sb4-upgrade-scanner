@@ -43,11 +43,15 @@ public final class SourceFile {
     }
 
     public static SourceFile load(Path root, Path file) throws IOException {
-        String text = Files.readString(file, StandardCharsets.UTF_8);
+        String text = TextFiles.decode(Files.readAllBytes(file));
         return of(root, root.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/"), text);
     }
 
     public static SourceFile of(Path root, String relativePath, String text) {
+        // UTF-8 byte-order mark(s) kept by the decoder (editors can stack two): they would glue themselves to the first key / tag
+        while (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
+            text = text.substring(1);
+        }
         List<String> lines = new ArrayList<>();
         int start = 0;
         for (int i = 0; i < text.length(); i++) {

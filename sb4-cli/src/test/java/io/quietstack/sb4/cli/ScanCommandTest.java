@@ -1,5 +1,6 @@
 package io.quietstack.sb4.cli;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
 
@@ -189,5 +190,40 @@ class ScanCommandTest {
                 .setErr(new PrintWriter(err, true)).execute("scan", out.resolve("does-not-exist").toString());
         assertEquals(1, missing);
         assertTrue(err.toString().contains("not a directory"));
+    }
+
+    @Test
+    void latin1AndUnreadableFilesNeverAbortTheScan() throws Exception {
+        Path project = Files.createTempDirectory("sb4-edge");
+        Files.createDirectories(project.resolve("src/main/resources"));
+        Files.write(project.resolve("src/main/resources/application.properties"),
+                "# Caf\u00e9\nspring.mvc.static-path-pattern=/static/**\n".getBytes(StandardCharsets.ISO_8859_1));
+        Files.write(project.resolve("pom.xml"), ("<project><dependencies><dependency><groupId>org.springframework.boot</groupId>"
+                + "<artifactId>spring-boot-starter-undertow</artifactId></dependency></dependencies></project>\n").getBytes(StandardCharsets.UTF_8));
+        Path out = Files.createTempDirectory("sb4-edge-out");
+        StringWriter stdout = new StringWriter();
+        StringWriter stderr = new StringWriter();
+        int code = scan(project, out, stdout, stderr, "--fail-on", "P1");
+        assertEquals(2, code, "P0/P1 findings with --fail-on P1 exit 2; a Latin-1 file is not a fatal error");
+        assertTrue(stdout.toString().startsWith("sb4scan 0.3.0: 2 findings (P0=1 P1=1 P2=0)"), stdout.toString());
+        assertEquals("", stderr.toString().trim(), "nothing to warn about in a readable tree");
+
+        Path locked = Files.createDirectories(project.resolve("locked"));
+        Path lockedPom = Files.write(locked.resolve("pom.xml"), "<project/>".getBytes(StandardCharsets.UTF_8));
+        locked.toFile().setReadable(false, false);
+        locked.toFile().setExecutable(false, false);
+        try {
+            Assumptions.assumeTrue(!Files.isReadable(lockedPom), "permission bits are enforced for this user (root bypasses them)");
+            StringWriter stderr2 = new StringWriter();
+            StringWriter stdout2 = new StringWriter();
+            int second = scan(project, out, stdout2, stderr2, "--fail-on", "P1", "--quiet");
+            assertEquals(2, second, "the unreadable directory is skipped, the scan result is unchanged");
+            assertTrue(stdout2.toString().startsWith("sb4scan 0.3.0: 2 findings"), stdout2.toString());
+            assertEquals("warning: could not read locked (AccessDeniedException); skipped", stderr2.toString().lines().toList().get(0));
+            assertEquals(1, stderr2.toString().lines().count(), stderr2.toString());
+        } finally {
+            locked.toFile().setReadable(true, false);
+            locked.toFile().setExecutable(true, false);
+        }
     }
 }

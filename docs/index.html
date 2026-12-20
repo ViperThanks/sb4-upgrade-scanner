@@ -184,68 +184,68 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <!-- Sample files (plain text blocks: nothing here is interpreted as markup) -->
 <script type="text/plain" id="sample-pom">
-&lt;?xml version="1.0" encoding="UTF-8"?&gt;
-&lt;project xmlns="http://maven.apache.org/POM/4.0.0"&gt;
-  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
-  &lt;parent&gt;
-    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
-    &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
-    &lt;version&gt;3.2.12&lt;/version&gt;
-  &lt;/parent&gt;
-  &lt;groupId&gt;com.example&lt;/groupId&gt;
-  &lt;artifactId&gt;orders-service&lt;/artifactId&gt;
-  &lt;version&gt;1.4.0-SNAPSHOT&lt;/version&gt;
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.2.12</version>
+  </parent>
+  <groupId>com.example</groupId>
+  <artifactId>orders-service</artifactId>
+  <version>1.4.0-SNAPSHOT</version>
 
-  &lt;properties&gt;
-    &lt;java.version&gt;17&lt;/java.version&gt;
-  &lt;/properties&gt;
+  <properties>
+    <java.version>17</java.version>
+  </properties>
 
-  &lt;dependencies&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
-      &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
-    &lt;/dependency&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
-      &lt;artifactId&gt;spring-boot-starter-json&lt;/artifactId&gt;
-    &lt;/dependency&gt;
-    &lt;!-- Pulled in "to be safe" years ago; Boot 4 splits this jar into per-technology modules --&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
-      &lt;artifactId&gt;spring-boot-autoconfigure&lt;/artifactId&gt;
-    &lt;/dependency&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;org.projectlombok&lt;/groupId&gt;
-      &lt;artifactId&gt;lombok&lt;/artifactId&gt;
-      &lt;version&gt;1.18.20&lt;/version&gt;
-      &lt;scope&gt;provided&lt;/scope&gt;
-    &lt;/dependency&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;javax.xml.bind&lt;/groupId&gt;
-      &lt;artifactId&gt;jaxb-api&lt;/artifactId&gt;
-      &lt;version&gt;2.2.11&lt;/version&gt;
-    &lt;/dependency&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;javax.annotation&lt;/groupId&gt;
-      &lt;artifactId&gt;javax.annotation-api&lt;/artifactId&gt;
-      &lt;version&gt;1.3.2&lt;/version&gt;
-    &lt;/dependency&gt;
-    &lt;dependency&gt;
-      &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
-      &lt;artifactId&gt;spring-boot-starter-undertow&lt;/artifactId&gt;
-    &lt;/dependency&gt;
-  &lt;/dependencies&gt;
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-json</artifactId>
+    </dependency>
+    <!-- Pulled in "to be safe" years ago; Boot 4 splits this jar into per-technology modules -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-autoconfigure</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <version>1.18.20</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>javax.xml.bind</groupId>
+      <artifactId>jaxb-api</artifactId>
+      <version>2.2.11</version>
+    </dependency>
+    <dependency>
+      <groupId>javax.annotation</groupId>
+      <artifactId>javax.annotation-api</artifactId>
+      <version>1.3.2</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-undertow</artifactId>
+    </dependency>
+  </dependencies>
 
-  &lt;build&gt;
-    &lt;plugins&gt;
-      &lt;plugin&gt;
-        &lt;groupId&gt;org.apache.maven.plugins&lt;/groupId&gt;
-        &lt;artifactId&gt;maven-surefire-plugin&lt;/artifactId&gt;
-        &lt;version&gt;2.22.2&lt;/version&gt;
-      &lt;/plugin&gt;
-    &lt;/plugins&gt;
-  &lt;/build&gt;
-&lt;/project&gt;
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>2.22.2</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>
 </script>
 
 <script type="text/plain" id="sample-build-kts">
@@ -593,6 +593,8 @@ function stripComments(line, hash){
   }
   return out;
 }
+/** XML with every comment blanked to spaces (newlines kept): a commented-out <dependency> or <java.version> is prose, not configuration, and line numbers are unchanged. */
+function maskXml(text){ return text.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, " ")) }
 function trim(s){ return s.length > 150 ? s.slice(0,149) + "…" : s }
 /** Dotted versions: numeric runs numerically, pre-release suffixes rank below the release (same as the CLI). */
 function cmpVersion(a, b){
@@ -659,7 +661,7 @@ const SB4 = {
     }
     for (const f of files){
       if (f.kind === "pom"){
-        const text = f.text;
+        const text = maskXml(f.text);
         const parent = text.match(/<parent>[\s\S]*?<artifactId>spring-boot-starter-parent<\/artifactId>[\s\S]*?<version>([^<]+)<\/version>/);
         if (parent && !facts.mavenParent) facts.mavenParent = parent[1].trim();
         if (/<parameters>true<\/parameters>/.test(text) || /<maven\.compiler\.parameters>true</.test(text)) facts.parameters = true;
@@ -701,7 +703,7 @@ const SB4 = {
 
   /** POM dependencies: {g, a, v, scope, line, snippet}; ${property} versions resolve inside the pasted POM. */
   pomDeps(f){
-    const out = [], text = f.text, ls = lines(text), re = /<dependency>([\s\S]*?)<\/dependency>/g; let m;
+    const out = [], text = maskXml(f.text), ls = lines(f.text), re = /<dependency>([\s\S]*?)<\/dependency>/g; let m;
     while ((m = re.exec(text))){
       const body = m[1];
       const g = (body.match(/<groupId>([^<]+)<\/groupId>/) || [])[1], a = (body.match(/<artifactId>([^<]+)<\/artifactId>/) || [])[1];
@@ -718,13 +720,17 @@ const SB4 = {
 
   /** Gradle dependencies from string, map and catalog notation; versions resolve through val/ext placeholders and the pasted catalog. */
   gradleDeps(f, facts){
-    const out = [], plugins = facts.catalog.plugins || {};
+    const out = [];
+    // Gradle treats - _ . alike in catalog aliases: libs.spring.boot.starter.web is spring-boot-starter-web, spring_boot_starter_web, ...
+    const norm = k => k.replace(/[-_]/g, "."), catalog = Object.fromEntries(Object.entries(facts.catalog).map(([k, v]) => [norm(k), v])), lib = a => catalog[norm(a)];
     const resolve = v => { if (v == null) return null; const mm = String(v).match(/^\$\{?([\w.-]+)\}?$/); if (!mm) return v; const key = mm[1].replace(/^(project|rootProject)\./, ""); return facts.versions[key] != null ? facts.versions[key] : null; };
     lines(f.text).forEach((raw, i) => {
       const l = stripComments(raw, false); let m;
+      const open = l.match(/^\s*(\w+)\s*\(\s*$/);
+      if (open){ SB4.gradleContinuation(open[1], lines(f.text), i, resolve, lib, f, out); return; }
       if ((m = l.match(/^\s*(\w+)\s*\(\s*libs\.((?!plugins\.)[\w.-]+)\s*\)/)) || (m = l.match(/^\s*(\w+)\s+libs\.((?!plugins\.)[\w.-]+)\s*$/))){
-        const lib = facts.catalog[m[2]] || facts.catalog[m[2].replace(/\./g, "-")] || facts.catalog[m[2].replace(/-/g, ".")];
-        if (lib) out.push({...lib, scope: m[1], file: f.name, line: i + 1, snippet: raw});
+        const found = lib(m[2]);
+        if (found) out.push({...found, scope: m[1], file: f.name, line: i + 1, snippet: raw});
         return;
       }
       if ((m = l.match(/\bgroup\s*[:=]\s*["']([^"']+)["']/)) && /\bname\s*[:=]\s*["']([^"']+)["']/.test(l)){
@@ -738,6 +744,28 @@ const SB4 = {
       }
     });
     return out;
+  },
+
+  /** A dependency whose arguments wrap onto the following lines (IntelliJ / ktlint style); each finding points at the line that carries it. */
+  gradleContinuation(config, ls, i, resolve, lib, f, out){
+    let g = null, n = null, v = null, line = 0;
+    for (let j = i + 1; j < ls.length && j <= i + 12; j++){
+      const raw = ls[j]; if (!raw.trim()) break;
+      const close = raw.indexOf(")"), l = stripComments(close >= 0 ? raw.slice(0, close) : raw, false).trim();
+      const alias = l.match(/^libs\.((?!plugins\.)[\w.-]+)$/);
+      if (alias){ const found = lib(alias[1]); if (found) out.push({...found, scope: config, file: f.name, line: j + 1, snippet: raw}); }
+      else if (/^["']/.test(l)){
+        const c = l.match(/^["']([\w.\-]+):([\w.\-]+)(?::([^"'@]+))?["']/);
+        if (c) out.push({g: c[1], a: c[2], v: resolve(c[3]), scope: config, file: f.name, line: j + 1, snippet: raw});
+      } else {
+        const mg = l.match(/\bgroup\s*[:=]\s*["']([^"']+)["']/), mn = l.match(/\bname\s*[:=]\s*["']([^"']+)["']/), mv = l.match(/\bversion\s*[:=]\s*["']([^"']+)["']/);
+        if (mg){ g = mg[1]; if (!line) line = j + 1; }
+        if (mn){ n = mn[1]; if (!line) line = j + 1; }
+        if (mv) v = resolve(mv[1]);
+      }
+      if (close >= 0) break;
+    }
+    if (g != null && n != null) out.push({g, a: n, v, scope: config, file: f.name, line, snippet: ls[line - 1]});
   },
 
   /** The dependency rules the CLI shares between pom.xml and Gradle files (SB4-001..004/034, JDK-003/009/012). */
@@ -765,11 +793,11 @@ const SB4 = {
 
   pom(f, facts, add){
     for (const d of SB4.pomDeps(f)) SB4.dependencyRules(d, facts, add);
-    const text = f.text, ls = lines(text);
+    const text = maskXml(f.text), ls = lines(f.text), code = lines(text);
     ls.forEach((raw, i) => {
       let m;
-      if ((m = raw.match(/<\s*(source|target|maven\.compiler\.source|maven\.compiler\.target)\s*>\s*([^<]+?)\s*</))) add("JDK-019", "P1", f.name, i + 1, raw, "<" + m[1] + ">" + m[2] + "</…> on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247) — replace with <maven.compiler.release>21</maven.compiler.release>");
-      else if ((m = raw.match(/<\s*(release|maven\.compiler\.release|java\.version)\s*>\s*([^<]+?)\s*</))){ const mj = majorOf(m[2]); if (mj != null && mj < 17) add("JDK-019", "P1", f.name, i + 1, raw, "<" + m[1] + ">" + m[2] + "</…> pins the build to Java " + mj + ": Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (maven.compiler.release) before touching the base image"); }
+      if ((m = code[i].match(/<\s*(source|target|maven\.compiler\.source|maven\.compiler\.target)\s*>\s*([^<]+?)\s*</))) add("JDK-019", "P1", f.name, i + 1, raw, "<" + m[1] + ">" + m[2] + "</…> on a JDK 21/25 build: javac still links against the JDK 21 API (no --release guard, JEP 247) — replace with <maven.compiler.release>21</maven.compiler.release>");
+      else if ((m = code[i].match(/<\s*(release|maven\.compiler\.release|java\.version)\s*>\s*([^<]+?)\s*</))){ const mj = majorOf(m[2]); if (mj != null && mj < 17) add("JDK-019", "P1", f.name, i + 1, raw, "<" + m[1] + ">" + m[2] + "</…> pins the build to Java " + mj + ": Boot 3 needs 17 and the JDK 21/25 target needs 21 — raise it to 21 (maven.compiler.release) before touching the base image"); }
     });
     const pluginRe = /<plugin>([\s\S]*?)<\/plugin>/g; let p;
     while ((p = pluginRe.exec(text))){

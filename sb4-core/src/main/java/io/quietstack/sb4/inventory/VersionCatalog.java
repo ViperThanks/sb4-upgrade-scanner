@@ -71,7 +71,7 @@ public final class VersionCatalog {
         return Map.copyOf(out);
     }
 
-    /** Resolves {@code libs.<dotted alias>} to library coordinates (Gradle accepts dots and dashes interchangeably). */
+    /** Resolves {@code libs.<dotted alias>} to library coordinates (Gradle treats dots, dashes and underscores in aliases alike). */
     public Library library(String dottedAlias) {
         String value = lookup("libraries", dottedAlias);
         return value == null ? null : libraryOf(value);
@@ -140,18 +140,25 @@ public final class VersionCatalog {
             return null;
         }
         String alias = dottedAlias.replaceFirst("^libs\\.", "");
-        String dashed = alias.replace('.', '-');
-        String dotted = alias.replace('-', '.');
         if (entries.containsKey(alias)) {
             return entries.get(alias);
         }
-        if (entries.containsKey(dashed)) {
-            return entries.get(dashed);
-        }
-        if (entries.containsKey(dotted)) {
-            return entries.get(dotted);
+        String wanted = normalize(alias);
+        for (Map.Entry<String, String> entry : entries.entrySet()) {
+            if (normalize(entry.getKey()).equals(wanted)) {
+                return entry.getValue();
+            }
         }
         return null;
+    }
+
+    /**
+     * Gradle generates the accessor from a catalog alias by treating {@code -}, {@code _} and {@code .} alike as
+     * segment separators, so {@code spring_boot-starter.web}, {@code spring-boot-starter-web} and
+     * {@code "spring.boot.starter.web"} are all {@code libs.spring.boot.starter.web}.
+     */
+    static String normalize(String alias) {
+        return alias.replace('-', '.').replace('_', '.');
     }
 
     /** Splits an inline table body on top-level commas; values keep their quotes. */

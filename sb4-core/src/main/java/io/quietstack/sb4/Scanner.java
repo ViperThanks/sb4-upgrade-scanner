@@ -77,6 +77,6 @@ public final class Scanner {
         }
         SeverityCounts counts = new SeverityCounts(numbered);
         return new ScanResult(displayTarget, Instant.now(clock), Version.VERSION, profile, active.size(), numbered, counts,
-                Estimator.estimate(numbered, facts), facts);
+                Estimator.estimate(numbered, facts), facts, project.unreadable());
     }
 }

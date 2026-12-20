@@ -82,6 +82,24 @@ class JavaTextTest {
     }
 
     @Test
+    void escapedQuotesInsideATextBlockDoNotCloseIt() {
+        List<String> raw = List.of(
+                "String doc = \"\"\"",
+                "  three quotes: \\\"\"\" and more",
+                "  \"\"\";",
+                "ObjectMapper mapper = new ObjectMapper();");
+        List<String> stripped = JavaText.strip(raw);
+        assertEquals(raw.stream().map(String::length).toList(), stripped.stream().map(String::length).toList(), "width per line is preserved");
+        assertEquals("", stripped.get(1).trim(), "\\\"\"\" is an escaped quote followed by content, not the closing delimiter");
+        assertEquals(";", stripped.get(2).trim());
+        assertEquals("ObjectMapper mapper = new ObjectMapper();", stripped.get(3).trim(), "code after the real closing delimiter is code again");
+        // an end-of-line backslash (line continuation) stays inside the block as well
+        List<String> continued = JavaText.strip(List.of("String t = \"\"\"", "  a\\", "  b\"\"\"; int x = 1;"));
+        assertEquals("", continued.get(1).trim());
+        assertEquals("; int x = 1;", continued.get(2).trim());
+    }
+
+    @Test
     void crlfLineEndingsAreNormalised() {
         SourceFile file = SourceFile.of(java.nio.file.Paths.get(""), "x.java", "a;\r\nb;\rc;\n");
         assertEquals(List.of("a;", "b;", "c;"), file.lines());

@@ -256,4 +256,58 @@ class JdkToolchainRulesTest {
         assertOnly(tomcat17, "JDK-019", 1);
         assertTrue(tomcat17.get(0).message().contains("pinned to JDK 17"), tomcat17.get(0).message());
     }
+
+    @Test
+    void commentedOutPropertiesAndPluginsNeverPinTheToolchain() {
+        String pom = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <project xmlns="http://maven.apache.org/POM/4.0.0">
+                  <!--
+                  <java.version>1.8</java.version>
+                  <maven.compiler.source>1.8</maven.compiler.source>
+                  <maven.compiler.target>1.8</maven.compiler.target>
+                  -->
+                  <properties>
+                    <!-- <java.version>11</java.version> kept for the JDK 8 build agents -->
+                    <java.version>17</java.version>
+                    <!-- spring-boot-starter-web -->
+                  </properties>
+                  <build>
+                    <plugins>
+                      <!-- <plugin>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <version>3.8.1</version>
+                      </plugin> -->
+                      <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <version>3.13.0</version>
+                      </plugin>
+                    </plugins>
+                  </build>
+                </project>
+                """;
+        assertNone(pom("JDK-019", pom), "commented-out pins, starters and plugins are prose, not configuration");
+        assertNone(pom("SB4-001", pom), "the XML comment mentioning spring-boot-starter-web is not a dependency");
+    }
+
+    @Test
+    void realPinsAfterAndInsideCommentsKeepTheirExactLines() {
+        String pom = """
+                <project>
+                  <!-- <java.version>1.8</java.version> -->
+                  <properties>
+                    <java.version>11</java.version> <!-- upgrade planned -->
+                    <maven.compiler.target>1.8</maven.compiler.target><!--
+                    <maven.compiler.source>1.8</maven.compiler.source>
+                    --><maven.compiler.source>17</maven.compiler.source>
+                  </properties>
+                </project>
+                """;
+        List<Finding> findings = pom("JDK-019", pom);
+        assertOnly(findings, "JDK-019", 3);
+        assertEquals(List.of(4, 5, 7), lines(findings), "the live source/target/java.version elements fire (any value, the rule is about not using --release); the comment lines 2 and 6 stay silent");
+        assertEquals("<java.version>11</java.version> <!-- upgrade planned -->", findings.get(0).snippet(), "snippets still quote the raw line");
+        assertEquals("--><maven.compiler.source>17</maven.compiler.source>", findings.get(2).snippet(), "an element that reopens after a comment is live");
+    }
 }
