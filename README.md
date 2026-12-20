@@ -35,11 +35,17 @@ Requirements: JDK 21 or newer and Maven 3.9+ (a Maven wrapper is on the roadmap)
 at scan time.
 
 ```bash
+# Install: clone and build the shaded CLI jar
 git clone https://github.com/ViperThanks/sb4-upgrade-scanner && cd sb4-upgrade-scanner
 mvn -B -q -DskipTests package
+
+# Run: scan a project and write all four reports
 java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/your-app --out sb4-report --format json,md,html,sarif
 java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/jdk8-app --profile jdk8-to-25 --out jdk-report
 java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/gradle-app --fail-on P0   # exit 2 on P0 blockers (CI gate)
+
+# Test: run the full unit, renderer and golden test suite
+mvn -B test
 ```
 
 ```
