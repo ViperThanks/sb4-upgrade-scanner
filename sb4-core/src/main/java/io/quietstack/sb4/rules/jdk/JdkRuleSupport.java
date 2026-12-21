@@ -183,7 +183,7 @@ final class JdkRuleSupport {
 
     /**
      * Major version of a Java release string such as {@code 1.8}, {@code 8}, {@code 11}, {@code 17}, {@code 21}; null when unknown.
-     * 超长数字（如 99999999999）视为非法版本号返回 null，不能让 NumberFormatException 中止整次扫描。
+     * Overlong numbers such as 99999999999 are treated as invalid (null) instead of aborting the scan with a NumberFormatException.
      */
     static Integer javaMajor(String release) {
         if (release == null) {
@@ -201,12 +201,13 @@ final class JdkRuleSupport {
         return null;
     }
 
-    /** 解析主版本号：超过 9 位或溢出 Integer 时返回 null（版本号未知），不抛异常。 */
+    /** Parses a major version: more than 9 digits or an Integer overflow yields null (unknown) without throwing. */
     private static Integer parseMajor(String digits) {
         if (digits == null || digits.isEmpty() || digits.length() > 9) {
             return null;
         }
         try {
+            // 超长版本号（如 99999999999）视为非法版本号返回 null，避免 NumberFormatException 中止整次扫描
             return Integer.valueOf(digits);
         } catch (NumberFormatException e) {
             return null;
@@ -238,7 +239,7 @@ final class JdkRuleSupport {
         return 0;
     }
 
-    /** 比较两个纯数字版本段：去掉前导零后先比长度再字典序，任意长度都不会溢出或抛异常。 */
+    /** Compares two numeric version segments by length then lexicographically after stripping leading zeros, never overflowing. */
     private static int compareNumeric(String x, String y) {
         String a = stripLeadingZeros(x);
         String b = stripLeadingZeros(y);
@@ -248,7 +249,7 @@ final class JdkRuleSupport {
         return a.compareTo(b);
     }
 
-    /** 去掉数字串的前导零，全零时保留一个 "0"。 */
+    /** Strips leading zeros from a digit string, keeping one "0" for an all-zero value. */
     private static String stripLeadingZeros(String digits) {
         int i = 0;
         while (i < digits.length() - 1 && digits.charAt(i) == '0') {

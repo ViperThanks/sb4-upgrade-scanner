@@ -72,6 +72,7 @@ Notes:
 ## Documentation and changelog
 
 - Keep user-facing docs in English, matching the existing README and Javadoc.
+- Javadoc stays English; inline `//` comments may be Chinese to explain conventions and why (AGENT-RULES §3).
 - Use `~` or workspace-relative paths in docs and examples; never absolute
   paths or internal machine details.
 - Add user-visible changes to `CHANGELOG.md` under `[Unreleased]` and do not

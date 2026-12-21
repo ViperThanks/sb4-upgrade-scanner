@@ -20,14 +20,14 @@ import io.quietstack.sb4.rules.Rule;
 import io.quietstack.sb4.source.FileKind;
 
 /**
- * Transactional boundary rules. SB4-036 只做 1-hop 直接远程/同步消息调用检测：不追踪跨多层 Service 或动态代理的
- * 调用图，避免把正常的分层调用误报成事务内远程调用。
+ * Transactional boundary rules. SB4-036 detects only 1-hop direct remote/synchronous messaging calls:
+ * it does not follow multi-layer service calls or dynamic proxies, keeping false positives low.
  */
 public final class TransactionRules {
     private TransactionRules() {
     }
 
-    /** SB4-036：@Transactional 方法体内直接调用远程 HTTP / 同步消息客户端。 */
+    /** SB4-036: 1-hop direct remote and synchronous messaging calls inside method- or class-level @Transactional methods. */
     public static final class TransactionalRemoteCall extends AbstractRule {
         static final String TRANSACTION_REFERENCE =
                 "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html";
@@ -39,14 +39,14 @@ public final class TransactionRules {
                         + "Holding a JDBC connection and row locks across network I/O causes pool exhaustion, long-held locks and rollback/write skew after the remote side has acted.",
                 null, TRANSACTION_REFERENCE);
 
-        /** @Transactional 注解参数中的 NOT_SUPPORTED / NEVER 表示该方法不使用事务，需排除。 */
+        /** @Transactional annotations using NOT_SUPPORTED / NEVER do not run in a transaction and are excluded. */
         private static final Pattern DISABLED_PROPAGATION = Pattern.compile(
                 "\\bpropagation\\s*=\\s*(?:[A-Za-z_$][\\w$]*\\s*\\.\\s*)*(NOT_SUPPORTED|NEVER)\\b");
-        /** 类型声明：识别被注入/声明的远程客户端字段、参数或局部变量。 */
+        /** Type declarations: injected/declared remote client fields, parameters or local variables. */
         private static final Pattern REMOTE_TYPE_DECLARATION = Pattern.compile(
                 "(?<![\\w$])(RestTemplate|RestClient|WebClient|HttpClient|OkHttpClient|CloseableHttpClient|KafkaTemplate|RabbitTemplate)"
                         + "(?![\\w$])\\s*(?:<[^;{}()]*>)?\\s+([A-Za-z_$][\\w$]*)\\s*(?=[=;,)\\n])");
-        /** var 推断：var client = new RestTemplate() / WebClient.create() 等。 */
+        /** var inference: var client = new RestTemplate() / WebClient.create() and similar declarations. */
         private static final Pattern VAR_DECLARATION = Pattern.compile(
                 "\\bvar\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:new\\s+)?"
                         + "(RestTemplate|RestClient|WebClient|HttpClient|OkHttpClient|CloseableHttpClient|KafkaTemplate|RabbitTemplate)\\b");
@@ -69,7 +69,7 @@ public final class TransactionRules {
             super(INFO, FileKind.JAVA);
         }
 
-        /** 扫描单个 Java 文件：先解析 @Transactional 生效方法，再检查方法体内 1-hop 直接远程/消息调用。 */
+        /** Scans one Java file: resolves active @Transactional methods first, then checks 1-hop direct remote/messaging calls in their bodies. */
         @Override
         public List<Finding> scan(Rule.ScanContext ctx) {
             List<String> lines = ctx.file().codeLines();
@@ -123,7 +123,7 @@ public final class TransactionRules {
             return out;
         }
 
-        /** 把接收者类型映射到已声明的变量名（字段、参数、局部变量），供方法体内 1-hop 调用匹配。 */
+        /** Maps receiver variable names to their declared types (fields, parameters, locals) for 1-hop call matching. */
         private static Map<String, Set<String>> collectReceiverTypes(String code, Rule.ScanContext ctx) {
             Map<String, Set<String>> types = new LinkedHashMap<>();
             Matcher declaration = REMOTE_TYPE_DECLARATION.matcher(code);
@@ -145,7 +145,7 @@ public final class TransactionRules {
             return types;
         }
 
-        /** 按客户端类型判断方法体中的直接调用属于哪种远程/同步消息调用，返回人类可读调用名或 null。 */
+        /** Classifies a direct call in the method body by client type and returns a readable call name, or null. */
         private static String classifyCall(String type, String tail, String receiver) {
             if ("RestTemplate".equals(type)) {
                 Matcher matcher = REST_TEMPLATE_CALL.matcher(tail);
@@ -190,7 +190,10 @@ public final class TransactionRules {
             return null;
         }
 
-        /** 判断 tail 是否以方法名调用开头，且该调用的配对右括号之后紧跟 {@code .get(}（KafkaTemplate.send(...).get(...)）。 */
+        /**
+         * Returns true when tail starts with the method call and its matching closing parenthesis is followed by {@code .get(}
+         * (KafkaTemplate.send(...).get(...)).
+         */
         private static boolean hasChainedGetAfterCall(String tail, String method) {
             Pattern head = Pattern.compile("^" + Pattern.quote(method) + "\\s*\\(");
             Matcher matcher = head.matcher(tail);
@@ -219,7 +222,7 @@ public final class TransactionRules {
             return after.startsWith(".get(") || after.startsWith(".get (");
         }
 
-        /** 从调用接收者之后截取到当前语句分号或方法体结尾的片段。 */
+        /** Extracts the statement tail from after the receiver up to the semicolon or the end of the method body. */
         private static String statementTail(String code, int start, int end) {
             int limit = Math.min(end, start + 4000);
             for (int i = start; i < limit; i++) {
@@ -231,8 +234,9 @@ public final class TransactionRules {
         }
 
         /**
-         * 递归解析类型体与方法体：收集方法级与类级 @Transactional 生效的方法，排除 Propagation.NOT_SUPPORTED / NEVER。
-         * 注释与字符串已在调用前清空，花括号/圆括号配对可靠。
+         * Recursively parses type and method bodies: collects methods with effective method-level or class-level @Transactional,
+         * excluding Propagation.NOT_SUPPORTED / NEVER. Comments and string literals are blanked before parsing, so brace
+         * and parenthesis pairing is reliable.
          */
         private static void collectMethods(String code, int start, int end, boolean inType, boolean classActive,
                                            List<MethodInfo> out, int[] lineStarts) {
@@ -306,7 +310,7 @@ public final class TransactionRules {
             }
         }
 
-        /** 解析注解组里的 @Transactional：存在但被 NOT_SUPPORTED/NEVER 排除时 active=false。 */
+        /** Resolves @Transactional annotations: present=true when annotated; active=false when NOT_SUPPORTED/NEVER excludes it. */
         private static TransactionalState transactionState(List<AnnotationInfo> annotations) {
             boolean present = false;
             boolean active = false;
@@ -321,7 +325,7 @@ public final class TransactionRules {
             return new TransactionalState(present, active);
         }
 
-        /** 从方法头第一个左括号回退提取方法名（跳过空白与泛型/返回类型）。 */
+        /** Extracts the method name backwards from the first header parenthesis (skipping whitespace, generics and return types). */
         private static String methodName(String header, int firstParen) {
             int i = firstParen - 1;
             while (i >= 0 && Character.isWhitespace(header.charAt(i))) {
@@ -334,7 +338,7 @@ public final class TransactionRules {
             return header.substring(i + 1, end);
         }
 
-        /** 跳过空白与注解并收集遇到的全部注解（用于判断紧邻声明前的 @Transactional 等）。 */
+        /** Skips whitespace and annotations while collecting every annotation (used to find @Transactional right before a declaration). */
         private static int skipTriviaAndAnnotations(String code, int pos, int end, List<AnnotationInfo> annotations, int[] lineStarts) {
             while (pos < end) {
                 char c = code.charAt(pos);
@@ -380,7 +384,7 @@ public final class TransactionRules {
             return pos;
         }
 
-        /** 从开括号找到配对闭括号；代码视图已去注释/字面量，不平衡时返回 end-1 以保持扫描继续。 */
+        /** Finds the matching closing brace from an opening brace; returns end-1 when unbalanced so scanning continues. */
         private static int matchingBrace(String code, int open, int end) {
             int depth = 0;
             for (int i = open; i < end; i++) {
@@ -397,7 +401,7 @@ public final class TransactionRules {
             return end - 1;
         }
 
-        /** 计算每行在拼接代码字符串中的起始偏移，用于把匹配位置映射回 1-based 行号。 */
+        /** Computes the starting offset of each line in the joined code string, mapping matches back to 1-based line numbers. */
         private static int[] lineStarts(List<String> lines) {
             int[] starts = new int[lines.size()];
             int offset = 0;
@@ -408,7 +412,7 @@ public final class TransactionRules {
             return starts;
         }
 
-        /** 二分查找字符偏移所在行号（1-based）。 */
+        /** Binary-searches the 1-based line number for a character offset. */
         private static int lineOf(int[] lineStarts, int index) {
             int low = 0;
             int high = lineStarts.length - 1;
@@ -423,15 +427,15 @@ public final class TransactionRules {
             return high + 1;
         }
 
-        /** 解析到的一条注解：简单名、括号内参数原文、起始偏移。 */
+        /** One parsed annotation: simple name, raw argument text inside parentheses, and start offset. */
         private record AnnotationInfo(String simpleName, String args, int start) {
         }
 
-        /** @Transactional 状态：present 表示存在注解，active 表示未被 NOT_SUPPORTED/NEVER 排除。 */
+        /** @Transactional state: present means the annotation exists; active means it is not excluded by NOT_SUPPORTED/NEVER. */
         private record TransactionalState(boolean present, boolean active) {
         }
 
-        /** 一个需要检查的事务方法：方法名、方法体字符区间（左闭右开）、是否来自类级注解。 */
+        /** One transactional method to inspect: name, method-body character range (half-open), and whether it comes from a class-level annotation. */
         private record MethodInfo(String name, int bodyStart, int bodyEnd, boolean classLevel) {
         }
     }

@@ -178,12 +178,14 @@ public final class PomParser {
 
     private static final class PluginBuilder {
         private final int line;
+        // true 表示该插件来自 <pluginManagement>：只管理版本、不直接执行，供 ToolchainRules 回查被管理版本
         private final boolean managed;
         private String groupId = "org.apache.maven.plugins";
         private String artifactId = "";
         private String version;
         private final Map<String, String> configuration = new HashMap<>();
 
+        // managed 由 XML 路径是否含 /pluginManagement/ 决定；只有 pluginManagement 里的同名插件才会影响有效版本
         PluginBuilder(int line, boolean managed) {
             this.line = line;
             this.managed = managed;

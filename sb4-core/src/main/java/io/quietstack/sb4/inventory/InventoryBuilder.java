@@ -18,9 +18,9 @@ public final class InventoryBuilder {
     private InventoryBuilder() {
     }
 
-    /** 识别 @FeignClient / @HttpExchange 注解（排除注释与字符串后的完整代码视图）。 */
+    /** Matches {@code @FeignClient} / {@code @HttpExchange} in the comment- and literal-free code view. */
     private static final Pattern REMOTE_CLIENT_ANNOTATION = Pattern.compile("@\\s*(?:[\\w$]+\\s*\\.\\s*)*(?:FeignClient|HttpExchange)\\b");
-    /** Java 接口声明，用于把注解落到接口简单名。 */
+    /** Matches a Java interface declaration so an annotation can be resolved to its interface simple name. */
     private static final Pattern INTERFACE_DECLARATION = Pattern.compile("\\binterface\\s+([A-Za-z_$][\\w$]*)");
 
     public static ProjectFacts build(ProjectScan project) {
@@ -76,8 +76,10 @@ public final class InventoryBuilder {
     }
 
     /**
-     * 从单个 Java 文件提取标注 @FeignClient 或 @HttpExchange 的接口简单名。
-     * 注解可能写在接口声明前，也可能写在接口方法的 @HttpExchange 上（此时归到其所在/最近的接口）。
+     * Extracts the simple names of interfaces annotated with {@code @FeignClient} or {@code @HttpExchange}
+     * from one Java file. A class-level annotation belongs to the interface declared right after it, while a
+     * method-level {@code @HttpExchange} belongs to the interface whose body contains it (brace-depth check),
+     * so an unannotated API contract declared first in the same file never steals the annotation.
      */
     static Set<String> remoteClientInterfaces(SourceFile file) {
         String code = String.join("\n", file.codeLines());
@@ -85,40 +87,65 @@ public final class InventoryBuilder {
         if (!annotation.find()) {
             return Set.of();
         }
-        List<int[]> ranges = new ArrayList<>();
-        List<String> names = new ArrayList<>();
+        List<InterfaceRange> ranges = new ArrayList<>();
         Matcher declaration = INTERFACE_DECLARATION.matcher(code);
         while (declaration.find()) {
-            ranges.add(new int[] {declaration.start(), declaration.end()});
-            names.add(declaration.group(1));
+            int open = code.indexOf('{', declaration.end());
+            int close = open >= 0 ? matchingBrace(code, open) : -1;
+            ranges.add(new InterfaceRange(declaration.group(1), declaration.start(), open, close));
         }
-        if (names.isEmpty()) {
+        if (ranges.isEmpty()) {
             return Set.of();
         }
         Set<String> found = new LinkedHashSet<>();
         do {
             int position = annotation.start();
             int chosen = -1;
-            // 若注解之前已有接口声明（方法级 @HttpExchange 或接口内注解），归到最近的接口；否则（类级注解）
-            // 取其后第一个接口声明。
+            // 先按花括号真实边界判断注解是否在某个 interface 体内（方法级 @HttpExchange）；
+            // 不在任何体内时只可能是类级注解，必须归给它之后最近的 interface 声明（不能归给前面的普通接口）。
             for (int i = 0; i < ranges.size(); i++) {
-                if (ranges.get(i)[0] < position) {
+                if (ranges.get(i).contains(position)) {
                     chosen = i;
+                    break;
                 }
             }
             if (chosen < 0) {
                 for (int i = 0; i < ranges.size(); i++) {
-                    if (ranges.get(i)[0] > position) {
+                    if (ranges.get(i).start() > position) {
                         chosen = i;
                         break;
                     }
                 }
             }
             if (chosen >= 0) {
-                found.add(names.get(chosen));
+                found.add(ranges.get(chosen).name());
             }
         } while (annotation.find());
         return found;
+    }
+
+    /** Character offset with the brace pair of one interface body, used to tell class-level from method-level annotations. */
+    private record InterfaceRange(String name, int start, int bodyOpen, int bodyClose) {
+        boolean contains(int position) {
+            return bodyOpen >= 0 && bodyClose >= 0 && position > bodyOpen && position < bodyClose;
+        }
+    }
+
+    /** Finds the matching closing brace for {@code open}; the code view has comments and literals blanked out. */
+    private static int matchingBrace(String code, int open) {
+        int depth = 0;
+        for (int i = open; i < code.length(); i++) {
+            char c = code.charAt(i);
+            if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 
     /** {@code application*.yml|yaml|properties} and {@code bootstrap*} counterparts, the files Spring Boot actually reads. */

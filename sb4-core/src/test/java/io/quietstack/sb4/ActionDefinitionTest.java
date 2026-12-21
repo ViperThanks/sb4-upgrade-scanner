@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 回归 S5：action.yml 的 run 脚本不能直接内插 inputs / step outputs（shell/命令注入面）。 */
+/** Regression S5: action.yml run scripts must not interpolate inputs / step outputs directly (shell/command injection). */
 class ActionDefinitionTest {
 
     @Test

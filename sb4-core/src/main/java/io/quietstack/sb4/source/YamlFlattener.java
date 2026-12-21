@@ -67,9 +67,10 @@ public final class YamlFlattener {
     }
 
     /**
-     * 线性切分一行 YAML 的键值：返回 {@code [key, value]}（value 无内容时为 null），不是键值行时返回 null。
-     * 等价于原正则 {@code ^([^:#\s][^:#]*?)\s*:(?:\s+(.*))?$}：首字符不能是空白、{@code :} 或 {@code #}，
-     * 冒号前不能出现 {@code #}，冒号后的值必须以空白开头。
+     * Splits one YAML line into {@code [key, value]} (value is null when empty), or returns null when the line is not
+     * a key/value pair. Equivalent to the old regex {@code ^([^:#\s][^:#]*?)\s*:(?:\s+(.*))?$}: the first character
+     * may not be whitespace, {@code :} or {@code #}, no {@code #} may precede the colon, and a non-empty value must
+     * start with whitespace.
      */
     private static String[] splitKeyValue(String body) {
         if (body.isEmpty()) {

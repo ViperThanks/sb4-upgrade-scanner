@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 回归 S3：版本号解析/比较遇到超长数字时降级为未知或按数值比较，不能抛出 NumberFormatException。 */
+/** Regression S3: overlong version numbers degrade to unknown or compare numerically, never throwing NumberFormatException. */
 class JdkRuleSupportTest {
 
     @Test

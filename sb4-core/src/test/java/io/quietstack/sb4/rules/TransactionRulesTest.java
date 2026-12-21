@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import io.quietstack.sb4.inventory.ProjectFacts;
 import io.quietstack.sb4.model.Finding;
 import io.quietstack.sb4.model.Severity;
 
@@ -16,7 +17,7 @@ import static io.quietstack.sb4.rules.RuleTestKit.scan;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** SB4-036：@Transactional（方法级/类级）内的 1-hop 直接远程调用与同步消息调用。 */
+/** SB4-036: 1-hop direct remote and synchronous messaging calls inside method- or class-level @Transactional methods. */
 class TransactionRulesTest {
 
     private static final String REST_TEMPLATE_SERVICE = """
@@ -261,4 +262,113 @@ class TransactionRulesTest {
         assertNone(scan("SB4-036", file("src/main/java/demo/PaymentApi.java", api)));
         assertNone(scan("SB4-036", file(MAIN_JAVA, service)), "webClient was never declared as a WebClient field");
     }
+
+    @Test
+    void unannotatedApiContractBeforeFeignClientDoesNotStealTheAnnotation() {
+        // 回归 R2-S1：普通 API 契约接口在前、@FeignClient 客户端接口在后同文件时，注解必须归给 Client 而不是 API。
+        String combined = """
+                package demo;
+                import org.springframework.cloud.openfeign.FeignClient;
+                public interface InventoryApi {
+                    int stock(String sku);
+                }
+                @FeignClient(name = "inventory")
+                public interface InventoryClient extends InventoryApi {
+                    @Override
+                    int stock(String sku);
+                }
+                """;
+        String service = """
+                package demo;
+                import org.springframework.transaction.annotation.Transactional;
+                public class CheckoutService {
+                    private final InventoryClient inventoryClient;
+                    public CheckoutService(InventoryClient inventoryClient) { this.inventoryClient = inventoryClient; }
+                    @Transactional
+                    public void checkout() {
+                        inventoryClient.stock("sku-1");
+                    }
+                }
+                """;
+        ProjectFacts facts = RuleTestKit.facts(
+                file("src/main/java/demo/InventoryContracts.java", combined),
+                file(MAIN_JAVA, service));
+        assertEquals(java.util.Set.of("InventoryClient"), facts.remoteClientInterfaces(),
+                "the class-level @FeignClient belongs to the interface declared right after it, not the earlier contract");
+        List<Finding> findings = scan("SB4-036", file(MAIN_JAVA, service),
+                file("src/main/java/demo/InventoryContracts.java", combined));
+        assertOnly(findings, "SB4-036", 1);
+        assertEquals(8, findings.get(0).line());
+        assertTrue(findings.get(0).message().contains("@InventoryClient"), findings.get(0).message());
+    }
+
+    @Test
+    void twoFeignClientsInTheSameFileAreBothIndexed() {
+        // 回归 R2-S1：同文件两个 @FeignClient 接口都要索引（第一个接口体结束后，第二个注解归第二个接口）。
+        String combined = """
+                package demo;
+                import org.springframework.cloud.openfeign.FeignClient;
+                @FeignClient(name = "a")
+                public interface ClientA {
+                    String a();
+                }
+                @FeignClient(name = "b")
+                public interface ClientB {
+                    String b();
+                }
+                """;
+        String service = """
+                package demo;
+                import org.springframework.transaction.annotation.Transactional;
+                public class MultiClientService {
+                    private final ClientA clientA;
+                    private final ClientB clientB;
+                    public MultiClientService(ClientA clientA, ClientB clientB) {
+                        this.clientA = clientA;
+                        this.clientB = clientB;
+                    }
+                    @Transactional
+                    public void callBoth() {
+                        clientA.a();
+                        clientB.b();
+                    }
+                }
+                """;
+        ProjectFacts facts = RuleTestKit.facts(file("src/main/java/demo/Clients.java", combined));
+        assertEquals(java.util.Set.of("ClientA", "ClientB"), facts.remoteClientInterfaces());
+        List<Finding> findings = scan("SB4-036", file(MAIN_JAVA, service),
+                file("src/main/java/demo/Clients.java", combined));
+        assertOnly(findings, "SB4-036", 2);
+        assertEquals(List.of(12, 13), lines(findings));
+    }
+
+    @Test
+    void webClientWithoutBlockAndKafkaSendWithoutGetStaySilent() {
+        // 回归 R2-S2：规格只把 WebClient(...block()) 与 KafkaTemplate.send(...).get(...) 当作事务内远程调用；
+        // subscribe() 链与裸 send() 不阻塞事务，不能报（变异 036d/036e 必须变红）。
+        String source = """
+                package demo;
+                import org.springframework.transaction.annotation.Transactional;
+                import org.springframework.web.reactive.function.client.WebClient;
+                import org.springframework.kafka.core.KafkaTemplate;
+                @Transactional
+                public class FireAndForgetService {
+                    private final WebClient webClient = WebClient.create();
+                    private final KafkaTemplate<String, String> kafkaTemplate = null;
+                    public void subscribeOnly() {
+                        webClient.get().uri("/x").retrieve().bodyToMono(String.class).subscribe();
+                    }
+                    public void sendWithoutGet() {
+                        kafkaTemplate.send("topic", "payload");
+                    }
+                    public void blockingCall() {
+                        webClient.get().uri("/x").retrieve().bodyToMono(String.class).block();
+                    }
+                }
+                """;
+        List<Finding> findings = RuleTestKit.java("SB4-036", source);
+        assertOnly(findings, "SB4-036", 1);
+        assertEquals(16, findings.get(0).line(), "only the .block() call is a blocking remote call inside the transaction");
+    }
+
 }

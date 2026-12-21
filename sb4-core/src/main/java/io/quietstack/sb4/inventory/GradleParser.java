@@ -29,7 +29,8 @@ public final class GradleParser {
     private static final Pattern ALIAS_BARE = Pattern.compile("^\\s*([A-Za-z_]\\w*)\\s+libs\\.((?!plugins\\.)[\\w.-]+)\\s*$");
     /** {@code libs.xxx.yyy} alone on a continuation line of a multi-line call. */
     private static final Pattern ALIAS_ARGUMENT = Pattern.compile("^\\s*libs\\.((?!plugins\\.)[\\w.-]+)\\s*$");
-    /** Longest argument list a multi-line call may span (IntelliJ / ktlint never produce more). 上限 12 行，超出会漏报多行依赖声明。 */
+    /** Longest argument list a multi-line call may span (IntelliJ / ktlint never produce more). */
+    // shortcut: ≤12 行, 超出即漏报; 升级触发: 出现 ktlint 之外的格式器
     private static final int MAX_CONTINUATION_LINES = 12;
     private static final Pattern CALL = Pattern.compile("^\\s*([A-Za-z_]\\w*)\\s*(\\(?)(.*)$");
     private static final Pattern STRING_LITERAL = Pattern.compile("([\"'])([^\"']+)\\1");
@@ -71,8 +72,9 @@ public final class GradleParser {
     }
 
     /**
-     * Major Java version of a Gradle expression such as {@code JavaVersion.VERSION_1_8}, {@code '1.8'}, {@code 17}, {@code JavaLanguageVersion.of(21)}.
-     * 超长数字（如 jvmToolchain(99999999999)）视为非法返回 null，避免 NumberFormatException 让整次扫描崩溃。
+     * Major Java version of a Gradle expression such as {@code JavaVersion.VERSION_1_8}, {@code '1.8'}, {@code 17},
+     * {@code JavaLanguageVersion.of(21)}; overflowing numbers such as {@code jvmToolchain(99999999999)} are treated as
+     * unknown (null) instead of throwing.
      */
     static Integer majorOf(String expression) {
         if (expression == null) {
@@ -99,12 +101,13 @@ public final class GradleParser {
         return null;
     }
 
-    /** 解析主版本号：超过 9 位或溢出 Integer 时返回 null（版本未知），不抛异常。 */
+    /** Parses a major version: more than 9 digits or an Integer overflow yields null (unknown) instead of an exception. */
     private static Integer parseMajor(String digits) {
         if (digits == null || digits.isEmpty() || digits.length() > 9) {
             return null;
         }
         try {
+            // 超长版本号（如 99999999999）视为非法版本号返回 null，不能让 NumberFormatException 中止整次扫描
             return Integer.valueOf(digits);
         } catch (NumberFormatException e) {
             return null;

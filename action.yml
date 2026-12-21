@@ -113,6 +113,7 @@ runs:
         status=0
         java -jar "$SCAN_JAR" "${args[@]}" || status=$?
         if [ ! -f "$out/findings.json" ]; then
+          # 缺少报告说明扫描失败，固定 exit 1，避免透传 0 被误判为通过
           echo "::error::sb4-upgrade-scanner produced no findings.json (exit code $status)"
           exit 1
         fi

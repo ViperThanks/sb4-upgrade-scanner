@@ -77,9 +77,10 @@ public final class PersistenceRules {
     }
 
     /**
-     * SB4-037：JPA open-in-view 提示。默认 spring.jpa.open-in-view=true 会在整个视图渲染/序列化期间持有
-     * EntityManager 与数据库连接；配置成 false 是把事务边界收回到 Service 层的低风险改动，因此按 P2 提示。
-     * 独立于其他规则（配置文件问题，便于用户单独关闭）。
+     * SB4-037: JPA open-in-view hint. The default {@code spring.jpa.open-in-view=true} keeps the EntityManager and
+     * JDBC connection open through view rendering/serialization; setting it to false pulls the transaction boundary
+     * back into the service layer. Reported as P2 and kept as an independent rule (config check) so projects can
+     * disable it alone.
      */
     public static final class JpaOpenInView extends AbstractRule {
         static final String KEY = "spring.jpa.open-in-view";
@@ -95,7 +96,7 @@ public final class PersistenceRules {
             super(INFO, FileKind.YAML, FileKind.PROPERTIES, FileKind.POM, FileKind.GRADLE_BUILD);
         }
 
-        /** 每个项目只报一次：按 application 配置与依赖事实决定锚点文件和行号。 */
+        /** Reports once per project, choosing the anchor file and line from the application config and dependency facts. */
         @Override
         public List<Finding> scan(Rule.ScanContext ctx) {
             if (!ctx.facts().hasArtifact("spring-boot-starter-data-jpa")) {
@@ -138,7 +139,7 @@ public final class PersistenceRules {
             return List.of(finding(ctx, line, message, Severity.P2));
         }
 
-        /** 仅 application*.yml|yaml|properties（含 profile 变体），按基础 application 文件优先排序。 */
+        /** Only application*.yml|yaml|properties (including profile variants), with the base application file sorted first. */
         private static List<SourceFile> applicationConfigs(Rule.ScanContext ctx) {
             List<SourceFile> configs = new ArrayList<>();
             for (SourceFile file : ctx.project().files()) {
@@ -152,7 +153,7 @@ public final class PersistenceRules {
             return configs;
         }
 
-        /** 判断是否 application*.yml|yaml|properties（含 profile 变体）。 */
+        /** True for application*.yml|yaml|properties (including profile variants). */
         private static boolean isApplicationConfig(String relativePath) {
             String name = relativePath.substring(relativePath.lastIndexOf('/') + 1).toLowerCase(java.util.Locale.ROOT);
             int dot = name.lastIndexOf('.');
@@ -165,7 +166,7 @@ public final class PersistenceRules {
                     && (stem.equals("application") || stem.startsWith("application-"));
         }
 
-        /** 基础 application.* 排在 profile 变体之前，保证缺失提示锚定在基础配置上。 */
+        /** Ranks the base application.* before profile variants so a missing-setting hint anchors on the base config. */
         private static int applicationRank(String relativePath) {
             String name = relativePath.substring(relativePath.lastIndexOf('/') + 1).toLowerCase(java.util.Locale.ROOT);
             int dot = name.lastIndexOf('.');
@@ -173,7 +174,7 @@ public final class PersistenceRules {
             return stem.equals("application") ? 0 : 1;
         }
 
-        /** 没有 application* 配置文件时把「缺失配置」提示挂到构建文件（POM/Gradle 脚本）上，而不是无关的 YAML。 */
+        /** Without any application* config file, anchors the missing-setting hint on the build file (POM/Gradle script), not an unrelated YAML. */
         private static String fallbackAnchor(Rule.ScanContext ctx) {
             for (SourceFile file : ctx.project().files()) {
                 if (file.kind() == FileKind.POM) {

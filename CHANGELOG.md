@@ -72,7 +72,10 @@ All notable changes to this project are documented in this file. The format foll
   `java.net.http.HttpClient.send()`, `OkHttpClient`, `CloseableHttpClient`, repository-declared `@FeignClient` /
   `@HttpExchange` interfaces, `KafkaTemplate.send(...).get(...)` and `RabbitTemplate.convertSendAndReceive(...)`.
   `Propagation.NOT_SUPPORTED` / `Propagation.NEVER` and comments/string literals are excluded; it does not build a
-  cross-service call graph. P1 because it still compiles/starts but holds connections and locks across network I/O.
+  cross-service call graph. Class-level annotations belong to the interface declared right after them (an unannotated
+  API contract before a `@FeignClient` interface in the same file never steals the annotation), while `WebClient`
+  chains without `.block()` and bare `KafkaTemplate.send(...)` calls stay silent. P1 because it still
+  compiles/starts but holds connections and locks across network I/O.
 - **SB4-037 `jpa-open-in-view` (P2)** is an independent configuration rule: when `spring-boot-starter-data-jpa` is
   declared and `application*.yml|yaml|properties` does not explicitly set `spring.jpa.open-in-view=false` (missing or
   set to true), it reports the connection-lifetime risk at the config file (or build file when no application config

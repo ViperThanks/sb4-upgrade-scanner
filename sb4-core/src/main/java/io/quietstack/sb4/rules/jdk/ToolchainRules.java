@@ -287,9 +287,10 @@ public final class ToolchainRules {
         }
 
         /**
-         * 扫描 POM 插件并解析有效版本：优先 {@code <plugins>} 显式版本，其次同名 {@code <pluginManagement>} 管理版本，
-         * 最后回退到 Boot 2.x parent 的继承版本。pluginManagement 条目只在没有同名显式版本声明时单独评估，
-         * 避免同一版本报两次；版本占位符（${...}）按 POM properties 解析，解析不到则视为未知不误报。
+         * Scans POM plugins and resolves the effective version: an explicit {@code <plugins>} version first, then the
+         * same-name {@code <pluginManagement>} version, then the Boot 2.x parent inheritance. A pluginManagement entry
+         * is evaluated alone only when no explicit version of the same plugin exists, avoiding duplicate findings;
+         * {@code ${...}} placeholders resolve through the POM properties and stay unknown when unresolved.
          */
         private void scanPlugins(PomModel pom, Rule.ScanContext ctx, List<Finding> out) {
             Map<String, BuildPlugin> managed = new LinkedHashMap<>();
@@ -326,7 +327,7 @@ public final class ToolchainRules {
             }
         }
 
-        /** 解析插件版本里的 ${property} 占位符；无法解析时返回 null（版本未知）。 */
+        /** Resolves a {@code ${property}} placeholder in a plugin version; returns null (unknown) when it cannot be resolved. */
         private static String resolvePluginVersion(PomModel pom, String rawVersion) {
             if (rawVersion == null) {
                 return null;

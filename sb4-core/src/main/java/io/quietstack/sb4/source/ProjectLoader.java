@@ -28,7 +28,7 @@ public final class ProjectLoader {
     private ProjectLoader() {
     }
 
-    /** 加载扫描根目录：先校验目录并解析真实路径（兼容符号链接根），再遍历文件、跳过不可读项。 */
+    /** Loads a scan root: validates the directory, resolves its real path (so a symlink root works), then walks files and skips unreadable entries. */
     public static ProjectScan load(Path root) throws IOException {
         Path absolute = root.toAbsolutePath().normalize();
         if (!Files.isDirectory(absolute)) {
