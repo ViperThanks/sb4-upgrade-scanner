@@ -18,8 +18,13 @@ target/
 Thumbs.db
 
 # Scanner scratch output (the committed golden files under samples/expected-output are tracked)
+*-report/
 sb4-report/
 out/
+openrewrite/
+.sb4probe/
+logs/
+*.log
 
 # Secrets never belong in this repository
 *.pem

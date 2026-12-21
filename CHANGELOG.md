@@ -48,6 +48,10 @@ All notable changes to this project are documented in this file. The format foll
   and line numbers), commented-out POM pins, text-block escapes, Gradle assignments / multi-line calls / alias forms,
   the SB4-012 anchor and the CLI warnings (`ProjectLoaderEdgeCasesTest`, `XmlTextTest`, `InventoryBuilderTest`, plus
   additions to the Gradle, toolchain, JavaText and CLI tests).
+- Repository foundation: dependency-free `scripts/privacy-audit.sh` (secrets, internal host names, IP addresses,
+  personal paths and non-noreply emails, wired as a CI job), `AGENTS.md` repository map and red lines,
+  `docs/RELEASING.md` release checklist, `.github/release.yml`, issue and pull-request templates, and broader
+  `.gitignore` coverage for report, OpenRewrite export, probe and log scratch directories.
 
 ## [0.3.0] - 2026-12-19
 
