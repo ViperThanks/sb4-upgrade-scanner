@@ -13,7 +13,7 @@ It catches what a recipe-driven migration misses: **runtime defaults, Security 7
 behaviour, dependency landmines, JVM launch flags** — and pairs every finding with a remediation, an effort estimate
 and the OpenRewrite recipe (if any) that automates the mechanical part.
 
-- 55 deterministic rules — 35 Spring Boot 4 rules (`SB4-001..035`) and 20 JDK 8 → 21/25 rules (`JDK-001..020`) — each
+- 57 deterministic rules — 37 Spring Boot 4 rules (`SB4-001..037`) and 20 JDK 8 → 21/25 rules (`JDK-001..020`) — each
   with a positive and a negative test
 - Scans Java, `pom.xml` **and Gradle builds** (`build.gradle`, `build.gradle.kts`, `settings.gradle(.kts)`,
   `gradle/libs.versions.toml`, the wrapper properties), YAML/properties, `META-INF/spring.factories`,
@@ -22,7 +22,7 @@ and the OpenRewrite recipe (if any) that automates the mechanical part.
 - `--profile all|sb4|jdk8-to-25`: the full funnel, or a focused JDK-upgrade readiness pass
 - Outputs `findings.json` (sorted, stable schema), `executive-summary.md` (P0 blockers, person-days, waves), a
   self-contained `report.html` (no CDN, opens offline) and `--format sarif` for **GitHub Code Scanning**
-- Drop-in GitHub Action: `uses: ViperThanks/sb4-upgrade-scanner@v0.3.0`
+- Drop-in GitHub Action: `uses: ViperThanks/sb4-upgrade-scanner@v0.3.1`
 - Browser pre-checker on GitHub Pages (`docs/index.html`): paste a `pom.xml`, `build.gradle.kts`, `application.yml`,
   `Dockerfile` or Java file and see the findings instantly — 100% client-side, no network
 - Zero runtime dependencies in `sb4-core` — designed to be embedded verbatim in a JetBrains IntelliJ Platform plugin
@@ -40,16 +40,16 @@ git clone https://github.com/ViperThanks/sb4-upgrade-scanner && cd sb4-upgrade-s
 mvn -B -q -DskipTests package
 
 # Run: scan a project and write all four reports
-java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/your-app --out sb4-report --format json,md,html,sarif
-java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/jdk8-app --profile jdk8-to-25 --out jdk-report
-java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar scan path/to/gradle-app --fail-on P0   # exit 2 on P0 blockers (CI gate)
+java -jar sb4-cli/target/sb4-cli-0.3.1-shaded.jar scan path/to/your-app --out sb4-report --format json,md,html,sarif
+java -jar sb4-cli/target/sb4-cli-0.3.1-shaded.jar scan path/to/jdk8-app --profile jdk8-to-25 --out jdk-report
+java -jar sb4-cli/target/sb4-cli-0.3.1-shaded.jar scan path/to/gradle-app --fail-on P0   # exit 2 on P0 blockers (CI gate)
 
 # Test: run the full unit, renderer and golden test suite
 mvn -B test
 ```
 
 ```
-sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in samples/boot32-vulnerable [profile=all] · 14.6 person-days (range 13.1–16.8) · rules=55
+sb4scan 0.3.1: 94 findings (P0=37 P1=47 P2=10) in samples/boot32-vulnerable [profile=all] · 15.0 person-days (range 13.5–17.3) · rules=57
   wrote sb4-report/findings.json
   wrote sb4-report/executive-summary.md
   wrote sb4-report/report.html
@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ViperThanks/sb4-upgrade-scanner@v0.3.0
+      - uses: ViperThanks/sb4-upgrade-scanner@v0.3.1
         id: sb4
         with:
           path: .                 # project directory (Maven or Gradle layout)
@@ -91,7 +91,7 @@ jobs:
 
 The action downloads the shaded CLI jar of the release (building it from the checkout when the asset is not
 published yet), scans `path`, writes the executive summary to the job summary, uploads the SARIF and only then
-applies the `fail-on` threshold. Pin to a tag (`@v0.3.0`) or to a commit SHA.
+applies the `fail-on` threshold. Pin to a tag (`@v0.3.1`) or to a commit SHA.
 
 ### Browser pre-checker (GitHub Pages)
 
@@ -115,8 +115,8 @@ Publish it with GitHub Pages (deploy from the `main` branch, `/docs` folder) —
 
 | Profile | Rules | Use it for |
 |---|---|---|
-| `all` (default) | `SB4-*` + `JDK-*` (55) | The full funnel: a Boot 2.7/JDK 8 service that has to reach Boot 4 on JDK 21/25. |
-| `sb4` | `SB4-*` (35) | A service already on JDK 17/21 that only needs the Boot 3 → 4 step. |
+| `all` (default) | `SB4-*` + `JDK-*` (57) | The full funnel: a Boot 2.7/JDK 8 service that has to reach Boot 4 on JDK 21/25. |
+| `sb4` | `SB4-*` (37) | A service already on JDK 17/21 that only needs the Boot 3 → 4 step. |
 | `jdk8-to-25` | `JDK-*` (20) | The JDK upgrade alone, before any Boot upgrade: launch files, removed APIs, defaults, toolchain. |
 
 The two families partition the catalog exactly (`sb4` + `jdk8-to-25` findings = `all` findings), so a focused pass
@@ -164,12 +164,13 @@ JDK 8 base image becomes P0 when the build already targets release 21 (`Unsuppor
 The full reports for the three fixtures are committed (`findings.json`, `executive-summary.md`, `findings.md`,
 `report.html`, `sb4-findings.sarif`) and re-verified on every build:
 
-- `samples/boot32-vulnerable` → `samples/expected-output/` — a Boot 3.2 Maven service (92 findings; the JDK rules add
-  the CLDR `SimpleDateFormat` and shared-`Date` findings on top of the 88 Boot 4 findings).
+- `samples/boot32-vulnerable` → `samples/expected-output/` — a Boot 3.2 Maven service (94 findings; the JDK rules add
+  the CLDR `SimpleDateFormat` and shared-`Date` findings on top of the 90 Boot 4 findings, including SB4-036 on the
+  `@Transactional` RestTemplate call and SB4-037 because `spring.jpa.open-in-view` is not set to false).
 - `samples/jdk8-legacy-service` → `samples/expected-jdk8-output/` — a JDK 8 + Boot 2.7 billing service with CMS/PermGen
   flags in `start.sh`, `Dockerfile`, `Procfile` and the Kubernetes manifest, a `spring.factories` auto-configuration,
   JAXB/SOAP/`BASE64Encoder` imports, `Unsafe`, Nashorn, `SecurityManager`, fastjson 1.x, Lombok 1.18.20 and a JDK 8
-  base image (117 findings; `--profile jdk8-to-25` yields 103, `--profile sb4` 14). Every `JDK-*` rule fires at least once.
+  base image (118 findings; `--profile jdk8-to-25` yields 103, `--profile sb4` 15). Every `JDK-*` rule fires at least once.
 - `samples/gradle-boot3-service` → `samples/expected-gradle-output/` — a Boot 3.2 service on the **Gradle Kotlin DSL**
   with a version catalog: the starter, Lombok/ASM/Byte-Buddy, `jaxb-api`, `javax.annotation-api` and `jsr305` rules fire
   on `build.gradle.kts` with exact line numbers (catalog aliases resolve through `libs.versions.toml`), the Spring Boot
@@ -177,7 +178,7 @@ The full reports for the three fixtures are committed (`findings.json`, `executi
   `eclipse-temurin:17-jre` image and the ZGC flag fire in the `Dockerfile` (49 findings; `--profile sb4` 33,
   `--profile jdk8-to-25` 16).
 
-## Rule catalog (55 rules)
+## Rule catalog (57 rules)
 
 Each finding carries `ruleId`, `severity`, `category`, `file`, `line`, `snippet`, `message`, `remediation`,
 `estimatedHours` and the automating `recipe` (or `manual`). `h/finding` is the unit effort the estimator uses.
@@ -242,6 +243,19 @@ starting `java -XX:<flag> -version` on OpenJDK 25.
 | SB4-033 | `framework7-removed-api` | framework | P0 | 0.5 | Spring Framework 7 removed 6.x deprecations (Netty4ClientHttpRequestFactory, LocalVariableTableParameterNameDiscoverer, setUseSuffixPatternMatch, ...) | `UpgradeSpringFramework_7_0` |
 | SB4-034 | `direct-autoconfigure-dependency` | starters | P1 | 0.3 | Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules) | `UpgradeSpringBoot_4_0` |
 | SB4-035 | `jackson3-enum-features` | jackson | P0 | 0.2 | Enum (de)serialization feature constants moved to tools.jackson.databind.cfg.EnumFeature | `sb4-jackson-3` |
+| SB4-036 | `transactional-remote-call` | persistence | P1 | 0.5 | @Transactional method (method- or class-level) makes a direct 1-hop remote HTTP / synchronous messaging call inside the transaction | manual |
+| SB4-037 | `jpa-open-in-view` | persistence | P2 | 0.1 | spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering) | manual |
+
+**New in 0.3.1 — severity rationale.** `SB4-036` (`transactional-remote-call`) is **P1**: a remote HTTP/Feign or
+synchronous Kafka/Rabbit call inside `@Transactional` still compiles and starts, but holds the JDBC connection and row
+locks across network I/O, so it is a runtime reliability defect (pool exhaustion, transaction timeouts, rollback/write
+skew after the remote side acted). `SB4-037` (`jpa-open-in-view`) is **P2**: the default `spring.jpa.open-in-view=true`
+works but keeps the EntityManager and connection open during view rendering; it is an independent configuration rule
+(separate ID so a project can disable it alone) and checks `application*.yml|yaml|properties` whenever
+`spring-boot-starter-data-jpa` is declared. `SB4-036` deliberately detects only **1-hop direct calls** in `@Transactional`
+methods (method-level, or class-level for methods without their own annotation; `Propagation.NOT_SUPPORTED` / `NEVER`
+excluded) using the comment- and literal-free view in `sb4-core`; it does not build a cross-service call graph, keeping
+false positives low.
 
 ## Gradle support
 
@@ -371,8 +385,8 @@ Files.writeString(Path.of("findings.json"), JsonRenderer.render(result));
 ## Development
 
 ```bash
-mvn -B clean test package          # 55 rules, 2 tests each + parser/estimator/renderer/SARIF/golden tests
-J=sb4-cli/target/sb4-cli-0.3.0-shaded.jar
+mvn -B clean test package          # 57 rules, 2 tests each + parser/estimator/renderer/SARIF/golden tests
+J=sb4-cli/target/sb4-cli-0.3.1-shaded.jar
 java -jar $J scan samples/boot32-vulnerable --out samples/expected-output --format json,md,html,sarif
 java -jar $J scan samples/jdk8-legacy-service --out samples/expected-jdk8-output --format json,md,html,sarif
 java -jar $J scan samples/gradle-boot3-service --out samples/expected-gradle-output --format json,md,html,sarif

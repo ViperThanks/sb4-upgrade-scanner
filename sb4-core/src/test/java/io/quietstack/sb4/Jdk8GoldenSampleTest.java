@@ -85,11 +85,13 @@ class Jdk8GoldenSampleTest {
         assertEquals(2, perRule.get("SB4-026"), "deprecated JPA properties");
         assertEquals(1, perRule.get("SB4-027"), "server.max-http-header-size");
         assertEquals(1, perRule.get("SB4-030"), "static SimpleDateFormat under the virtual-thread lens");
-        assertEquals(117, result.findings().size(), "total findings on the legacy sample");
+        assertEquals(1, perRule.get("SB4-037"), "data-jpa without spring.jpa.open-in-view=false");
+        assertFalse(perRule.containsKey("SB4-036"), "no transactional remote call in the legacy fixture");
+        assertEquals(118, result.findings().size(), "total findings on the legacy sample");
         assertEquals(47, result.counts().get(Severity.P0));
         assertEquals(59, result.counts().get(Severity.P1));
-        assertEquals(11, result.counts().get(Severity.P2));
-        assertEquals(55, result.ruleCount());
+        assertEquals(12, result.counts().get(Severity.P2));
+        assertEquals(57, result.ruleCount());
         assertEquals("2.7.18", result.facts().bootParentVersion());
         assertEquals("1.8", result.facts().javaRelease());
         assertEquals(16, result.facts().javaFileCount());
@@ -113,11 +115,11 @@ class Jdk8GoldenSampleTest {
         assertEquals(50, jdk.counts().get(Severity.P1));
         assertEquals(8, jdk.counts().get(Severity.P2));
         assertEquals(20, jdk.ruleCount());
-        assertEquals(14, sb4.findings().size());
+        assertEquals(15, sb4.findings().size());
         assertEquals(2, sb4.counts().get(Severity.P0));
         assertEquals(9, sb4.counts().get(Severity.P1));
-        assertEquals(3, sb4.counts().get(Severity.P2));
-        assertEquals(35, sb4.ruleCount());
+        assertEquals(4, sb4.counts().get(Severity.P2));
+        assertEquals(37, sb4.ruleCount());
         assertEquals(jdk.findings().size() + sb4.findings().size(), all.findings().size());
         for (Finding finding : jdk.findings()) {
             assertTrue(finding.rule().id().startsWith("JDK-"), finding.rule().id());
@@ -128,7 +130,7 @@ class Jdk8GoldenSampleTest {
         }
         // every JDK rule is part of the focused profile and the catalog is partitioned exactly
         assertEquals(20, RuleCatalog.all(ScanProfile.JDK8_TO_25).size());
-        assertEquals(35, RuleCatalog.all(ScanProfile.SB4).size());
+        assertEquals(37, RuleCatalog.all(ScanProfile.SB4).size());
     }
 
     @Test
@@ -159,7 +161,7 @@ class Jdk8GoldenSampleTest {
         String committed = Files.readString(expectedJson, StandardCharsets.UTF_8);
         assertEquals(stripVolatile(committed), stripVolatile(fresh));
         assertTrue(committed.contains("\"profile\": \"all\""));
-        assertTrue(committed.contains("\"toolVersion\": \"0.3.0\""));
+        assertTrue(committed.contains("\"toolVersion\": \"0.3.1\""));
         assertTrue(committed.contains("\"ruleId\": \"JDK-001\""));
         String md = MarkdownRenderer.executiveSummary(scan(ScanProfile.ALL));
         assertTrue(md.contains("(profile: all)"));

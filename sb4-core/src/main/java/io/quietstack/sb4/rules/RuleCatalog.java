@@ -19,6 +19,7 @@ import io.quietstack.sb4.rules.properties.PropertyRules;
 import io.quietstack.sb4.rules.security.SecurityRules;
 import io.quietstack.sb4.rules.starters.StarterRules;
 import io.quietstack.sb4.rules.testing.TestingRules;
+import io.quietstack.sb4.rules.transactions.TransactionRules;
 import io.quietstack.sb4.rules.vt.VirtualThreadRules;
 
 /** Every rule the scanner knows, in a fixed order with unique ids. */
@@ -39,6 +40,7 @@ public final class RuleCatalog {
         rules.addAll(PropertyRules.all());
         rules.addAll(VirtualThreadRules.all());
         rules.addAll(FrameworkRules.all());
+        rules.addAll(TransactionRules.all());
         rules.addAll(JdkRules.all());
         rules.sort(Comparator.comparing(Rule::id));
         Set<String> ids = new HashSet<>();

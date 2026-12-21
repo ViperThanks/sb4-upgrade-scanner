@@ -50,7 +50,7 @@ class SarifRendererTest {
         SeverityCounts counts = new SeverityCounts(findings);
         ProjectFacts facts = new ProjectFacts(List.of(PomParser.parse("pom.xml", "<project><artifactId>x</artifactId></project>")),
                 List.of(), Set.of(), 2, 10, "src/main/resources/application.yml");
-        return new ScanResult("sample", FIXED, "0.3.0", ScanProfile.ALL, 55, findings, counts, Estimator.estimate(findings, facts), facts);
+        return new ScanResult("sample", FIXED, "0.3.1", ScanProfile.ALL, 57, findings, counts, Estimator.estimate(findings, facts), facts);
     }
 
     @SuppressWarnings("unchecked")
@@ -70,7 +70,7 @@ class SarifRendererTest {
         Map<String, Object> tool = TestJson.obj(run.get("tool"));
         Map<String, Object> driver = TestJson.obj(tool.get("driver"));
         assertEquals("sb4-upgrade-scanner", driver.get("name"));
-        assertEquals("0.3.0", driver.get("version"));
+        assertEquals("0.3.1", driver.get("version"));
         assertEquals("https://github.com/ViperThanks/sb4-upgrade-scanner", driver.get("informationUri"));
         assertTrue(driver.containsKey("rules"));
         List<Object> invocations = TestJson.array(run.get("invocations"));

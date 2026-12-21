@@ -1,12 +1,12 @@
 {
   "schema": "sb4-scan/v1",
   "tool": "sb4-upgrade-scanner",
-  "toolVersion": "0.3.0",
-  "generatedAt": "2026-12-19T19:29:51.051351Z",
+  "toolVersion": "0.3.1",
+  "generatedAt": "2026-12-21T04:13:37.040180Z",
   "factsVerifiedOn": "2026-12-19",
   "target": "samples/jdk8-legacy-service",
   "profile": "all",
-  "ruleCount": 55,
+  "ruleCount": 57,
   "project": {
     "modules": 1,
     "javaFiles": 16,
@@ -21,14 +21,14 @@
   "counts": {
     "P0": 47,
     "P1": 59,
-    "P2": 11,
-    "total": 117
+    "P2": 12,
+    "total": 118
   },
   "estimate": {
     "personDaysLow": 13.2,
     "personDaysMostLikely": 14.7,
     "personDaysHigh": 16.9,
-    "findingsHours": 40.1,
+    "findingsHours": 40.2,
     "moduleOverheadHours": 4,
     "regressionGuardHours": 46,
     "ciWaveHours": 8,
@@ -1672,6 +1672,20 @@
       "message": "Shared static SimpleDateFormat/DecimalFormat is not thread-safe; with virtual threads the per-thread-instance fix becomes a memory cost — use DateTimeFormatter (immutable)",
       "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
       "estimatedHours": 0.5,
+      "recipe": null
+    },
+    {
+      "id": "F-00118",
+      "ruleId": "SB4-037",
+      "ruleName": "jpa-open-in-view",
+      "severity": "P2",
+      "category": "persistence",
+      "file": "src/main/resources/application.yml",
+      "line": 1,
+      "snippet": "server:",
+      "message": "No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties",
+      "remediation": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.",
+      "estimatedHours": 0.1,
       "recipe": null
     }
   ]

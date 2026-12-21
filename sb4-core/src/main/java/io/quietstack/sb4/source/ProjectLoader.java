@@ -28,17 +28,21 @@ public final class ProjectLoader {
     private ProjectLoader() {
     }
 
+    /** Loads a scan root: validates the directory, resolves its real path (so a symlink root works), then walks files and skips unreadable entries. */
     public static ProjectScan load(Path root) throws IOException {
         Path absolute = root.toAbsolutePath().normalize();
         if (!Files.isDirectory(absolute)) {
             throw new IOException("Not a directory: " + root);
         }
+        // 扫描根本身可能是符号链接（latest -> releases/v2.1）：walkFileTree 不跟随根链接会导致静默 0 findings，
+        // 因此先用 toRealPath() 解析到真实目录；链接环会抛出 IOException 走既有错误路径。
+        Path directory = absolute.toRealPath();
         List<SourceFile> files = new ArrayList<>();
         List<String> unreadable = new ArrayList<>();
-        Files.walkFileTree(absolute, new SimpleFileVisitor<>() {
+        Files.walkFileTree(directory, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                if (!dir.equals(absolute) && SKIPPED_DIRS.contains(dir.getFileName().toString())) {
+                if (!dir.equals(directory) && SKIPPED_DIRS.contains(dir.getFileName().toString())) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 return FileVisitResult.CONTINUE;
@@ -49,13 +53,13 @@ public final class ProjectLoader {
                 if (attrs.isSymbolicLink() || attrs.size() > MAX_FILE_BYTES) {
                     return FileVisitResult.CONTINUE;
                 }
-                String relative = relativePath(absolute, file);
+                String relative = relativePath(directory, file);
                 if (SourceFile.kindOf(relative) == FileKind.OTHER) {
                     return FileVisitResult.CONTINUE;
                 }
                 try {
                     if (looksLikeText(file)) {
-                        files.add(SourceFile.load(absolute, file));
+                        files.add(SourceFile.load(directory, file));
                     }
                 } catch (IOException | RuntimeException e) {
                     // a file that vanished or cannot be read mid-walk is reported, never fatal
@@ -67,12 +71,12 @@ public final class ProjectLoader {
             @Override
             public FileVisitResult visitFileFailed(Path file, IOException exc) {
                 // permission denied on a directory or file: skip that entry, keep scanning the rest of the tree
-                unreadable.add(relativePath(absolute, file) + " (" + exc.getClass().getSimpleName() + ")");
+                unreadable.add(relativePath(directory, file) + " (" + exc.getClass().getSimpleName() + ")");
                 return FileVisitResult.CONTINUE;
             }
         });
         files.sort(Comparator.comparing(SourceFile::relativePath));
-        return new ProjectScan(absolute, files, List.copyOf(unreadable));
+        return new ProjectScan(directory, files, List.copyOf(unreadable));
     }
 
     private static String relativePath(Path root, Path file) {

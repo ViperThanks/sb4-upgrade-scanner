@@ -2,10 +2,13 @@ package io.quietstack.sb4.source;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConfigParsersTest {
 
@@ -61,6 +64,33 @@ class ConfigParsersTest {
         assertEquals(2, entries.size());
         assertEquals("spring.jpa.properties.hibernate.dialect", entries.get(0).key());
         assertEquals("health,metrics", entries.get(1).value());
+    }
+
+    @Test
+    void yamlFlattenerSplitsKeyValuesLinearlyAndRejectsMalformedLines() {
+        // 回归 S2：无冒号 + 大段空白的单行曾让懒惰量词 + \s* 二次回溯挂死（O(n·w)）；修复后必须线性完成。
+        String hostile = "k" + " ".repeat(120_000) + "x";
+        List<YamlFlattener.Entry> entries = assertTimeoutPreemptively(Duration.ofSeconds(3),
+                () -> YamlFlattener.flatten(List.of("spring:", hostile, "  name: ok")));
+        assertEquals(1, entries.size());
+        assertEquals("spring.name", entries.get(0).key());
+        assertEquals("ok", entries.get(0).value());
+
+        List<YamlFlattener.Entry> edge = YamlFlattener.flatten(List.of(
+                ": empty-key",
+                "# comment: ignored",
+                "no-colon " + " ".repeat(50_000),
+                "url:http://no-space-after-colon",
+                "key#hash: ignored",
+                "trailing:   ",
+                "  child: ok",
+                "a   :   value   "));
+        assertEquals(2, edge.size(), edge.toString());
+        assertEquals("trailing.child", edge.get(0).key());
+        assertEquals("ok", edge.get(0).value());
+        assertEquals("a", edge.get(1).key());
+        assertEquals("value", edge.get(1).value());
+        assertTrue(YamlFlattener.stripComment("a: b # c").equals("a: b "));
     }
 
     @Test

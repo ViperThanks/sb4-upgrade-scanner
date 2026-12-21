@@ -96,10 +96,13 @@ public final class PomParser {
 
         private void onStart(int line) {
             String current = path();
-            if (current.endsWith("/dependencies/dependency")) {
+            // 插件内部的 <plugin><dependencies><dependency> 属于插件自身依赖，不能当成项目依赖（否则 JDK-003/009/012 会误报）；
+            // 通过路径包含 /plugins/plugin/ 识别 project/build 与 pluginManagement 下的插件依赖。
+            if (current.endsWith("/dependencies/dependency") && !current.contains("/plugins/plugin/")) {
                 dependency = new DependencyBuilder(line, current.contains("/profiles/profile/"));
-            } else if (current.endsWith("/build/plugins/plugin")) {
-                plugin = new PluginBuilder(line);
+            } else if (current.endsWith("/plugins/plugin")) {
+                // pluginManagement 下的插件同样建模（managed=true），并标记来源以便回查被管理的版本
+                plugin = new PluginBuilder(line, current.contains("/pluginManagement/"));
             } else if (current.equals("project/parent")) {
                 parentLine = line;
             }
@@ -126,18 +129,19 @@ public final class PomParser {
             } else if (current.endsWith("/dependencies/dependency") && dependency != null) {
                 dependencies.add(dependency.build());
                 dependency = null;
-            } else if (plugin != null && current.contains("/build/plugins/plugin/configuration/")) {
-                String rest = current.substring(current.indexOf("/build/plugins/plugin/configuration/")
-                        + "/build/plugins/plugin/configuration/".length());
-                if (rest.indexOf('/') < 0) {
-                    plugin.configuration.put(rest, value);
+            } else if (plugin != null) {
+                // 以最后一个 /plugin/ 之后的路径判断 plugin 字段与平铺 configuration，兼容 profile 与 pluginManagement 前缀
+                int marker = current.lastIndexOf("/plugin/");
+                String suffix = marker >= 0 ? current.substring(marker + "/plugin/".length()) : "";
+                if (current.endsWith("/plugin")) {
+                    plugins.add(plugin.build());
+                    plugin = null;
+                } else if (suffix.equals("groupId") || suffix.equals("artifactId") || suffix.equals("version")) {
+                    plugin.field(localName, value);
+                } else if (suffix.startsWith("configuration/")
+                        && suffix.indexOf('/', "configuration/".length()) < 0) {
+                    plugin.configuration.put(suffix.substring("configuration/".length()), value);
                 }
-            } else if (plugin != null && current.endsWith("/build/plugins/plugin/" + localName)
-                    && (localName.equals("groupId") || localName.equals("artifactId") || localName.equals("version"))) {
-                plugin.field(localName, value);
-            } else if (current.endsWith("/build/plugins/plugin") && plugin != null) {
-                plugins.add(plugin.build());
-                plugin = null;
             }
         }
     }
@@ -174,13 +178,17 @@ public final class PomParser {
 
     private static final class PluginBuilder {
         private final int line;
+        // true 表示该插件来自 <pluginManagement>：只管理版本、不直接执行，供 ToolchainRules 回查被管理版本
+        private final boolean managed;
         private String groupId = "org.apache.maven.plugins";
         private String artifactId = "";
         private String version;
         private final Map<String, String> configuration = new HashMap<>();
 
-        PluginBuilder(int line) {
+        // managed 由 XML 路径是否含 /pluginManagement/ 决定；只有 pluginManagement 里的同名插件才会影响有效版本
+        PluginBuilder(int line, boolean managed) {
             this.line = line;
+            this.managed = managed;
         }
 
         void field(String name, String value) {
@@ -195,7 +203,7 @@ public final class PomParser {
         }
 
         BuildPlugin build() {
-            return new BuildPlugin(groupId, artifactId, version, configuration, line);
+            return new BuildPlugin(groupId, artifactId, version, configuration, line, managed);
         }
     }
 }

@@ -146,6 +146,10 @@ public class ScanCommand implements Callable<Integer>, Out {
         } catch (IOException e) {
             stderr.println("error: " + e.getMessage());
             return 1;
+        } catch (RuntimeException e) {
+            // 兜底：任何规则/解析器的运行时异常都转成单行可读错误（不打印整段栈），避免 Action 日志不可读
+            stderr.println("error: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            return 1;
         }
     }
 

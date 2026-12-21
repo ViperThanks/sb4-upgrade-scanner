@@ -126,12 +126,21 @@ public final class RemovedApiRules {
                 }
                 Severity severity = Severity.P1;
                 String versionNote = "";
-                if (spec[0] != null && dependency.version() != null && JdkRuleSupport.compareVersions(dependency.version(), spec[0]) < 0) {
-                    severity = Severity.P0;
-                    versionNote = dependency.version() + " predates the JDK 11-compatible " + spec[0] + " line; ";
+                String rawVersion = dependency.version();
+                // 先解析 ${...} 占位符（与 JDK-009 同口径）：解析成功才比较版本；解析不到按 P1「版本未知」提示，
+                // 不能拿占位符原文按 ASCII 比较后误判成低于 2.3 的 P0（会让 Action 默认 fail-on: P0 的 CI 误红）。
+                String resolvedVersion = model.resolvePlaceholder(rawVersion);
+                if (spec[0] != null && rawVersion != null) {
+                    if (resolvedVersion != null && JdkRuleSupport.compareVersions(resolvedVersion, spec[0]) < 0) {
+                        severity = Severity.P0;
+                        versionNote = resolvedVersion + " predates the JDK 11-compatible " + spec[0] + " line; ";
+                    } else if (resolvedVersion == null) {
+                        versionNote = rawVersion + " could not be resolved to a concrete version (inherited or undefined property) — version unknown, "
+                                + "cannot verify the JDK 11-compatible " + spec[0] + " line; ";
+                    }
                 }
                 out.add(finding(ctx, dependency.line(),
-                        dependency.coordinates() + (dependency.version() == null ? "" : ":" + dependency.version()) + " — " + versionNote + spec[1]
+                        dependency.coordinates() + (rawVersion == null ? "" : ":" + rawVersion) + " — " + versionNote + spec[1]
                                 + (dependency.isTestScope() ? " (test scope)" : ""),
                         severity));
             }

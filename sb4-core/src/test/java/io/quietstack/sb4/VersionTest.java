@@ -21,7 +21,7 @@ class VersionTest {
         Matcher matcher = Pattern.compile("<version>(\\d+\\.\\d+\\.\\d+)</version>").matcher(pom);
         assertTrue(matcher.find(), "project version not found in pom.xml");
         assertEquals(matcher.group(1), Version.VERSION, "Version.VERSION must track the Maven version");
-        assertEquals("sb4-upgrade-scanner 0.3.0", Version.toolVersion());
+        assertEquals("sb4-upgrade-scanner 0.3.1", Version.toolVersion());
     }
 
     @Test

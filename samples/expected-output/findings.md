@@ -710,7 +710,7 @@ mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
 
 **Automation.** `io.quietstack.sb4recipes.sb4-jackson-3` · **Effort.** 0.3 h · **Ref.** https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes
 
-### F-00060 · SB4-014 · P1 · jackson · `src/main/java/com/example/orders/service/InventoryClient.java:17`
+### F-00060 · SB4-014 · P1 · jackson · `src/main/java/com/example/orders/service/InventoryClient.java:19`
 
 ```java
 } catch (JsonProcessingException e) {
@@ -722,7 +722,7 @@ mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
 
 **Automation.** `io.quietstack.sb4recipes.sb4-jackson-3` · **Effort.** 0.3 h · **Ref.** https://github.com/FasterXML/jackson/wiki/Jackson-3-Release-Notes
 
-### F-00061 · SB4-014 · P1 · jackson · `src/main/java/com/example/orders/service/InventoryClient.java:22`
+### F-00061 · SB4-014 · P1 · jackson · `src/main/java/com/example/orders/service/InventoryClient.java:24`
 
 ```java
 private JsonNode parse(String body) throws JsonProcessingException {
@@ -998,7 +998,19 @@ MDC.put("orderId", String.valueOf(id));
 
 **Automation.** `org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0` · **Effort.** 0.3 h · **Ref.** https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide
 
-### F-00084 · JDK-018 · P2 · jdk · `src/main/java/com/example/orders/service/OrderService.java:17`
+### F-00084 · SB4-036 · P1 · persistence · `src/main/java/com/example/orders/service/InventoryClient.java:17`
+
+```java
+String body = restTemplate.getForObject("https://inventory.example.com/stock/{sku}", String.class, sku);
+```
+
+**Message.** @Transactional method 'stock' calls restTemplate.getForObject() (RestTemplate) inside the transaction: the JDBC connection, row locks and pending writes stay open across the network round trip (connection-pool exhaustion, transaction timeout, rollback/write skew after the remote side already acted) — move the remote call outside the transaction boundary or run it after commit
+
+**Remediation.** Move the remote call outside the transaction boundary: perform the HTTP/Feign/messaging call before opening the transaction or after commit (e.g. @TransactionalEventListener(phase = AFTER_COMMIT)), keep only database work inside @Transactional, and configure a transaction timeout. Holding a JDBC connection and row locks across network I/O causes pool exhaustion, long-held locks and rollback/write skew after the remote side has acted.
+
+**Automation.** manual · **Effort.** 0.5 h · **Ref.** https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html
+
+### F-00085 · JDK-018 · P2 · jdk · `src/main/java/com/example/orders/service/OrderService.java:17`
 
 ```java
 private static final SimpleDateFormat LEGACY_DATE = new SimpleDateFormat("dd/MM/yyyy");
@@ -1010,7 +1022,7 @@ private static final SimpleDateFormat LEGACY_DATE = new SimpleDateFormat("dd/MM/
 
 **Automation.** manual · **Effort.** 0.3 h · **Ref.** https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/SimpleDateFormat.html
 
-### F-00085 · JDK-018 · P2 · jdk · `src/main/java/com/example/orders/service/OrderService.java:28`
+### F-00086 · JDK-018 · P2 · jdk · `src/main/java/com/example/orders/service/OrderService.java:28`
 
 ```java
 return load(id) + " " + STAMP.get().format(new java.util.Date()) + " " + LEGACY_DATE.format(new java.util.Date());
@@ -1022,7 +1034,7 @@ return load(id) + " " + STAMP.get().format(new java.util.Date()) + " " + LEGACY_
 
 **Automation.** manual · **Effort.** 0.3 h · **Ref.** https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/SimpleDateFormat.html
 
-### F-00086 · SB4-006 · P2 · starters · `src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java:3`
+### F-00087 · SB4-006 · P2 · starters · `src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java:3`
 
 ```java
 import org.springframework.boot.actuate.health.Health;
@@ -1034,7 +1046,7 @@ import org.springframework.boot.actuate.health.Health;
 
 **Automation.** `org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0` · **Effort.** 0.05 h · **Ref.** https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide
 
-### F-00087 · SB4-006 · P2 · starters · `src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java:4`
+### F-00088 · SB4-006 · P2 · starters · `src/main/java/com/example/orders/actuator/OrdersHealthIndicator.java:4`
 
 ```java
 import org.springframework.boot.actuate.health.HealthIndicator;
@@ -1046,7 +1058,7 @@ import org.springframework.boot.actuate.health.HealthIndicator;
 
 **Automation.** `org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0` · **Effort.** 0.05 h · **Ref.** https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide
 
-### F-00088 · SB4-026 · P2 · persistence · `src/main/resources/application-prod.properties:4`
+### F-00089 · SB4-026 · P2 · persistence · `src/main/resources/application-prod.properties:4`
 
 ```java
 spring.jpa.properties.hibernate.transaction.jta_platform=org.hibernate.engine.transaction.jts.platform.internal.JBossAppServerJtaPlatform
@@ -1058,7 +1070,7 @@ spring.jpa.properties.hibernate.transaction.jta_platform=org.hibernate.engine.tr
 
 **Automation.** `io.quietstack.sb4recipes.sb4-hibernate-7` · **Effort.** 0.1 h · **Ref.** https://hibernate.org/orm/documentation/
 
-### F-00089 · SB4-026 · P2 · persistence · `src/main/resources/application.yml:20`
+### F-00090 · SB4-026 · P2 · persistence · `src/main/resources/application.yml:20`
 
 ```java
 dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -1070,7 +1082,7 @@ dialect: org.hibernate.dialect.PostgreSQLDialect
 
 **Automation.** `io.quietstack.sb4recipes.sb4-hibernate-7` · **Effort.** 0.1 h · **Ref.** https://hibernate.org/orm/documentation/
 
-### F-00090 · SB4-026 · P2 · persistence · `src/main/resources/application.yml:22`
+### F-00091 · SB4-026 · P2 · persistence · `src/main/resources/application.yml:22`
 
 ```java
 new_generator_mappings: false
@@ -1082,7 +1094,7 @@ new_generator_mappings: false
 
 **Automation.** `io.quietstack.sb4recipes.sb4-hibernate-7` · **Effort.** 0.1 h · **Ref.** https://hibernate.org/orm/documentation/
 
-### F-00091 · SB4-031 · P2 · virtual-threads · `src/main/java/com/example/orders/service/NotificationService.java:11`
+### F-00092 · SB4-031 · P2 · virtual-threads · `src/main/java/com/example/orders/service/NotificationService.java:11`
 
 ```java
 private final ExecutorService pool = Executors.newFixedThreadPool(8);
@@ -1094,7 +1106,7 @@ private final ExecutorService pool = Executors.newFixedThreadPool(8);
 
 **Automation.** manual · **Effort.** 0.5 h · **Ref.** https://docs.spring.io/spring-boot/how-to/concurrency.html
 
-### F-00092 · SB4-031 · P2 · virtual-threads · `src/main/resources/application.yml:34`
+### F-00093 · SB4-031 · P2 · virtual-threads · `src/main/resources/application.yml:34`
 
 ```java
 size: 16
@@ -1105,4 +1117,16 @@ size: 16
 **Remediation.** For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why.
 
 **Automation.** manual · **Effort.** 0.5 h · **Ref.** https://docs.spring.io/spring-boot/how-to/concurrency.html
+
+### F-00094 · SB4-037 · P2 · persistence · `src/main/resources/application.yml:1`
+
+```java
+spring:
+```
+
+**Message.** No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties
+
+**Remediation.** Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.
+
+**Automation.** manual · **Effort.** 0.1 h · **Ref.** https://docs.spring.io/spring-boot/how-to/data-access.html#howto.data-access.open-in-view
 

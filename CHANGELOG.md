@@ -6,8 +6,33 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-21
+
 ### Fixed
 
+- **JDK-003 resolves `${...}` placeholder versions before comparing.** `javax.xml.bind:jaxb-api:${jaxb.version}` was
+  compared as text (`$` < `2`) and misreported as a P0 below 2.3, turning the Action's default `fail-on: P0` CI gate
+  red on a correct Java EE declaration. The version now resolves through the build file's properties (same rules as
+  JDK-009); an unresolved placeholder is reported as P1 "version unknown" instead of a false P0.
+- **A symbolic-link scan root no longer scans zero files silently.** `ProjectLoader` resolves the root with
+  `toRealPath()` before walking, so `scan latest` (where `latest -> releases/v2.1`) finds the project instead of
+  returning 0 findings with exit 0; broken link loops still fail through the existing error path.
+- **YAML key/value parsing is linear.** The lazy-quantifier key regex backtracked quadratically on a long colon-less
+  line (a single 1 MB whitespace line could stall CI for minutes); `YamlFlattener` now splits key and value with a
+  single linear scan and keeps the same accepted syntax.
+- **Overflowing version numbers degrade to "unknown" instead of aborting the scan.** `javaMajor`, Gradle `majorOf` and
+  `compareVersions` treat values such as `99999999999` as unknown (numeric tokens compare by length/lexicographic
+  order), and the CLI catches unexpected runtime exceptions with a single readable `error: <Type>: <message>` line, so
+  findings are still produced instead of a stack trace and no `findings.json`.
+- **JDK-019 sees `<pluginManagement>` versions.** Maven plugins declared only in `pluginManagement` (the usual
+  parent-less enterprise setup) are parsed as managed entries and compared; unversioned `<plugins>` declarations resolve
+  their effective version from the same-name managed plugin, with unresolved `${...}` versions skipped as unknown.
+- **Plugin-embedded `<dependencies>` are no longer project dependencies.** Dependencies nested inside
+  `<plugin><dependencies>` (e.g. `jaxb2-maven-plugin` carrying `javax.xml.bind:jaxb-api`) no longer trigger JDK-003,
+  JDK-009, JDK-012 or SB4 dependency rules.
+- **GitHub Action inputs are passed through environment variables.** `inputs.version` / `inputs.fail-on` and step
+  outputs no longer interpolate directly into `run:` scripts (shell/command injection hardening), and the
+  missing-`findings.json` branch exits 1 instead of passing through a zero status.
 - **A non-UTF-8 or UTF-16 file no longer aborts the scan.** `Files.readString` threw `MalformedInputException` on a
   Latin-1 `application.properties` (exit code 1 for the whole repository); files are now decoded leniently (UTF-8 with
   U+FFFD for malformed bytes, UTF-16 through its byte-order mark or an ASCII-heavy zero lane), so ASCII keys, tags and
@@ -42,6 +67,24 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- **SB4-036 `transactional-remote-call` (P1)** flags a direct 1-hop remote HTTP/Feign or synchronous messaging call
+  inside a method-level or class-level `@Transactional` method: `RestTemplate`, `RestClient`, `WebClient(...block())`,
+  `java.net.http.HttpClient.send()`, `OkHttpClient`, `CloseableHttpClient`, repository-declared `@FeignClient` /
+  `@HttpExchange` interfaces, `KafkaTemplate.send(...).get(...)` and `RabbitTemplate.convertSendAndReceive(...)`.
+  `Propagation.NOT_SUPPORTED` / `Propagation.NEVER` and comments/string literals are excluded; it does not build a
+  cross-service call graph. Class-level annotations belong to the interface declared right after them (an unannotated
+  API contract before a `@FeignClient` interface in the same file never steals the annotation), while `WebClient`
+  chains without `.block()` and bare `KafkaTemplate.send(...)` calls stay silent. P1 because it still
+  compiles/starts but holds connections and locks across network I/O.
+- **SB4-037 `jpa-open-in-view` (P2)** is an independent configuration rule: when `spring-boot-starter-data-jpa` is
+  declared and `application*.yml|yaml|properties` does not explicitly set `spring.jpa.open-in-view=false` (missing or
+  set to true), it reports the connection-lifetime risk at the config file (or build file when no application config
+  exists). P2 because it is a maintenance/performance risk rather than a build failure, and a separate ID lets projects
+  disable it alone.
+- **Golden fixtures cover the new rules**: `samples/boot32-vulnerable` now has a `@Transactional` RestTemplate call
+  (SB4-036) and a missing `spring.jpa.open-in-view=false` (SB4-037); `samples/jdk8-legacy-service` covers SB4-037
+  and `samples/gradle-boot3-service` stays silent for both (explicit `open-in-view: false`, no remote call in its
+  transactional methods). Browser pre-checker catalog, README rule table and CHANGELOG are synced (57 rules).
 - Regression tests for adversarial inputs: Latin-1 / UTF-16 (BE and LE, with and without BOM) / UTF-8 BOM files,
   binaries with source-like names, empty and whitespace-only files of every kind, truncated and mismatched XML,
   malformed YAML, symbolic links, unreadable entries and CRLF copies of the three golden fixtures (identical findings
@@ -52,6 +95,14 @@ All notable changes to this project are documented in this file. The format foll
   personal paths and non-noreply emails, wired as a CI job), `AGENTS.md` repository map and red lines,
   `docs/RELEASING.md` release checklist, `.github/release.yml`, issue and pull-request templates, and broader
   `.gitignore` coverage for report, OpenRewrite export, probe and log scratch directories.
+
+### Changed
+
+- Version `0.3.0` → `0.3.1` (parent and module POMs, `Version.VERSION`, shaded jar `sb4-cli-0.3.1-shaded.jar`,
+  `action.yml` default version, README/docs/CI references); no tag or GitHub Release is created by this change.
+- README rule catalog, `docs/index.html` rule catalog and browser pre-checker, and the three golden outputs
+  (`samples/expected-*`) regenerated with 0.3.1 (boot32-vulnerable 94 findings, jdk8-legacy-service 118,
+  gradle-boot3-service 49).
 
 ## [0.3.0] - 2026-12-19
 

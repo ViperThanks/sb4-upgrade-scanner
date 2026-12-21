@@ -1406,3 +1406,15 @@ private static final SimpleDateFormat INVOICE_DATE = new SimpleDateFormat("dd/MM
 
 **Automation.** manual · **Effort.** 0.5 h · **Ref.** https://openjdk.org/jeps/506
 
+### F-00118 · SB4-037 · P2 · persistence · `src/main/resources/application.yml:1`
+
+```java
+server:
+```
+
+**Message.** No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties
+
+**Remediation.** Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.
+
+**Automation.** manual · **Effort.** 0.1 h · **Ref.** https://docs.spring.io/spring-boot/how-to/data-access.html#howto.data-access.open-in-view
+

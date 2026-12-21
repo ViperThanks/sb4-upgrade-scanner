@@ -113,7 +113,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <div class="assure">
       <div><b>Zero upload</b><span>nothing leaves the browser</span></div>
       <div><b>No network</b><span>single file, no CDN, no fonts, no fetch</span></div>
-      <div><b>55 rules</b><span>Spring Boot 3 → 4 and JDK 8 → 21/25</span></div>
+      <div><b>57 rules</b><span>Spring Boot 3 → 4 and JDK 8 → 21/25</span></div>
       <div><b>CLI-ready</b><span>copy the command, get SARIF for Code Scanning</span></div>
     </div>
   </div>
@@ -167,7 +167,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <pre class="cmd" id="cmdCli"></pre>
       <pre class="cmd" id="cmdAction"></pre>
       <details>
-        <summary>Rule catalog · 55 rules (35 Spring Boot 4, 20 JDK 8 → 21/25)</summary>
+        <summary>Rule catalog · 57 rules (37 Spring Boot 4, 20 JDK 8 → 21/25)</summary>
         <table id="catalog"><thead><tr><th>ID</th><th>Rule</th><th>Default</th><th>Detects</th><th>Checked</th></tr></thead><tbody></tbody></table>
       </details>
     </section>
@@ -176,7 +176,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <footer>
   <div class="wrap">
-    <div>sb4-upgrade-scanner 0.3.0 · static readiness heuristics, not proof. Pair every wave with the test suite and a compile probe. Facts verified on 2026-12-19.</div>
+    <div>sb4-upgrade-scanner 0.3.1 · static readiness heuristics, not proof. Pair every wave with the test suite and a compile probe. Facts verified on 2026-12-19.</div>
     <div><a href="https://github.com/ViperThanks/sb4-upgrade-scanner" rel="noopener">github.com/ViperThanks/sb4-upgrade-scanner</a> · MIT</div>
   </div>
 </footer>
@@ -480,6 +480,8 @@ const RULES = [
   ["SB4-033","framework7-removed-api","P0","Spring Framework 7 removed 6.x deprecations (Netty4ClientHttpRequestFactory, LocalVariableTableParameterNameDiscoverer, setUseSuffixPatternMatch, ...)","Use the documented replacements."],
   ["SB4-034","direct-autoconfigure-dependency","P1","Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules)","Depend on the specific spring-boot-<tech> module(s) you use."],
   ["SB4-035","jackson3-enum-features","P0","Enum (de)serialization feature constants moved to tools.jackson.databind.cfg.EnumFeature","Reference the constants on EnumFeature and add enum round-trip tests."],
+  ["SB4-036","transactional-remote-call","P1","@Transactional method (method- or class-level) makes a direct 1-hop remote HTTP / synchronous messaging call inside the transaction","Move the remote call outside the transaction boundary (before/after the transactional method or after commit), keep only database work inside @Transactional, and set a transaction timeout."],
+  ["SB4-037","jpa-open-in-view","P2","spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering)","Set spring.jpa.open-in-view=false in application.yml/application.properties and fetch lazy associations inside the service transaction."],
   ["JDK-001","spring-factories-autoconfiguration","P0","META-INF/spring.factories still registers auto-configurations under EnableAutoConfiguration (silently dropped since Boot 3)","Move the entries to META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports."],
   ["JDK-002","jvm-flags-removed","P0","JVM flags removed before JDK 21 in Dockerfiles, launch scripts and manifests (CMS, PermGen, legacy GC logging)","Delete the flags or move to -Xlog / the replacements below."],
   ["JDK-003","jdk8-ee-internal-packages","P0","Java EE packages and JDK 8 internals removed from the JDK (javax.xml.bind, javax.xml.ws, javax.activation, CORBA, sun.misc.BASE64*, com.sun.image.codec)","Add the Jakarta artifact for the API you keep or migrate to the jakarta.* namespace."],
@@ -502,7 +504,7 @@ const RULES = [
   ["JDK-020","exit-exec-finalizers","P1","System.exit in service code, Runtime.exec(String) (deprecated since JDK 18) and the removed runFinalizersOnExit / deprecated runFinalization","Throw instead of exiting; use ProcessBuilder."]
 ];
 const RULE = Object.fromEntries(RULES.map(r => [r[0], {id: r[0], name: r[1], sev: r[2], title: r[3], fix: r[4]}]));
-const HERE = new Set(["SB4-001","SB4-002","SB4-003","SB4-004","SB4-006","SB4-007","SB4-008","SB4-009","SB4-010","SB4-011","SB4-012","SB4-013","SB4-014","SB4-015","SB4-016","SB4-017","SB4-018","SB4-019","SB4-020","SB4-021","SB4-023","SB4-024","SB4-026","SB4-027","SB4-028","SB4-029","SB4-031","SB4-032","SB4-034","SB4-035",
+const HERE = new Set(["SB4-001","SB4-002","SB4-003","SB4-004","SB4-006","SB4-007","SB4-008","SB4-009","SB4-010","SB4-011","SB4-012","SB4-013","SB4-014","SB4-015","SB4-016","SB4-017","SB4-018","SB4-019","SB4-020","SB4-021","SB4-023","SB4-024","SB4-026","SB4-027","SB4-028","SB4-029","SB4-031","SB4-032","SB4-034","SB4-035","SB4-037",
                       "JDK-002","JDK-003","JDK-005","JDK-007","JDK-008","JDK-009","JDK-012","JDK-013","JDK-014","JDK-015","JDK-016","JDK-017","JDK-018","JDK-019","JDK-020"]);
 
 // ---------------------------------------------------------------------------------------------
@@ -860,6 +862,12 @@ const SB4 = {
     }
     if (vtOn && !get("spring.datasource.hikari.maximum-pool-size")) add("SB4-028", "P1", f.name, vt.line, vt.raw, "spring.threads.virtual.enabled=true keeps the HikariCP default maximum-pool-size of 10: the pool is the bottleneck; size it to database capacity and bulkhead database-bound work");
     if (facts.usesJackson && !get("spring.jackson.mapper.sort-properties-alphabetically")) add("SB4-012", "P1", f.name, 1, lines(f.text)[0], "No explicit spring.jackson.mapper.sort-properties-alphabetically: Jackson 3 serializes properties alphabetically (Jackson 2 kept declaration order); verify JSON contracts or pin the order");
+    const dataJpa = facts.deps.some(d => d.g === "org.springframework.boot" && d.a === "spring-boot-starter-data-jpa");
+    const openInView = get("spring.jpa.open-in-view");
+    if (dataJpa && (!openInView || !/^false$/i.test(openInView.value))) {
+      const line = openInView ? openInView.line : 1, raw = openInView ? openInView.raw : (lines(f.text)[0] || "");
+      add("SB4-037", "P2", f.name, line, raw, openInView ? "spring.jpa.open-in-view is explicitly set to '" + openInView.value + "' — set it to false" : "No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false");
+    }
   },
 
   /** Dockerfile: removed JVM flags (P0 when the JVM refuses to start), container memory, ZGC mode and base images. */
@@ -1017,17 +1025,17 @@ function render(findings, facts, files){
   calc();
   const p0 = counts.P0, p1 = counts.P1, p2 = counts.P2;
   $("cmdCli").innerHTML = esc(`# Maven or Gradle project: reports + SARIF for GitHub Code Scanning
-java -jar sb4-cli-0.3.0-shaded.jar scan path/to/your-app --out sb4-report \
+java -jar sb4-cli-0.3.1-shaded.jar scan path/to/your-app --out sb4-report \
   --format json,md,html,sarif --fail-on P0
 
 # focused passes (P0=${p0} P1=${p1} P2=${p2} in this pre-check)
-java -jar sb4-cli-0.3.0-shaded.jar scan path/to/your-app \
+java -jar sb4-cli-0.3.1-shaded.jar scan path/to/your-app \
   --profile ${p1 + p2 > p0 ? "all" : "sb4"} --format json,sarif
-java -jar sb4-cli-0.3.0-shaded.jar scan path/to/your-app --profile jdk8-to-25
+java -jar sb4-cli-0.3.1-shaded.jar scan path/to/your-app --profile jdk8-to-25
 
 # the rule catalog behind the findings
-java -jar sb4-cli-0.3.0-shaded.jar rules --format md`) + copyBtn("cli");
-  $("cmdAction").innerHTML = esc(`# .github/workflows/sb4.yml\nname: sb4-upgrade-scanner\non: [push, pull_request]\npermissions:\n  contents: read\n  security-events: write\njobs:\n  scan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: ViperThanks/sb4-upgrade-scanner@v0.3.0\n        with:\n          path: .\n          fail-on: P0\n          upload-sarif: true`) + copyBtn("action");
+java -jar sb4-cli-0.3.1-shaded.jar rules --format md`) + copyBtn("cli");
+  $("cmdAction").innerHTML = esc(`# .github/workflows/sb4.yml\nname: sb4-upgrade-scanner\non: [push, pull_request]\npermissions:\n  contents: read\n  security-events: write\njobs:\n  scan:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: ViperThanks/sb4-upgrade-scanner@v0.3.1\n        with:\n          path: .\n          fail-on: P0\n          upload-sarif: true`) + copyBtn("action");
   document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy(b.dataset.copy === "cli" ? $("cmdCli").textContent : $("cmdAction").textContent, b));
 }
 function copyBtn(which){ return `<button class="btn ghost cp" data-copy="${which}" style="background:transparent;color:#cfc7b8;border-color:#4a443c">Copy</button>` }

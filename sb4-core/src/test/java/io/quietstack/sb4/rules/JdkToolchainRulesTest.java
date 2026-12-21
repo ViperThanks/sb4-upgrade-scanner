@@ -223,6 +223,58 @@ class JdkToolchainRulesTest {
     }
 
     @Test
+    void pluginManagementVersionsAreUsedForUnversionedPlugins() {
+        // 回归 S4：只写在 pluginManagement 里的 3.8.1 / 2.22.2 曾被漏报。
+        String managedOnly = """
+                <project>
+                  <build>
+                    <pluginManagement>
+                      <plugins>
+                        <plugin>
+                          <groupId>org.apache.maven.plugins</groupId>
+                          <artifactId>maven-compiler-plugin</artifactId>
+                          <version>3.8.1</version>
+                        </plugin>
+                        <plugin>
+                          <groupId>org.apache.maven.plugins</groupId>
+                          <artifactId>maven-surefire-plugin</artifactId>
+                          <version>2.22.2</version>
+                        </plugin>
+                      </plugins>
+                    </pluginManagement>
+                  </build>
+                </project>
+                """;
+        List<Finding> managed = pom("JDK-019", managedOnly);
+        assertOnly(managed, "JDK-019", 2);
+        assertEquals(List.of(5, 10), lines(managed));
+        assertTrue(managed.get(0).message().contains("3.8.1 (pluginManagement)"), managed.get(0).message());
+        assertTrue(managed.get(1).message().contains("2.22.2 (pluginManagement)"), managed.get(1).message());
+
+        String declaredWithoutVersion = managedOnly.replace("</build>", """
+                      <plugins>
+                        <plugin>
+                          <groupId>org.apache.maven.plugins</groupId>
+                          <artifactId>maven-compiler-plugin</artifactId>
+                        </plugin>
+                        <plugin>
+                          <groupId>org.apache.maven.plugins</groupId>
+                          <artifactId>maven-surefire-plugin</artifactId>
+                        </plugin>
+                      </plugins>
+                    </build>""");
+        List<Finding> referenced = pom("JDK-019", declaredWithoutVersion);
+        assertOnly(referenced, "JDK-019", 2);
+        assertEquals(List.of(5, 10), lines(referenced), "reported once at the pluginManagement version definition, not again at the unversioned plugin");
+
+        String modern = managedOnly.replace("3.8.1", "3.13.0").replace("2.22.2", "3.5.3");
+        assertNone(pom("JDK-019", modern));
+
+        String placeholder = managedOnly.replace("3.8.1", "${compiler.version}").replace("2.22.2", "${surefire.version}");
+        assertNone(pom("JDK-019", placeholder), "unresolved plugin placeholders are unknown, not false positives");
+    }
+
+    @Test
     void dockerBaseImagesBelowJdk21_areP1AndMismatchedBuild_isP0() {
         String dockerfile = """
                 FROM maven:3.8-eclipse-temurin-11 AS build

@@ -118,6 +118,8 @@ class GradleGoldenSampleTest {
         assertEquals(1, perRule.get("SB4-026").size());
         assertEquals(1, perRule.get("SB4-012").size());
         // rules that must stay silent on this fixture
+        assertFalse(perRule.containsKey("SB4-036"), "@Transactional methods in the fixture make no remote calls");
+        assertFalse(perRule.containsKey("SB4-037"), "application.yml explicitly sets spring.jpa.open-in-view=false");
         assertFalse(perRule.containsKey("SB4-032"), "the Spring Boot Gradle plugin enables -parameters");
         assertFalse(perRule.containsKey("SB4-004"), "no hateoas starter");
         assertFalse(perRule.containsKey("SB4-005"), "json-path is declared for tests");
@@ -131,7 +133,7 @@ class GradleGoldenSampleTest {
         assertEquals(20, result.counts().get(Severity.P0));
         assertEquals(24, result.counts().get(Severity.P1));
         assertEquals(5, result.counts().get(Severity.P2));
-        assertEquals(55, result.ruleCount());
+        assertEquals(57, result.ruleCount());
         for (int i = 1; i < result.findings().size(); i++) {
             Finding previous = result.findings().get(i - 1);
             Finding current = result.findings().get(i);
@@ -176,7 +178,7 @@ class GradleGoldenSampleTest {
         assertEquals(15, sb4.counts().get(Severity.P0));
         assertEquals(16, sb4.counts().get(Severity.P1));
         assertEquals(2, sb4.counts().get(Severity.P2));
-        assertEquals(35, sb4.ruleCount());
+        assertEquals(37, sb4.ruleCount());
         assertEquals(jdk.findings().size() + sb4.findings().size(), all.findings().size());
         for (Finding finding : jdk.findings()) {
             assertTrue(finding.rule().id().startsWith("JDK-"), finding.rule().id());
@@ -191,7 +193,7 @@ class GradleGoldenSampleTest {
         ScanResult result = scan(ScanProfile.ALL);
         String committedJson = Files.readString(EXPECTED.resolve("findings.json"), StandardCharsets.UTF_8);
         assertEquals(stripVolatile(committedJson), stripVolatile(JsonRenderer.render(result)));
-        assertTrue(committedJson.contains("\"toolVersion\": \"0.3.0\""));
+        assertTrue(committedJson.contains("\"toolVersion\": \"0.3.1\""));
         assertTrue(committedJson.contains("\"file\": \"build.gradle.kts\""));
         assertEquals(Files.readString(EXPECTED.resolve(ReportFormat.SARIF.fileName()), StandardCharsets.UTF_8).replaceAll("\"endTimeUtc\": \"[^\"]*\"", ""),
                 SarifRenderer.render(result).replaceAll("\"endTimeUtc\": \"[^\"]*\"", ""));

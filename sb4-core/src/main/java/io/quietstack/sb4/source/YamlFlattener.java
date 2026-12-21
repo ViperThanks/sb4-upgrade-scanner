@@ -2,8 +2,6 @@ package io.quietstack.sb4.source;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Flattens a Spring Boot YAML document into dotted property keys with line numbers. It supports the subset
@@ -14,8 +12,6 @@ public final class YamlFlattener {
     /** A flattened key/value pair. */
     public record Entry(String key, String value, int line) {
     }
-
-    private static final Pattern KEY_VALUE = Pattern.compile("^([^:#\\s][^:#]*?)\\s*:(?:\\s+(.*))?$");
 
     private YamlFlattener() {
     }
@@ -46,12 +42,13 @@ public final class YamlFlattener {
             } else if (body.equals("-")) {
                 continue;
             }
-            Matcher matcher = KEY_VALUE.matcher(body);
-            if (!matcher.matches()) {
+            // 线性扫描切分 "key: value"：旧正则 "^([^:#\\s][^:#]*?)\\s*:..." 在无冒号的长行上会二次回溯（O(n·w)）导致扫描挂死
+            String[] pair = splitKeyValue(body);
+            if (pair == null) {
                 continue;
             }
-            String key = unquote(matcher.group(1).trim());
-            String value = matcher.group(2);
+            String key = unquote(pair[0].trim());
+            String value = pair[1];
             while (!stack.isEmpty() && (Integer) stack.get(stack.size() - 1)[0] >= effectiveIndent) {
                 stack.remove(stack.size() - 1);
             }
@@ -67,6 +64,49 @@ public final class YamlFlattener {
             }
         }
         return entries;
+    }
+
+    /**
+     * Splits one YAML line into {@code [key, value]} (value is null when empty), or returns null when the line is not
+     * a key/value pair. Equivalent to the old regex {@code ^([^:#\s][^:#]*?)\s*:(?:\s+(.*))?$}: the first character
+     * may not be whitespace, {@code :} or {@code #}, no {@code #} may precede the colon, and a non-empty value must
+     * start with whitespace.
+     */
+    private static String[] splitKeyValue(String body) {
+        if (body.isEmpty()) {
+            return null;
+        }
+        char first = body.charAt(0);
+        if (first == ':' || first == '#' || Character.isWhitespace(first)) {
+            return null;
+        }
+        int colon = -1;
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            if (c == '#') {
+                return null;
+            }
+            if (c == ':') {
+                colon = i;
+                break;
+            }
+        }
+        if (colon < 0) {
+            return null;
+        }
+        String key = body.substring(0, colon);
+        String rest = body.substring(colon + 1);
+        if (rest.isEmpty()) {
+            return new String[] {key, null};
+        }
+        if (!Character.isWhitespace(rest.charAt(0))) {
+            return null;
+        }
+        int valueStart = 1;
+        while (valueStart < rest.length() && Character.isWhitespace(rest.charAt(valueStart))) {
+            valueStart++;
+        }
+        return new String[] {key, rest.substring(valueStart)};
     }
 
     /** Cuts a {@code #} comment that starts the line or follows whitespace, honouring quotes (shared with the JDK launch-file rules). */

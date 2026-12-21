@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * Repository-level facts that rules need beyond a single file: declared dependencies (Maven and Gradle), Boot
- * parent / plugin version, compiler {@code -parameters} flag, virtual-thread and HikariCP settings.
+ * parent / plugin version, compiler {@code -parameters} flag, virtual-thread and HikariCP settings, and the
+ * interface names annotated with {@code @FeignClient}/{@code @HttpExchange} for SB4-036's 1-hop remote calls.
  */
 public final class ProjectFacts {
     private final List<PomModel> poms;
@@ -31,6 +32,8 @@ public final class ProjectFacts {
     private final int javaFileCount;
     private final int totalLines;
     private final String configFileForProjectFindings;
+    /** Simple names of repository interfaces annotated with {@code @FeignClient} / {@code @HttpExchange}, used by SB4-036. */
+    private final Set<String> remoteClientInterfaces;
 
     /** Maven-only project (convenience for tests and embedders). */
     public ProjectFacts(List<PomModel> poms, List<ConfigEntry> configEntries, Set<String> javaImports,
@@ -40,6 +43,13 @@ public final class ProjectFacts {
 
     public ProjectFacts(List<PomModel> poms, List<GradleModel> gradle, List<ConfigEntry> configEntries,
                         Set<String> javaImports, int javaFileCount, int totalLines, String configFileForProjectFindings) {
+        this(poms, gradle, configEntries, javaImports, Set.of(), javaFileCount, totalLines, configFileForProjectFindings);
+    }
+
+    /** Full constructor carrying the @FeignClient/@HttpExchange interface names; the 7-argument overload uses an empty set for compatibility. */
+    public ProjectFacts(List<PomModel> poms, List<GradleModel> gradle, List<ConfigEntry> configEntries,
+                        Set<String> javaImports, Set<String> remoteClientInterfaces, int javaFileCount, int totalLines,
+                        String configFileForProjectFindings) {
         this.poms = List.copyOf(poms);
         this.gradle = List.copyOf(gradle);
         Map<String, BuildModel> byPath = new LinkedHashMap<>();
@@ -163,6 +173,7 @@ public final class ProjectFacts {
         this.javaFileCount = javaFileCount;
         this.totalLines = totalLines;
         this.configFileForProjectFindings = configFileForProjectFindings;
+        this.remoteClientInterfaces = Set.copyOf(remoteClientInterfaces);
     }
 
     private static String firstNonEmpty(String preferred, String fallback) {
@@ -320,5 +331,10 @@ public final class ProjectFacts {
 
     public String configFileForProjectFindings() {
         return configFileForProjectFindings;
+    }
+
+    /** Simple names of interfaces annotated with @FeignClient or @HttpExchange (for example InventoryClient). */
+    public Set<String> remoteClientInterfaces() {
+        return remoteClientInterfaces;
     }
 }

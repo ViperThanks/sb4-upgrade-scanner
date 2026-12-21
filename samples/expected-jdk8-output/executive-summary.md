@@ -1,6 +1,6 @@
 # Executive Summary — Spring Boot 4 Readiness
 
-Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-19T19:29:51.051351Z · Tool: sb4-upgrade-scanner 0.3.0 · Rules: 55 (profile: all) · Facts verified on: 2026-12-19
+Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-21T04:13:37.040180Z · Tool: sb4-upgrade-scanner 0.3.1 · Rules: 57 (profile: all) · Facts verified on: 2026-12-19
 
 ## Verdict
 
@@ -12,8 +12,8 @@ Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-19T19:29:51.051
 |---|---|---|
 | P0 | 47 | Compile failure or context cannot start |
 | P1 | 59 | Compiles, but runtime behaviour changes |
-| P2 | 11 | Maintenance risk or deprecated API |
-| **Total** | **117** | across 18 files |
+| P2 | 12 | Maintenance risk or deprecated API |
+| **Total** | **118** | across 18 files |
 
 ## P0 blockers (by rule)
 
@@ -31,8 +31,8 @@ Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-19T19:29:51.051
 
 ## Effort estimate
 
-- Findings effort: 40.1 h · module overhead: 4.0 h (1 module(s)) · regression guards: 46.0 h (23 guards) · CI wave: 8.0 h
-- Subtotal 98.1 h × 1.2 contingency ÷ 8 h/person-day
+- Findings effort: 40.2 h · module overhead: 4.0 h (1 module(s)) · regression guards: 46.0 h (23 guards) · CI wave: 8.0 h
+- Subtotal 98.2 h × 1.2 contingency ÷ 8 h/person-day
 - **14.7 person-days** (range 13.2–16.9), excluding product decisions and code review
 
 ## Remediation waves
@@ -51,7 +51,7 @@ Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-19T19:29:51.051
 |---|---|---|---|---|
 | Starters & packaging | 0 | 1 | 0 | W2 |
 | Testing | 2 | 0 | 0 | W2 |
-| Hibernate 7 / JPA | 0 | 0 | 2 | W1 |
+| Hibernate 7 / JPA | 0 | 0 | 3 | W1 |
 | Jakarta EE 11 | 0 | 7 | 0 | W1 |
 | JDK 8 → 21/25 runtime | 45 | 50 | 8 | W1 |
 | Configuration properties | 0 | 1 | 0 | W1 |
@@ -76,7 +76,7 @@ Scan target: `samples/jdk8-legacy-service` · Generated: 2026-12-19T19:29:51.051
 | `src/main/java/com/example/billing/util/FieldAccessor.java` | 0 | 1 | 0 |
 | `src/main/java/com/example/billing/web/InvoiceController.java` | 0 | 1 | 3 |
 | `src/main/resources/META-INF/spring.factories` | 1 | 0 | 0 |
-| `src/main/resources/application.yml` | 0 | 1 | 2 |
+| `src/main/resources/application.yml` | 0 | 1 | 3 |
 | `src/test/java/com/example/billing/service/InvoiceServiceTest.java` | 2 | 1 | 0 |
 | `start.sh` | 11 | 2 | 0 |
 

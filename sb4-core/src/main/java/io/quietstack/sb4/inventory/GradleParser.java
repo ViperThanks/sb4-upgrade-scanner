@@ -30,6 +30,7 @@ public final class GradleParser {
     /** {@code libs.xxx.yyy} alone on a continuation line of a multi-line call. */
     private static final Pattern ALIAS_ARGUMENT = Pattern.compile("^\\s*libs\\.((?!plugins\\.)[\\w.-]+)\\s*$");
     /** Longest argument list a multi-line call may span (IntelliJ / ktlint never produce more). */
+    // shortcut: ≤12 行, 超出即漏报; 升级触发: 出现 ktlint 之外的格式器
     private static final int MAX_CONTINUATION_LINES = 12;
     private static final Pattern CALL = Pattern.compile("^\\s*([A-Za-z_]\\w*)\\s*(\\(?)(.*)$");
     private static final Pattern STRING_LITERAL = Pattern.compile("([\"'])([^\"']+)\\1");
@@ -70,7 +71,11 @@ public final class GradleParser {
         return session.run();
     }
 
-    /** Major Java version of a Gradle expression such as {@code JavaVersion.VERSION_1_8}, {@code '1.8'}, {@code 17}, {@code JavaLanguageVersion.of(21)}. */
+    /**
+     * Major Java version of a Gradle expression such as {@code JavaVersion.VERSION_1_8}, {@code '1.8'}, {@code 17},
+     * {@code JavaLanguageVersion.of(21)}; overflowing numbers such as {@code jvmToolchain(99999999999)} are treated as
+     * unknown (null) instead of throwing.
+     */
     static Integer majorOf(String expression) {
         if (expression == null) {
             return null;
@@ -78,22 +83,35 @@ public final class GradleParser {
         String e = expression.trim();
         Matcher version1 = Pattern.compile("VERSION_1_(\\d+)").matcher(e);
         if (version1.find()) {
-            return Integer.valueOf(version1.group(1));
+            return parseMajor(version1.group(1));
         }
         Matcher version = Pattern.compile("VERSION_(\\d+)").matcher(e);
         if (version.find()) {
-            return Integer.valueOf(version.group(1));
+            return parseMajor(version.group(1));
         }
         Matcher of = Pattern.compile("(?:of|toVersion)\\(\\s*[\"']?(\\d+)").matcher(e);
         if (of.find()) {
-            return Integer.valueOf(of.group(1));
+            return parseMajor(of.group(1));
         }
         String unquoted = BuildScriptText.unquote(e);
         Matcher major = MAJOR.matcher(unquoted);
         if (major.matches()) {
-            return Integer.valueOf(major.group(1) != null ? major.group(1) : major.group(2));
+            return parseMajor(major.group(1) != null ? major.group(1) : major.group(2));
         }
         return null;
+    }
+
+    /** Parses a major version: more than 9 digits or an Integer overflow yields null (unknown) instead of an exception. */
+    private static Integer parseMajor(String digits) {
+        if (digits == null || digits.isEmpty() || digits.length() > 9) {
+            return null;
+        }
+        try {
+            // 超长版本号（如 99999999999）视为非法版本号返回 null，不能让 NumberFormatException 中止整次扫描
+            return Integer.valueOf(digits);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** Splits {@code g:a:v} / {@code g:a:v:classifier@ext} into group, artifact and version (version may be null). */

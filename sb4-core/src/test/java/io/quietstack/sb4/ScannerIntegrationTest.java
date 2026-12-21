@@ -76,6 +76,8 @@ class ScannerIntegrationTest {
         assertEquals(3, perRule.get("SB4-029"), "synchronized method + block + allow-pool-suspension");
         assertEquals(3, perRule.get("SB4-030"), "ThreadLocal set/remove, static SimpleDateFormat, MDC.put");
         assertEquals(2, perRule.get("SB4-031"), "fixed platform pool + task.execution.pool.size");
+        assertEquals(1, perRule.get("SB4-036"), "@Transactional InventoryClient.stock calls RestTemplate");
+        assertEquals(1, perRule.get("SB4-037"), "data-jpa without spring.jpa.open-in-view=false");
         assertEquals(1, perRule.get("SB4-034"), "direct spring-boot-autoconfigure dependency");
         assertEquals(1, perRule.get("SB4-001"), "starter-web rename");
         assertEquals(1, perRule.get("SB4-002"), "starter-json rename");
@@ -95,11 +97,13 @@ class ScannerIntegrationTest {
         assertFalse(perRule.containsKey("JDK-001"), "no spring.factories in the fixture");
         assertFalse(perRule.containsKey("JDK-002"), "no Dockerfile or launch script");
         assertFalse(perRule.containsKey("JDK-019"), "Boot parent manages current plugins, release 17");
-        assertEquals(92, result.findings().size(), "total findings on the golden sample (88 Boot 4 + 4 JDK)");
+        assertTrue(result.findings().stream().anyMatch(f -> f.rule().id().equals("SB4-036") && f.line() == 17
+                && f.file().equals("src/main/java/com/example/orders/service/InventoryClient.java")));
+        assertEquals(94, result.findings().size(), "total findings on the golden sample (88 Boot 4 + 2 new + 4 JDK)");
         assertEquals(37, result.counts().get(Severity.P0));
-        assertEquals(46, result.counts().get(Severity.P1));
-        assertEquals(9, result.counts().get(Severity.P2));
-        assertEquals(55, result.ruleCount());
+        assertEquals(47, result.counts().get(Severity.P1));
+        assertEquals(10, result.counts().get(Severity.P2));
+        assertEquals(57, result.ruleCount());
         assertEquals(ScanProfile.ALL, result.profile());
 
         // deterministic ordering and numbering
@@ -158,11 +162,11 @@ class ScannerIntegrationTest {
     void sb4ProfileReproducesTheBoot4OnlyNumbersAndJdkProfileOnlyJdkRules() throws IOException {
         Scanner scanner = new Scanner(RuleCatalog.all(), Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC));
         ScanResult sb4 = scanner.scan(SAMPLE, DISPLAY_TARGET, ScanProfile.SB4);
-        assertEquals(88, sb4.findings().size());
+        assertEquals(90, sb4.findings().size());
         assertEquals(37, sb4.counts().get(Severity.P0));
-        assertEquals(44, sb4.counts().get(Severity.P1));
-        assertEquals(7, sb4.counts().get(Severity.P2));
-        assertEquals(35, sb4.ruleCount());
+        assertEquals(45, sb4.counts().get(Severity.P1));
+        assertEquals(8, sb4.counts().get(Severity.P2));
+        assertEquals(37, sb4.ruleCount());
         assertEquals(ScanProfile.SB4, sb4.profile());
         for (Finding finding : sb4.findings()) {
             assertTrue(finding.rule().id().startsWith("SB4-"), finding.rule().id());
