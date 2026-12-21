@@ -1,16 +1,16 @@
 {
   "schema": "sb4-scan/v1",
   "tool": "sb4-upgrade-scanner",
-  "toolVersion": "0.3.0",
-  "generatedAt": "2026-12-19T19:29:50.873156Z",
+  "toolVersion": "0.3.1",
+  "generatedAt": "2026-12-21T04:13:36.859889Z",
   "factsVerifiedOn": "2026-12-19",
   "target": "samples/boot32-vulnerable",
   "profile": "all",
-  "ruleCount": 55,
+  "ruleCount": 57,
   "project": {
     "modules": 1,
     "javaFiles": 15,
-    "linesScanned": 556,
+    "linesScanned": 558,
     "bootParentVersion": "3.2.12",
     "javaRelease": "17",
     "virtualThreadsEnabled": true,
@@ -20,19 +20,19 @@
   },
   "counts": {
     "P0": 37,
-    "P1": 46,
-    "P2": 9,
-    "total": 92
+    "P1": 47,
+    "P2": 10,
+    "total": 94
   },
   "estimate": {
-    "personDaysLow": 13.1,
-    "personDaysMostLikely": 14.6,
-    "personDaysHigh": 16.8,
-    "findingsHours": 27.5,
+    "personDaysLow": 13.5,
+    "personDaysMostLikely": 15,
+    "personDaysHigh": 17.3,
+    "findingsHours": 28.1,
     "moduleOverheadHours": 4,
-    "regressionGuardHours": 58,
+    "regressionGuardHours": 60,
     "ciWaveHours": 8,
-    "regressionGuards": 29,
+    "regressionGuards": 30,
     "contingencyMultiplier": 1.2
   },
   "findings": [
@@ -869,7 +869,7 @@
       "severity": "P1",
       "category": "jackson",
       "file": "src/main/java/com/example/orders/service/InventoryClient.java",
-      "line": 17,
+      "line": 19,
       "snippet": "} catch (JsonProcessingException e) {",
       "message": "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException",
       "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
@@ -883,7 +883,7 @@
       "severity": "P1",
       "category": "jackson",
       "file": "src/main/java/com/example/orders/service/InventoryClient.java",
-      "line": 22,
+      "line": 24,
       "snippet": "private JsonNode parse(String body) throws JsonProcessingException {",
       "message": "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException",
       "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
@@ -1200,6 +1200,20 @@
     },
     {
       "id": "F-00084",
+      "ruleId": "SB4-036",
+      "ruleName": "transactional-remote-call",
+      "severity": "P1",
+      "category": "persistence",
+      "file": "src/main/java/com/example/orders/service/InventoryClient.java",
+      "line": 17,
+      "snippet": "String body = restTemplate.getForObject(\"https://inventory.example.com/stock/{sku}\", String.class, sku);",
+      "message": "@Transactional method 'stock' calls restTemplate.getForObject() (RestTemplate) inside the transaction: the JDBC connection, row locks and pending writes stay open across the network round trip (connection-pool exhaustion, transaction timeout, rollback/write skew after the remote side already acted) — move the remote call outside the transaction boundary or run it after commit",
+      "remediation": "Move the remote call outside the transaction boundary: perform the HTTP/Feign/messaging call before opening the transaction or after commit (e.g. @TransactionalEventListener(phase = AFTER_COMMIT)), keep only database work inside @Transactional, and configure a transaction timeout. Holding a JDBC connection and row locks across network I/O causes pool exhaustion, long-held locks and rollback/write skew after the remote side has acted.",
+      "estimatedHours": 0.5,
+      "recipe": null
+    },
+    {
+      "id": "F-00085",
       "ruleId": "JDK-018",
       "ruleName": "legacy-date-formatting",
       "severity": "P2",
@@ -1213,7 +1227,7 @@
       "recipe": null
     },
     {
-      "id": "F-00085",
+      "id": "F-00086",
       "ruleId": "JDK-018",
       "ruleName": "legacy-date-formatting",
       "severity": "P2",
@@ -1227,7 +1241,7 @@
       "recipe": null
     },
     {
-      "id": "F-00086",
+      "id": "F-00087",
       "ruleId": "SB4-006",
       "ruleName": "actuator-package-split",
       "severity": "P2",
@@ -1241,7 +1255,7 @@
       "recipe": "org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0"
     },
     {
-      "id": "F-00087",
+      "id": "F-00088",
       "ruleId": "SB4-006",
       "ruleName": "actuator-package-split",
       "severity": "P2",
@@ -1255,7 +1269,7 @@
       "recipe": "org.openrewrite.java.spring.boot4.UpgradeSpringBoot_4_0"
     },
     {
-      "id": "F-00088",
+      "id": "F-00089",
       "ruleId": "SB4-026",
       "ruleName": "jpa-deprecated-properties",
       "severity": "P2",
@@ -1269,7 +1283,7 @@
       "recipe": "io.quietstack.sb4recipes.sb4-hibernate-7"
     },
     {
-      "id": "F-00089",
+      "id": "F-00090",
       "ruleId": "SB4-026",
       "ruleName": "jpa-deprecated-properties",
       "severity": "P2",
@@ -1283,7 +1297,7 @@
       "recipe": "io.quietstack.sb4recipes.sb4-hibernate-7"
     },
     {
-      "id": "F-00090",
+      "id": "F-00091",
       "ruleId": "SB4-026",
       "ruleName": "jpa-deprecated-properties",
       "severity": "P2",
@@ -1297,7 +1311,7 @@
       "recipe": "io.quietstack.sb4recipes.sb4-hibernate-7"
     },
     {
-      "id": "F-00091",
+      "id": "F-00092",
       "ruleId": "SB4-031",
       "ruleName": "vt-fixed-thread-pool",
       "severity": "P2",
@@ -1311,7 +1325,7 @@
       "recipe": null
     },
     {
-      "id": "F-00092",
+      "id": "F-00093",
       "ruleId": "SB4-031",
       "ruleName": "vt-fixed-thread-pool",
       "severity": "P2",
@@ -1322,6 +1336,20 @@
       "message": "spring.task.execution.pool.size is ignored when virtual threads are enabled; use spring.task.execution.simple.concurrency-limit (or ...scheduling.simple.concurrency-limit) to bound concurrency",
       "remediation": "For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why.",
       "estimatedHours": 0.5,
+      "recipe": null
+    },
+    {
+      "id": "F-00094",
+      "ruleId": "SB4-037",
+      "ruleName": "jpa-open-in-view",
+      "severity": "P2",
+      "category": "persistence",
+      "file": "src/main/resources/application.yml",
+      "line": 1,
+      "snippet": "spring:",
+      "message": "No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties",
+      "remediation": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.",
+      "estimatedHours": 0.1,
       "recipe": null
     }
   ]

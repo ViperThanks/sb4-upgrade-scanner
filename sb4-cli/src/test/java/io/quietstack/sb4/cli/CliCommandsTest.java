@@ -27,7 +27,7 @@ class CliCommandsTest {
         StringWriter out = new StringWriter();
         int code = cli(out, new StringWriter()).execute("--version");
         assertEquals(0, code);
-        assertTrue(out.toString().contains("sb4-upgrade-scanner 0.3.0"));
+        assertTrue(out.toString().contains("sb4-upgrade-scanner 0.3.1"));
 
         StringWriter help = new StringWriter();
         assertEquals(0, cli(help, new StringWriter()).execute("--help"));
@@ -47,12 +47,12 @@ class CliCommandsTest {
         assertEquals(0, cli(table, new StringWriter()).execute("rules"));
         assertTrue(table.toString().contains("SB4-008"));
         assertTrue(table.toString().contains("JDK-010"));
-        assertTrue(table.toString().contains("55 rules (profile all)"));
+        assertTrue(table.toString().contains("57 rules (profile all)"));
         assertTrue(table.toString().contains("jdk"), "categories line names the JDK category");
 
         StringWriter json = new StringWriter();
         assertEquals(0, cli(json, new StringWriter()).execute("rules", "--format", "json"));
-        assertTrue(json.toString().contains("\"ruleCount\": 55"));
+        assertTrue(json.toString().contains("\"ruleCount\": 57"));
 
         StringWriter md = new StringWriter();
         assertEquals(0, cli(md, new StringWriter()).execute("rules", "--format", "md"));
@@ -65,7 +65,7 @@ class CliCommandsTest {
 
         StringWriter jdkJson = new StringWriter();
         assertEquals(0, cli(jdkJson, new StringWriter()).execute("rules", "--format", "json", "--profile", "sb4"));
-        assertTrue(jdkJson.toString().contains("\"ruleCount\": 35"));
+        assertTrue(jdkJson.toString().contains("\"ruleCount\": 37"));
 
         StringWriter bad = new StringWriter();
         StringWriter err = new StringWriter();

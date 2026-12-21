@@ -202,6 +202,32 @@ class ProjectLoaderEdgeCasesTest {
     }
 
     @Test
+    void symbolicLinkAsScanRootIsResolvedInsteadOfSilentlyReturningNoFindings() throws IOException {
+        // 回归 S1：扫描根目录是符号链接时 walkFileTree 按 NOFOLLOW 跳过根，导致静默 0 findings、exit 0。
+        write(dir, "releases/v2.1/pom.xml", "<project><dependencies><dependency><groupId>org.springframework.boot</groupId>"
+                + "<artifactId>spring-boot-starter-undertow</artifactId></dependency></dependencies></project>\n");
+        Path link = Files.createSymbolicLink(dir.resolve("latest"), dir.resolve("releases/v2.1"));
+        ProjectScan project = ProjectLoader.load(link);
+        assertEquals(dir.resolve("releases/v2.1").toRealPath(), project.root());
+        assertEquals(List.of("pom.xml"), project.files().stream().map(SourceFile::relativePath).toList());
+        ScanResult result = scan(link);
+        assertEquals(List.of("SB4-003@1"), keys(result, "pom.xml"));
+        assertTrue(result.unreadable().isEmpty());
+    }
+
+    @Test
+    void overflowingVersionNumbersDegradeToUnknownInsteadOfAbortingTheScan() throws IOException {
+        // 回归 S3：Java/Gradle 版本号整数溢出（NumberFormatException）曾让整次扫描崩溃且不产出 findings.json。
+        write(dir, "pom.xml", "<project><properties><java.version>99999999999</java.version></properties></project>\n");
+        write(dir, "build.gradle", "java { toolchain { languageVersion = JavaLanguageVersion.of(99999999999) } }\n"
+                + "dependencies { implementation(\"org.springframework.boot:spring-boot-starter-web\") }\n");
+        write(dir, "Dockerfile", "FROM openjdk:8u212-jre-alpine\n");
+        ScanResult result = scan(dir);
+        assertEquals(List.of("JDK-019@1"), keys(result, "Dockerfile"), "the image pin is still reported; overflowing pins are unknown, not fatal");
+        assertTrue(result.unreadable().isEmpty());
+    }
+
+    @Test
     void unreadableEntriesAreSkippedListedAndNeverAbortTheScan() throws IOException {
         Path secret = write(dir, "secret/pom.xml", "<project><dependencies><dependency><groupId>org.springframework.boot</groupId>"
                 + "<artifactId>spring-boot-starter-hateoas</artifactId></dependency></dependencies></project>\n");

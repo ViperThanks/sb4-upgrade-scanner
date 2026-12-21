@@ -33,10 +33,10 @@ footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid 
 <body>
 <header>
 <h1>Spring Boot 4 Readiness</h1>
-<div class="meta">Target <code>samples/jdk8-legacy-service</code> · Generated 2026-12-19T19:29:51.051351Z · sb4-upgrade-scanner 0.3.0 · 55 rules · profile all · facts verified on 2026-12-19</div>
+<div class="meta">Target <code>samples/jdk8-legacy-service</code> · Generated 2026-12-21T04:13:37.040180Z · sb4-upgrade-scanner 0.3.1 · 57 rules · profile all · facts verified on 2026-12-19</div>
 <div class="kpi"><div class="kpi-card p0"><b>47</b><span>P0 compile / start</span></div>
 <div class="kpi-card p1"><b>59</b><span>P1 runtime behaviour</span></div>
-<div class="kpi-card p2"><b>11</b><span>P2 maintenance</span></div>
+<div class="kpi-card p2"><b>12</b><span>P2 maintenance</span></div>
 <div class="kpi-card pd"><b>14.7 pd</b><span>person-days (13.2–16.9)</span></div>
 </div>
 </header>
@@ -46,7 +46,7 @@ footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid 
 <table class="heat"><thead><tr><th>Category</th><th>P0</th><th>P1</th><th>P2</th><th>Wave</th></tr></thead><tbody>
 <tr><td>Starters &amp; packaging</td><td class="zero">·</td><td class="sev-p1">1</td><td class="zero">·</td><td>W2</td></tr>
 <tr><td>Testing</td><td class="sev-p0">2</td><td class="zero">·</td><td class="zero">·</td><td>W2</td></tr>
-<tr><td>Hibernate 7 / JPA</td><td class="zero">·</td><td class="zero">·</td><td class="sev-p2">2</td><td>W1</td></tr>
+<tr><td>Hibernate 7 / JPA</td><td class="zero">·</td><td class="zero">·</td><td class="sev-p2">3</td><td>W1</td></tr>
 <tr><td>Jakarta EE 11</td><td class="zero">·</td><td class="sev-p1">7</td><td class="zero">·</td><td>W1</td></tr>
 <tr><td>JDK 8 → 21/25 runtime</td><td class="sev-p0">45</td><td class="sev-p1">50</td><td class="sev-p2">8</td><td>W1</td></tr>
 <tr><td>Configuration properties</td><td class="zero">·</td><td class="sev-p1">1</td><td class="zero">·</td><td>W1</td></tr>
@@ -56,7 +56,7 @@ footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid 
 <section>
 <h2>Findings</h2>
 <nav id="filters" aria-label="Filters"></nav>
-<p class="hint">117 findings · click a severity or category button to filter; click again to clear.</p>
+<p class="hint">118 findings · click a severity or category button to filter; click again to clear.</p>
 <table id="findings"><thead><tr><th>ID</th><th>Sev</th><th>Rule</th><th>Category</th><th>Location</th><th>Message</th><th>Remediation</th><th>h</th></tr></thead><tbody id="rows"></tbody></table>
 <noscript><p>JavaScript is disabled: the findings table needs it. The JSON and Markdown outputs contain the same data.</p></noscript>
 </section>
@@ -1466,6 +1466,18 @@ const FINDINGS = [
     "message": "Shared static SimpleDateFormat/DecimalFormat is not thread-safe; with virtual threads the per-thread-instance fix becomes a memory cost — use DateTimeFormatter (immutable)",
     "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
     "hours": 0.5
+  },
+  {
+    "id": "F-00118",
+    "severity": "P2",
+    "rule": "SB4-037",
+    "category": "persistence",
+    "file": "src/main/resources/application.yml",
+    "line": 1,
+    "snippet": "server:",
+    "message": "No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties",
+    "remediation": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.",
+    "hours": 0.1
   }
 ];
 const RULES = {
@@ -1494,7 +1506,8 @@ const RULES = {
   "SB4-027": "Spring Boot 4 moved or removed this configuration key",
   "JDK-018": "java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8)",
   "SB4-026": "Hibernate/JPA properties that no longer exist or no longer have an effect",
-  "SB4-030": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads"
+  "SB4-030": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads",
+  "SB4-037": "spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering)"
 };
 const state = {sev: new Set(["P0","P1","P2"]), category: "all"};
 const CATEGORIES = [...new Set(FINDINGS.map(f => f.category))].sort();

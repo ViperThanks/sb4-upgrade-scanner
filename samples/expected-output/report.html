@@ -33,11 +33,11 @@ footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid 
 <body>
 <header>
 <h1>Spring Boot 4 Readiness</h1>
-<div class="meta">Target <code>samples/boot32-vulnerable</code> · Generated 2026-12-19T19:29:50.873156Z · sb4-upgrade-scanner 0.3.0 · 55 rules · profile all · facts verified on 2026-12-19</div>
+<div class="meta">Target <code>samples/boot32-vulnerable</code> · Generated 2026-12-21T04:13:36.859889Z · sb4-upgrade-scanner 0.3.1 · 57 rules · profile all · facts verified on 2026-12-19</div>
 <div class="kpi"><div class="kpi-card p0"><b>37</b><span>P0 compile / start</span></div>
-<div class="kpi-card p1"><b>46</b><span>P1 runtime behaviour</span></div>
-<div class="kpi-card p2"><b>9</b><span>P2 maintenance</span></div>
-<div class="kpi-card pd"><b>14.6 pd</b><span>person-days (13.1–16.8)</span></div>
+<div class="kpi-card p1"><b>47</b><span>P1 runtime behaviour</span></div>
+<div class="kpi-card p2"><b>10</b><span>P2 maintenance</span></div>
+<div class="kpi-card pd"><b>15.0 pd</b><span>person-days (13.5–17.3)</span></div>
 </div>
 </header>
 <main>
@@ -48,7 +48,7 @@ footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid 
 <tr><td>Jackson 3</td><td class="sev-p0">10</td><td class="sev-p1">18</td><td class="zero">·</td><td>W2</td></tr>
 <tr><td>Spring Security 7</td><td class="sev-p0">19</td><td class="sev-p1">3</td><td class="zero">·</td><td>W3</td></tr>
 <tr><td>Testing</td><td class="sev-p0">7</td><td class="sev-p1">2</td><td class="zero">·</td><td>W2</td></tr>
-<tr><td>Hibernate 7 / JPA</td><td class="zero">·</td><td class="sev-p1">2</td><td class="sev-p2">3</td><td>W1</td></tr>
+<tr><td>Hibernate 7 / JPA</td><td class="zero">·</td><td class="sev-p1">3</td><td class="sev-p2">4</td><td>W1</td></tr>
 <tr><td>JDK 8 → 21/25 runtime</td><td class="zero">·</td><td class="sev-p1">2</td><td class="sev-p2">2</td><td>W1</td></tr>
 <tr><td>Configuration properties</td><td class="zero">·</td><td class="sev-p1">8</td><td class="zero">·</td><td>W1</td></tr>
 <tr><td>Virtual threads &amp; Java 25</td><td class="zero">·</td><td class="sev-p1">7</td><td class="sev-p2">2</td><td>W4</td></tr>
@@ -57,7 +57,7 @@ footer{padding:12px 28px;color:var(--muted);font-size:12px;border-top:1px solid 
 <section>
 <h2>Findings</h2>
 <nav id="filters" aria-label="Filters"></nav>
-<p class="hint">92 findings · click a severity or category button to filter; click again to clear.</p>
+<p class="hint">94 findings · click a severity or category button to filter; click again to clear.</p>
 <table id="findings"><thead><tr><th>ID</th><th>Sev</th><th>Rule</th><th>Category</th><th>Location</th><th>Message</th><th>Remediation</th><th>h</th></tr></thead><tbody id="rows"></tbody></table>
 <noscript><p>JavaScript is disabled: the findings table needs it. The JSON and Markdown outputs contain the same data.</p></noscript>
 </section>
@@ -778,7 +778,7 @@ const FINDINGS = [
     "rule": "SB4-014",
     "category": "jackson",
     "file": "src/main/java/com/example/orders/service/InventoryClient.java",
-    "line": 17,
+    "line": 19,
     "snippet": "} catch (JsonProcessingException e) {",
     "message": "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException",
     "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
@@ -790,7 +790,7 @@ const FINDINGS = [
     "rule": "SB4-014",
     "category": "jackson",
     "file": "src/main/java/com/example/orders/service/InventoryClient.java",
-    "line": 22,
+    "line": 24,
     "snippet": "private JsonNode parse(String body) throws JsonProcessingException {",
     "message": "JsonProcessingException is a checked Jackson 2 exception; Jackson 3 throws unchecked tools.jackson.core.JacksonException",
     "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
@@ -1062,6 +1062,18 @@ const FINDINGS = [
   },
   {
     "id": "F-00084",
+    "severity": "P1",
+    "rule": "SB4-036",
+    "category": "persistence",
+    "file": "src/main/java/com/example/orders/service/InventoryClient.java",
+    "line": 17,
+    "snippet": "String body = restTemplate.getForObject(\"https://inventory.example.com/stock/{sku}\", String.class, sku);",
+    "message": "@Transactional method 'stock' calls restTemplate.getForObject() (RestTemplate) inside the transaction: the JDBC connection, row locks and pending writes stay open across the network round trip (connection-pool exhaustion, transaction timeout, rollback/write skew after the remote side already acted) — move the remote call outside the transaction boundary or run it after commit",
+    "remediation": "Move the remote call outside the transaction boundary: perform the HTTP/Feign/messaging call before opening the transaction or after commit (e.g. @TransactionalEventListener(phase = AFTER_COMMIT)), keep only database work inside @Transactional, and configure a transaction timeout. Holding a JDBC connection and row locks across network I/O causes pool exhaustion, long-held locks and rollback/write skew after the remote side has acted.",
+    "hours": 0.5
+  },
+  {
+    "id": "F-00085",
     "severity": "P2",
     "rule": "JDK-018",
     "category": "jdk",
@@ -1073,7 +1085,7 @@ const FINDINGS = [
     "hours": 0.3
   },
   {
-    "id": "F-00085",
+    "id": "F-00086",
     "severity": "P2",
     "rule": "JDK-018",
     "category": "jdk",
@@ -1085,7 +1097,7 @@ const FINDINGS = [
     "hours": 0.3
   },
   {
-    "id": "F-00086",
+    "id": "F-00087",
     "severity": "P2",
     "rule": "SB4-006",
     "category": "starters",
@@ -1097,7 +1109,7 @@ const FINDINGS = [
     "hours": 0.05
   },
   {
-    "id": "F-00087",
+    "id": "F-00088",
     "severity": "P2",
     "rule": "SB4-006",
     "category": "starters",
@@ -1109,7 +1121,7 @@ const FINDINGS = [
     "hours": 0.05
   },
   {
-    "id": "F-00088",
+    "id": "F-00089",
     "severity": "P2",
     "rule": "SB4-026",
     "category": "persistence",
@@ -1121,7 +1133,7 @@ const FINDINGS = [
     "hours": 0.1
   },
   {
-    "id": "F-00089",
+    "id": "F-00090",
     "severity": "P2",
     "rule": "SB4-026",
     "category": "persistence",
@@ -1133,7 +1145,7 @@ const FINDINGS = [
     "hours": 0.1
   },
   {
-    "id": "F-00090",
+    "id": "F-00091",
     "severity": "P2",
     "rule": "SB4-026",
     "category": "persistence",
@@ -1145,7 +1157,7 @@ const FINDINGS = [
     "hours": 0.1
   },
   {
-    "id": "F-00091",
+    "id": "F-00092",
     "severity": "P2",
     "rule": "SB4-031",
     "category": "virtual-threads",
@@ -1157,7 +1169,7 @@ const FINDINGS = [
     "hours": 0.5
   },
   {
-    "id": "F-00092",
+    "id": "F-00093",
     "severity": "P2",
     "rule": "SB4-031",
     "category": "virtual-threads",
@@ -1167,6 +1179,18 @@ const FINDINGS = [
     "message": "spring.task.execution.pool.size is ignored when virtual threads are enabled; use spring.task.execution.simple.concurrency-limit (or ...scheduling.simple.concurrency-limit) to bound concurrency",
     "remediation": "For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why.",
     "hours": 0.5
+  },
+  {
+    "id": "F-00094",
+    "severity": "P2",
+    "rule": "SB4-037",
+    "category": "persistence",
+    "file": "src/main/resources/application.yml",
+    "line": 1,
+    "snippet": "spring:",
+    "message": "No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties",
+    "remediation": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.",
+    "hours": 0.1
   }
 ];
 const RULES = {
@@ -1199,10 +1223,12 @@ const RULES = {
   "SB4-029": "synchronized block or method containing blocking calls (carrier pinning on JDK 21–23; serialized virtual threads everywhere)",
   "SB4-030": "ThreadLocal / MDC / static formatter usage that multiplies memory or leaks context under virtual threads",
   "SB4-034": "Direct dependency on spring-boot-autoconfigure (auto-configuration was split into per-technology modules)",
+  "SB4-036": "@Transactional method (method- or class-level) makes a direct 1-hop remote HTTP / synchronous messaging call inside the transaction",
   "JDK-018": "java.util.Date and shared SimpleDateFormat fields (mutable, not thread-safe, default time zone; tzdb/CLDR data differ from JDK 8)",
   "SB4-006": "Actuator health and metrics types moved to org.springframework.boot.health / org.springframework.boot.micrometer",
   "SB4-026": "Hibernate/JPA properties that no longer exist or no longer have an effect",
-  "SB4-031": "Platform-thread pool used for I/O-bound work while virtual threads are (or will be) enabled"
+  "SB4-031": "Platform-thread pool used for I/O-bound work while virtual threads are (or will be) enabled",
+  "SB4-037": "spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering)"
 };
 const state = {sev: new Set(["P0","P1","P2"]), category: "all"};
 const CATEGORIES = [...new Set(FINDINGS.map(f => f.category))].sort();

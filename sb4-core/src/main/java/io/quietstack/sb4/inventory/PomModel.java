@@ -12,7 +12,7 @@ import java.util.Map;
  * @param packaging       packaging, default {@code jar}
  * @param properties      effective properties (raw values)
  * @param dependencies    dependencies declared at project level and inside profiles
- * @param plugins         build plugins with their flat configuration
+ * @param plugins         build plugins with their flat configuration（含 pluginManagement 条目，由 BuildPlugin.managed 区分）
  * @param modules         module names
  */
 public record PomModel(

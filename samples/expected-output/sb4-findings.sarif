@@ -6,8 +6,8 @@
       "tool": {
         "driver": {
           "name": "sb4-upgrade-scanner",
-          "version": "0.3.0",
-          "semanticVersion": "0.3.0",
+          "version": "0.3.1",
+          "semanticVersion": "0.3.1",
           "informationUri": "https://github.com/ViperThanks/sb4-upgrade-scanner",
           "rules": [
             {
@@ -644,6 +644,27 @@
               }
             },
             {
+              "id": "SB4-036",
+              "name": "transactional-remote-call",
+              "shortDescription": {
+                "text": "@Transactional method (method- or class-level) makes a direct 1-hop remote HTTP / synchronous messaging call inside the transaction"
+              },
+              "fullDescription": {
+                "text": "@Transactional method (method- or class-level) makes a direct 1-hop remote HTTP / synchronous messaging call inside the transaction. Move the remote call outside the transaction boundary: perform the HTTP/Feign/messaging call before opening the transaction or after commit (e.g. @TransactionalEventListener(phase = AFTER_COMMIT)), keep only database work inside @Transactional, and configure a transaction timeout. Holding a JDBC connection and row locks across network I/O causes pool exhaustion, long-held locks and rollback/write skew after the remote side has acted."
+              },
+              "help": {
+                "text": "Move the remote call outside the transaction boundary: perform the HTTP/Feign/messaging call before opening the transaction or after commit (e.g. @TransactionalEventListener(phase = AFTER_COMMIT)), keep only database work inside @Transactional, and configure a transaction timeout. Holding a JDBC connection and row locks across network I/O causes pool exhaustion, long-held locks and rollback/write skew after the remote side has acted."
+              },
+              "helpUri": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "persistence",
+                "unitHours": 0.5
+              }
+            },
+            {
               "id": "JDK-018",
               "name": "legacy-date-formatting",
               "shortDescription": {
@@ -728,6 +749,27 @@
                 "category": "virtual-threads",
                 "unitHours": 0.5
               }
+            },
+            {
+              "id": "SB4-037",
+              "name": "jpa-open-in-view",
+              "shortDescription": {
+                "text": "spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering)"
+              },
+              "fullDescription": {
+                "text": "spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering). Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections."
+              },
+              "help": {
+                "text": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections."
+              },
+              "helpUri": "https://docs.spring.io/spring-boot/how-to/data-access.html#howto.data-access.open-in-view",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "persistence",
+                "unitHours": 0.1
+              }
             }
           ]
         }
@@ -735,10 +777,10 @@
       "invocations": [
         {
           "executionSuccessful": true,
-          "endTimeUtc": "2026-12-19T19:29:50.873156Z",
+          "endTimeUtc": "2026-12-21T04:13:36.859889Z",
           "properties": {
             "profile": "all",
-            "rulesEvaluated": 55
+            "rulesEvaluated": 57
           }
         }
       ],
@@ -2475,13 +2517,13 @@
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
-                  "startLine": 17
+                  "startLine": 19
                 }
               }
             }
           ],
           "partialFingerprints": {
-            "sb4/finding/v1": "SB4-014:src/main/java/com/example/orders/service/InventoryClient.java:17"
+            "sb4/finding/v1": "SB4-014:src/main/java/com/example/orders/service/InventoryClient.java:19"
           },
           "properties": {
             "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
@@ -2504,13 +2546,13 @@
                   "uriBaseId": "%SRCROOT%"
                 },
                 "region": {
-                  "startLine": 22
+                  "startLine": 24
                 }
               }
             }
           ],
           "partialFingerprints": {
-            "sb4/finding/v1": "SB4-014:src/main/java/com/example/orders/service/InventoryClient.java:22"
+            "sb4/finding/v1": "SB4-014:src/main/java/com/example/orders/service/InventoryClient.java:24"
           },
           "properties": {
             "remediation": "Remove throws clauses and catch blocks for the checked exceptions (or catch tools.jackson.core.JacksonException); re-read methods that relied on the checked exception for control flow.",
@@ -3157,8 +3199,37 @@
           }
         },
         {
-          "ruleId": "JDK-018",
+          "ruleId": "SB4-036",
           "ruleIndex": 29,
+          "level": "warning",
+          "message": {
+            "text": "@Transactional method 'stock' calls restTemplate.getForObject() (RestTemplate) inside the transaction: the JDBC connection, row locks and pending writes stay open across the network round trip (connection-pool exhaustion, transaction timeout, rollback/write skew after the remote side already acted) — move the remote call outside the transaction boundary or run it after commit"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/java/com/example/orders/service/InventoryClient.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-036:src/main/java/com/example/orders/service/InventoryClient.java:17"
+          },
+          "properties": {
+            "remediation": "Move the remote call outside the transaction boundary: perform the HTTP/Feign/messaging call before opening the transaction or after commit (e.g. @TransactionalEventListener(phase = AFTER_COMMIT)), keep only database work inside @Transactional, and configure a transaction timeout. Holding a JDBC connection and row locks across network I/O causes pool exhaustion, long-held locks and rollback/write skew after the remote side has acted.",
+            "unitHours": 0.5,
+            "snippet": "String body = restTemplate.getForObject(\"https://inventory.example.com/stock/{sku}\", String.class, sku);"
+          }
+        },
+        {
+          "ruleId": "JDK-018",
+          "ruleIndex": 30,
           "level": "note",
           "message": {
             "text": "static SimpleDateFormat is shared by every thread; the class is not synchronized, so concurrent format() calls corrupt the output — DateTimeFormatter is immutable, or keep a ThreadLocal\u003cSimpleDateFormat\u003e"
@@ -3187,7 +3258,7 @@
         },
         {
           "ruleId": "JDK-018",
-          "ruleIndex": 29,
+          "ruleIndex": 30,
           "level": "note",
           "message": {
             "text": "java.util.Date is mutable and bound to the default time zone: its accessors and toString() depend on the platform zone, and JDK 9+ ships newer tzdb/CLDR data than JDK 8 — use Instant (machine timestamps) or LocalDateTime/ZonedDateTime (java.time)"
@@ -3216,7 +3287,7 @@
         },
         {
           "ruleId": "SB4-006",
-          "ruleIndex": 30,
+          "ruleIndex": 31,
           "level": "note",
           "message": {
             "text": "Import of org.springframework.boot.actuate.health.Health moved to org.springframework.boot.health.contributor.Health"
@@ -3245,7 +3316,7 @@
         },
         {
           "ruleId": "SB4-006",
-          "ruleIndex": 30,
+          "ruleIndex": 31,
           "level": "note",
           "message": {
             "text": "Import of org.springframework.boot.actuate.health.HealthIndicator moved to org.springframework.boot.health.contributor.HealthIndicator"
@@ -3274,7 +3345,7 @@
         },
         {
           "ruleId": "SB4-026",
-          "ruleIndex": 31,
+          "ruleIndex": 32,
           "level": "note",
           "message": {
             "text": "Property spring.jpa.properties.hibernate.transaction.jta_platform=org.hibernate.engine.transaction.jts.platform.internal.JBossAppServerJtaPlatform has no effect with Hibernate 7; remove it"
@@ -3303,7 +3374,7 @@
         },
         {
           "ruleId": "SB4-026",
-          "ruleIndex": 31,
+          "ruleIndex": 32,
           "level": "note",
           "message": {
             "text": "Property spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect has no effect with Hibernate 7; remove it"
@@ -3332,7 +3403,7 @@
         },
         {
           "ruleId": "SB4-026",
-          "ruleIndex": 31,
+          "ruleIndex": 32,
           "level": "note",
           "message": {
             "text": "Property spring.jpa.properties.hibernate.id.new_generator_mappings=false has no effect with Hibernate 7; remove it"
@@ -3361,7 +3432,7 @@
         },
         {
           "ruleId": "SB4-031",
-          "ruleIndex": 32,
+          "ruleIndex": 33,
           "level": "note",
           "message": {
             "text": "Platform-thread executor (Executors.newFixedThreadPool(): I/O-bound tasks here bypass virtual threads and cap concurrency at the pool size"
@@ -3390,7 +3461,7 @@
         },
         {
           "ruleId": "SB4-031",
-          "ruleIndex": 32,
+          "ruleIndex": 33,
           "level": "note",
           "message": {
             "text": "spring.task.execution.pool.size is ignored when virtual threads are enabled; use spring.task.execution.simple.concurrency-limit (or ...scheduling.simple.concurrency-limit) to bound concurrency"
@@ -3415,6 +3486,35 @@
             "remediation": "For I/O-bound tasks use Executors.newVirtualThreadPerTaskExecutor() or set spring.task.execution.simple.concurrency-limit; keep platform pools only for CPU-bound work and document why.",
             "unitHours": 0.5,
             "snippet": "size: 16"
+          }
+        },
+        {
+          "ruleId": "SB4-037",
+          "ruleIndex": 34,
+          "level": "note",
+          "message": {
+            "text": "No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-037:src/main/resources/application.yml:1"
+          },
+          "properties": {
+            "remediation": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.",
+            "unitHours": 0.1,
+            "snippet": "spring:"
           }
         }
       ]

@@ -41,13 +41,13 @@ class ScanCommandTest {
         int code = scan(out, outText, new StringWriter());
         assertEquals(0, code);
         List<String> lines = outText.toString().lines().toList();
-        assertTrue(lines.get(0).startsWith("sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in " + SAMPLE + " [profile=all]"), lines.get(0));
+        assertTrue(lines.get(0).startsWith("sb4scan 0.3.1: 94 findings (P0=37 P1=47 P2=10) in " + SAMPLE + " [profile=all]"), lines.get(0));
         assertTrue(lines.get(0).contains("person-days"));
-        assertTrue(lines.get(0).endsWith("rules=55"), lines.get(0));
-        assertTrue(Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8).contains("\"total\": 92"));
+        assertTrue(lines.get(0).endsWith("rules=57"), lines.get(0));
+        assertTrue(Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8).contains("\"total\": 94"));
         assertTrue(Files.readString(out.resolve("executive-summary.md"), StandardCharsets.UTF_8).contains("## Verdict"));
         assertTrue(Files.readString(out.resolve("report.html"), StandardCharsets.UTF_8).contains("const FINDINGS = ["));
-        assertTrue(Files.readString(out.resolve("findings.md"), StandardCharsets.UTF_8).contains("### F-00092"));
+        assertTrue(Files.readString(out.resolve("findings.md"), StandardCharsets.UTF_8).contains("### F-00094"));
     }
 
     @Test
@@ -55,15 +55,15 @@ class ScanCommandTest {
         Path out = Files.createTempDirectory("sb4-scan-profile");
         StringWriter sb4 = new StringWriter();
         assertEquals(0, scan(out, sb4, new StringWriter(), "--profile", "sb4", "--quiet"));
-        assertTrue(sb4.toString().startsWith("sb4scan 0.3.0: 88 findings (P0=37 P1=44 P2=7) in " + SAMPLE + " [profile=sb4]"), sb4.toString());
-        assertTrue(sb4.toString().trim().endsWith("rules=35"), sb4.toString());
+        assertTrue(sb4.toString().startsWith("sb4scan 0.3.1: 90 findings (P0=37 P1=45 P2=8) in " + SAMPLE + " [profile=sb4]"), sb4.toString());
+        assertTrue(sb4.toString().trim().endsWith("rules=37"), sb4.toString());
         String sb4Json = Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8);
         assertTrue(sb4Json.contains("\"profile\": \"sb4\""));
         assertFalse(sb4Json.contains("JDK-"), "focused Boot 4 profile must not emit JDK findings");
 
         StringWriter jdk = new StringWriter();
         assertEquals(0, scan(LEGACY, out, jdk, new StringWriter(), "--profile", "jdk8-to-25", "--quiet"));
-        assertTrue(jdk.toString().startsWith("sb4scan 0.3.0: 103 findings (P0=45 P1=50 P2=8) in " + LEGACY + " [profile=jdk8-to-25]"), jdk.toString());
+        assertTrue(jdk.toString().startsWith("sb4scan 0.3.1: 103 findings (P0=45 P1=50 P2=8) in " + LEGACY + " [profile=jdk8-to-25]"), jdk.toString());
         assertTrue(jdk.toString().trim().endsWith("rules=20"), jdk.toString());
         String jdkJson = Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8);
         assertTrue(jdkJson.contains("\"profile\": \"jdk8-to-25\""));
@@ -71,7 +71,7 @@ class ScanCommandTest {
 
         StringWriter all = new StringWriter();
         assertEquals(0, scan(LEGACY, out, all, new StringWriter(), "--quiet"));
-        assertTrue(all.toString().startsWith("sb4scan 0.3.0: 117 findings (P0=47 P1=59 P2=11) in " + LEGACY + " [profile=all]"), all.toString());
+        assertTrue(all.toString().startsWith("sb4scan 0.3.1: 118 findings (P0=47 P1=59 P2=12) in " + LEGACY + " [profile=all]"), all.toString());
 
         StringWriter err = new StringWriter();
         assertEquals(1, scan(out, new StringWriter(), err, "--profile", "jdk", "--format", "json"));
@@ -107,9 +107,9 @@ class ScanCommandTest {
         Map<String, Object> run = TestJson.obj(TestJson.array(root.get("runs")).get(0));
         List<Object> results = TestJson.array(run.get("results"));
         List<Object> rules = TestJson.array(TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("rules"));
-        assertEquals(92, results.size(), "one result per finding");
+        assertEquals(94, results.size(), "one result per finding");
         assertEquals("sb4-upgrade-scanner", TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("name"));
-        assertEquals("0.3.0", TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("version"));
+        assertEquals("0.3.1", TestJson.obj(TestJson.obj(run.get("tool")).get("driver")).get("version"));
         assertTrue(rules.size() > 10, "every triggered rule is described");
         List<String> ruleIds = new java.util.ArrayList<>();
         for (Object rule : rules) {
@@ -129,7 +129,7 @@ class ScanCommandTest {
             assertTrue(List.of("error", "warning", "note").contains(r.get("level")));
             assertTrue(((Long) TestJson.obj(TestJson.obj(TestJson.obj(TestJson.array(r.get("locations")).get(0)).get("physicalLocation")).get("region")).get("startLine")) >= 1);
         }
-        assertEquals("sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in " + SAMPLE + " [profile=all]", stdout.toString().lines().toList().get(0).substring(0, ("sb4scan 0.3.0: 92 findings (P0=37 P1=46 P2=9) in " + SAMPLE + " [profile=all]").length()));
+        assertEquals("sb4scan 0.3.1: 94 findings (P0=37 P1=47 P2=10) in " + SAMPLE + " [profile=all]", stdout.toString().lines().toList().get(0).substring(0, ("sb4scan 0.3.1: 94 findings (P0=37 P1=47 P2=10) in " + SAMPLE + " [profile=all]").length()));
     }
 
     @Test
@@ -150,8 +150,8 @@ class ScanCommandTest {
         Path out = Files.createTempDirectory("sb4-scan-gradle");
         StringWriter stdout = new StringWriter();
         assertEquals(0, scan(GRADLE, out, stdout, new StringWriter(), "--format", "json,md,html,sarif"));
-        assertTrue(stdout.toString().startsWith("sb4scan 0.3.0: 49 findings (P0=20 P1=24 P2=5) in " + GRADLE + " [profile=all]"), stdout.toString());
-        assertTrue(stdout.toString().contains("rules=55"), stdout.toString());
+        assertTrue(stdout.toString().startsWith("sb4scan 0.3.1: 49 findings (P0=20 P1=24 P2=5) in " + GRADLE + " [profile=all]"), stdout.toString());
+        assertTrue(stdout.toString().contains("rules=57"), stdout.toString());
         assertTrue(stdout.toString().contains("P0 SB4-003 starter-undertow-removed ×1"), stdout.toString());
         for (String file : List.of("findings.json", "executive-summary.md", "findings.md", "report.html", "sb4-findings.sarif")) {
             assertTrue(Files.exists(out.resolve(file)), file);
@@ -168,7 +168,7 @@ class ScanCommandTest {
 
         StringWriter sb4 = new StringWriter();
         assertEquals(0, scan(GRADLE, out, sb4, new StringWriter(), "--profile", "sb4", "--format", "json", "--quiet"));
-        assertTrue(sb4.toString().startsWith("sb4scan 0.3.0: 33 findings (P0=15 P1=16 P2=2) in " + GRADLE), sb4.toString());
+        assertTrue(sb4.toString().startsWith("sb4scan 0.3.1: 33 findings (P0=15 P1=16 P2=2) in " + GRADLE), sb4.toString());
     }
 
     @Test
@@ -205,7 +205,7 @@ class ScanCommandTest {
         StringWriter stderr = new StringWriter();
         int code = scan(project, out, stdout, stderr, "--fail-on", "P1");
         assertEquals(2, code, "P0/P1 findings with --fail-on P1 exit 2; a Latin-1 file is not a fatal error");
-        assertTrue(stdout.toString().startsWith("sb4scan 0.3.0: 2 findings (P0=1 P1=1 P2=0)"), stdout.toString());
+        assertTrue(stdout.toString().startsWith("sb4scan 0.3.1: 2 findings (P0=1 P1=1 P2=0)"), stdout.toString());
         assertEquals("", stderr.toString().trim(), "nothing to warn about in a readable tree");
 
         Path locked = Files.createDirectories(project.resolve("locked"));
@@ -218,7 +218,7 @@ class ScanCommandTest {
             StringWriter stdout2 = new StringWriter();
             int second = scan(project, out, stdout2, stderr2, "--fail-on", "P1", "--quiet");
             assertEquals(2, second, "the unreadable directory is skipped, the scan result is unchanged");
-            assertTrue(stdout2.toString().startsWith("sb4scan 0.3.0: 2 findings"), stdout2.toString());
+            assertTrue(stdout2.toString().startsWith("sb4scan 0.3.1: 2 findings"), stdout2.toString());
             assertEquals("warning: could not read locked (AccessDeniedException); skipped", stderr2.toString().lines().toList().get(0));
             assertEquals(1, stderr2.toString().lines().count(), stderr2.toString());
         } finally {
@@ -226,4 +226,23 @@ class ScanCommandTest {
             locked.toFile().setExecutable(true, false);
         }
     }
+
+    @Test
+    void overflowingVersionNumbersDoNotAbortTheScanOrPrintAStackTrace() throws Exception {
+        Path project = Files.createTempDirectory("sb4-overflow");
+        Files.writeString(project.resolve("pom.xml"),
+                "<project><properties><java.version>99999999999</java.version></properties></project>\n");
+        Files.writeString(project.resolve("build.gradle"), "java { toolchain { languageVersion = JavaLanguageVersion.of(99999999999) } }\n");
+        Files.writeString(project.resolve("Dockerfile"), "FROM openjdk:8u212-jre-alpine\n");
+        Path out = Files.createTempDirectory("sb4-overflow-out");
+        StringWriter stdout = new StringWriter();
+        StringWriter stderr = new StringWriter();
+        int code = scan(project, out, stdout, stderr, "--format", "json,md,html,sarif");
+        assertEquals(0, code, "overflowing version pins are treated as unknown, not fatal: " + stderr);
+        assertTrue(stdout.toString().startsWith("sb4scan 0.3.1: 1 findings (P0=0 P1=1 P2=0)"), stdout.toString());
+        assertEquals("", stderr.toString().trim());
+        assertTrue(Files.exists(out.resolve("findings.json")));
+        assertTrue(Files.readString(out.resolve("findings.json"), StandardCharsets.UTF_8).contains("JDK-019"));
+    }
+
 }

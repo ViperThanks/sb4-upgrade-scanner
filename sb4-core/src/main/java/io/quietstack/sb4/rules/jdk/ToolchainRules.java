@@ -1,7 +1,11 @@
 package io.quietstack.sb4.rules.jdk;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -217,9 +221,7 @@ public final class ToolchainRules {
             if (pom == null) {
                 return out;
             }
-            for (BuildPlugin plugin : pom.plugins()) {
-                onPlugin(plugin, ctx, pom, out);
-            }
+            scanPlugins(pom, ctx, out);
             // raw-line pass: comment-free so a commented-out <source>1.8</source> or <java.version> never fires
             List<String> lines = XmlText.withoutComments(ctx.file().lines());
             for (int i = 0; i < lines.size(); i++) {
@@ -284,7 +286,55 @@ public final class ToolchainRules {
             return out;
         }
 
-        private void onPlugin(BuildPlugin plugin, Rule.ScanContext ctx, PomModel pom, List<Finding> out) {
+        /**
+         * 扫描 POM 插件并解析有效版本：优先 {@code <plugins>} 显式版本，其次同名 {@code <pluginManagement>} 管理版本，
+         * 最后回退到 Boot 2.x parent 的继承版本。pluginManagement 条目只在没有同名显式版本声明时单独评估，
+         * 避免同一版本报两次；版本占位符（${...}）按 POM properties 解析，解析不到则视为未知不误报。
+         */
+        private void scanPlugins(PomModel pom, Rule.ScanContext ctx, List<Finding> out) {
+            Map<String, BuildPlugin> managed = new LinkedHashMap<>();
+            Set<String> explicit = new HashSet<>();
+            for (BuildPlugin plugin : pom.plugins()) {
+                if (plugin.managed()) {
+                    managed.putIfAbsent(plugin.artifactId(), plugin);
+                } else if (plugin.version() != null) {
+                    explicit.add(plugin.artifactId());
+                }
+            }
+            for (BuildPlugin plugin : pom.plugins()) {
+                if (plugin.managed()) {
+                    // 已有显式版本声明时由显式声明负责比较，避免重复 finding
+                    if (!explicit.contains(plugin.artifactId())) {
+                        onPlugin(plugin, resolvePluginVersion(pom, plugin.version()), ctx, pom, out);
+                    }
+                    continue;
+                }
+                if (plugin.version() != null) {
+                    onPlugin(plugin, resolvePluginVersion(pom, plugin.version()), ctx, pom, out);
+                    continue;
+                }
+                BuildPlugin managedPlugin = managed.get(plugin.artifactId());
+                if (managedPlugin != null) {
+                    // 未写版本的插件回查 pluginManagement：若显式声明未重复处理，只在 managed 条目缺失时才需要在这里评估
+                    if (explicit.contains(plugin.artifactId())) {
+                        continue;
+                    }
+                    // managed 条目本身会在上面的循环中评估；这里跳过，避免同一条 managed 版本报两次
+                    continue;
+                }
+                onPlugin(plugin, null, ctx, pom, out);
+            }
+        }
+
+        /** 解析插件版本里的 ${property} 占位符；无法解析时返回 null（版本未知）。 */
+        private static String resolvePluginVersion(PomModel pom, String rawVersion) {
+            if (rawVersion == null) {
+                return null;
+            }
+            return pom.resolvePlaceholder(rawVersion);
+        }
+
+        private void onPlugin(BuildPlugin plugin, String version, Rule.ScanContext ctx, PomModel pom, List<Finding> out) {
             String minimum = null;
             String note = null;
             boolean surefire = false;
@@ -300,8 +350,12 @@ public final class ToolchainRules {
                 return;
             }
             String recommended = surefire ? "3.2.5" : "3.13.0";
-            String version = plugin.version();
+            String origin = plugin.managed() ? " (pluginManagement)" : "";
             if (version == null) {
+                // 显式写了无法解析的占位符：版本未知，不按 ASCII 比较误报；只有完全没写版本才回退 parent 继承口径
+                if (plugin.version() != null) {
+                    return;
+                }
                 String parent = ctx.facts().bootParentVersion();
                 Integer parentMajor = parent == null ? null : JdkRuleSupport.javaMajor(parent);
                 if (parentMajor == null || parentMajor > 2 || !pom.path().equals("pom.xml")) {
@@ -316,7 +370,7 @@ public final class ToolchainRules {
                 return;
             }
             out.add(finding(ctx, plugin.line(),
-                    plugin.artifactId() + " " + version + " is older than " + minimum + ": " + note + " — pin " + recommended + " or newer", Severity.P1));
+                    plugin.artifactId() + " " + version + origin + " is older than " + minimum + ": " + note + " — pin " + recommended + " or newer", Severity.P1));
         }
 
         private List<Finding> scanDockerfile(Rule.ScanContext ctx) {

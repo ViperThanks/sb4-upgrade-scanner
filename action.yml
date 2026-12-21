@@ -37,7 +37,7 @@ inputs:
   version:
     description: 'Scanner release whose shaded CLI jar is downloaded; when the asset is missing the jar is built from this checkout.'
     required: false
-    default: '0.3.0'
+    default: '0.3.1'
 
 outputs:
   findings-count:
@@ -71,9 +71,11 @@ runs:
     - name: Fetch the scanner jar
       id: jar
       shell: bash
+      env:
+        SB4_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        version="${{ inputs.version }}"
+        version="$SB4_VERSION"
         dir="$RUNNER_TEMP/sb4-upgrade-scanner"
         mkdir -p "$dir"
         jar="$dir/sb4-cli-$version-shaded.jar"
@@ -98,6 +100,7 @@ runs:
         SCAN_PROFILE: ${{ inputs.profile }}
         SCAN_FAIL_ON: ${{ inputs.fail-on }}
         SCAN_JAR: ${{ steps.jar.outputs.jar }}
+        SCAN_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
         out="$RUNNER_TEMP/sb4-report"
@@ -111,7 +114,7 @@ runs:
         java -jar "$SCAN_JAR" "${args[@]}" || status=$?
         if [ ! -f "$out/findings.json" ]; then
           echo "::error::sb4-upgrade-scanner produced no findings.json (exit code $status)"
-          exit "$status"
+          exit 1
         fi
         count() { grep -o "\"$1\": *[0-9]*" "$out/findings.json" | head -1 | grep -o '[0-9]*$'; }
         p0=$(count P0)
@@ -128,7 +131,7 @@ runs:
           echo "scan-status=$status"
         } >> "$GITHUB_OUTPUT"
         {
-          echo "## sb4-upgrade-scanner ${{ inputs.version }} — $total findings (P0=$p0 P1=$p1 P2=$p2)"
+          echo "## sb4-upgrade-scanner $SCAN_VERSION — $total findings (P0=$p0 P1=$p1 P2=$p2)"
           echo
           cat "$out/executive-summary.md"
         } >> "$GITHUB_STEP_SUMMARY"
@@ -143,13 +146,17 @@ runs:
 
     - name: Apply the fail-on threshold
       shell: bash
+      env:
+        SB4_FAIL_ON: ${{ inputs.fail-on }}
+        SB4_SCAN_STATUS: ${{ steps.scan.outputs.scan-status }}
+        SB4_FINDINGS_COUNT: ${{ steps.scan.outputs.findings-count }}
       run: |
-        status="${{ steps.scan.outputs.scan-status }}"
+        status="$SB4_SCAN_STATUS"
         if [ "$status" = "2" ]; then
-          echo "::error::sb4-upgrade-scanner found findings at ${{ inputs.fail-on }} or above (${{ steps.scan.outputs.findings-count }} findings, SARIF uploaded to Code Scanning)"
+          echo "::error::sb4-upgrade-scanner found findings at $SB4_FAIL_ON or above ($SB4_FINDINGS_COUNT findings, SARIF uploaded to Code Scanning)"
           exit 1
         elif [ "$status" != "0" ]; then
           echo "::error::sb4-upgrade-scanner failed with exit code $status"
           exit "$status"
         fi
-        echo "threshold ${{ inputs.fail-on }} not met; ${{ steps.scan.outputs.findings-count }} findings recorded"
+        echo "threshold $SB4_FAIL_ON not met; $SB4_FINDINGS_COUNT findings recorded"

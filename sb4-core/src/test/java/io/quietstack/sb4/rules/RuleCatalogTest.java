@@ -91,7 +91,7 @@ class RuleCatalogTest {
 
     @Test
     void jdkRulesAreCompleteAndConsistentlyCategorised() {
-        assertEquals(55, RuleCatalog.size(), "35 Spring Boot 4 rules + 20 JDK rules");
+        assertEquals(57, RuleCatalog.size(), "37 Spring Boot 4 rules + 20 JDK rules");
         String[][] expected = {
                 {"JDK-001", "P0"}, {"JDK-002", "P0"}, {"JDK-003", "P0"}, {"JDK-004", "P0"}, {"JDK-005", "P0"},
                 {"JDK-006", "P1"}, {"JDK-007", "P1"}, {"JDK-008", "P1"}, {"JDK-009", "P0"}, {"JDK-010", "P1"},
@@ -109,9 +109,9 @@ class RuleCatalogTest {
                     spec[0] + " reference should be a JEP, JDK doc or Spring guide: " + rule.info().reference());
         }
         assertNull(RuleCatalog.byId("JDK-021"));
-        assertEquals(35, RuleCatalog.all(io.quietstack.sb4.model.ScanProfile.SB4).size());
+        assertEquals(37, RuleCatalog.all(io.quietstack.sb4.model.ScanProfile.SB4).size());
         assertEquals(20, RuleCatalog.all(io.quietstack.sb4.model.ScanProfile.JDK8_TO_25).size());
-        assertEquals(55, RuleCatalog.all(io.quietstack.sb4.model.ScanProfile.ALL).size());
+        assertEquals(57, RuleCatalog.all(io.quietstack.sb4.model.ScanProfile.ALL).size());
         for (Rule rule : RuleCatalog.all(io.quietstack.sb4.model.ScanProfile.JDK8_TO_25)) {
             assertTrue(rule.id().startsWith("JDK-"), rule.id());
         }

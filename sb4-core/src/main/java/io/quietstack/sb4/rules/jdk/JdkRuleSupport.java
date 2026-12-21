@@ -181,7 +181,10 @@ final class JdkRuleSupport {
         return null;
     }
 
-    /** Major version of a Java release string such as {@code 1.8}, {@code 8}, {@code 11}, {@code 17}, {@code 21}; null when unknown. */
+    /**
+     * Major version of a Java release string such as {@code 1.8}, {@code 8}, {@code 11}, {@code 17}, {@code 21}; null when unknown.
+     * 超长数字（如 99999999999）视为非法版本号返回 null，不能让 NumberFormatException 中止整次扫描。
+     */
     static Integer javaMajor(String release) {
         if (release == null) {
             return null;
@@ -189,13 +192,25 @@ final class JdkRuleSupport {
         String trimmed = release.trim();
         Matcher matcher = Pattern.compile("^1\\.(\\d+)$").matcher(trimmed);
         if (matcher.matches()) {
-            return Integer.valueOf(matcher.group(1));
+            return parseMajor(matcher.group(1));
         }
         matcher = Pattern.compile("^(\\d+)").matcher(trimmed);
         if (matcher.find()) {
-            return Integer.valueOf(matcher.group(1));
+            return parseMajor(matcher.group(1));
         }
         return null;
+    }
+
+    /** 解析主版本号：超过 9 位或溢出 Integer 时返回 null（版本号未知），不抛异常。 */
+    private static Integer parseMajor(String digits) {
+        if (digits == null || digits.isEmpty() || digits.length() > 9) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(digits);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /** Compares dotted versions: numeric runs numerically, pre-release suffixes ({@code -M5}, {@code -alpha}) rank below the release. */
@@ -212,7 +227,8 @@ final class JdkRuleSupport {
             boolean xNumeric = !x.isEmpty() && Character.isDigit(x.charAt(0));
             boolean yNumeric = !y.isEmpty() && Character.isDigit(y.charAt(0));
             if (xNumeric && yNumeric) {
-                return Long.compare(Long.parseLong(x), Long.parseLong(y));
+                // 数字段按数值比较，但不直接用 Long.parseLong：超长版本号（99999999999...）会溢出抛异常并中止整扫
+                return compareNumeric(x, y);
             }
             if (x.isEmpty() || y.isEmpty()) {
                 return Integer.compare(releaseRank(x), releaseRank(y));
@@ -220,6 +236,25 @@ final class JdkRuleSupport {
             return x.compareTo(y);
         }
         return 0;
+    }
+
+    /** 比较两个纯数字版本段：去掉前导零后先比长度再字典序，任意长度都不会溢出或抛异常。 */
+    private static int compareNumeric(String x, String y) {
+        String a = stripLeadingZeros(x);
+        String b = stripLeadingZeros(y);
+        if (a.length() != b.length()) {
+            return Integer.compare(a.length(), b.length());
+        }
+        return a.compareTo(b);
+    }
+
+    /** 去掉数字串的前导零，全零时保留一个 "0"。 */
+    private static String stripLeadingZeros(String digits) {
+        int i = 0;
+        while (i < digits.length() - 1 && digits.charAt(i) == '0') {
+            i++;
+        }
+        return digits.substring(i);
     }
 
     private static int releaseRank(String suffix) {

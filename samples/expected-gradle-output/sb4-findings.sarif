@@ -6,8 +6,8 @@
       "tool": {
         "driver": {
           "name": "sb4-upgrade-scanner",
-          "version": "0.3.0",
-          "semanticVersion": "0.3.0",
+          "version": "0.3.1",
+          "semanticVersion": "0.3.1",
           "informationUri": "https://github.com/ViperThanks/sb4-upgrade-scanner",
           "rules": [
             {
@@ -668,10 +668,10 @@
       "invocations": [
         {
           "executionSuccessful": true,
-          "endTimeUtc": "2026-12-19T19:29:51.217690Z",
+          "endTimeUtc": "2026-12-21T04:13:37.202990Z",
           "properties": {
             "profile": "all",
-            "rulesEvaluated": 55
+            "rulesEvaluated": 57
           }
         }
       ],

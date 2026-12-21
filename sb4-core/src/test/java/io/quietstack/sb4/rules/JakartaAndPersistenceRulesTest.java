@@ -125,4 +125,52 @@ class JakartaAndPersistenceRulesTest {
             """;
         assertNone(RuleTestKit.yaml("SB4-026", yaml));
     }
+
+    // ---------- SB4-037 JPA open-in-view ----------
+    @Test
+    void dataJpaWithoutExplicitOpenInViewFalse_isP2AtTheConfigFile() {
+        String pom = RuleTestKit.pomWith("spring-boot-starter-data-jpa");
+        List<Finding> findings = RuleTestKit.scan("SB4-037", RuleTestKit.file(RuleTestKit.YAML,
+                "spring:\n  jpa:\n    hibernate:\n      ddl-auto: validate\n"), RuleTestKit.file(RuleTestKit.POM, pom));
+        assertOnly(findings, "SB4-037", 1);
+        assertEquals(1, findings.get(0).line());
+        assertEquals(Severity.P2, findings.get(0).severity());
+        assertTrue(findings.get(0).message().contains("spring.jpa.open-in-view"), findings.get(0).message());
+    }
+
+    @Test
+    void explicitOpenInViewTrueIsReportedAtItsLineAndFalseSilencesTheRule() {
+        String pom = RuleTestKit.pomWith("spring-boot-starter-data-jpa");
+        List<Finding> explicitTrue = RuleTestKit.scan("SB4-037", RuleTestKit.file(RuleTestKit.YAML,
+                "spring:\n  jpa:\n    open-in-view: true\n"), RuleTestKit.file(RuleTestKit.POM, pom));
+        assertOnly(explicitTrue, "SB4-037", 1);
+        assertEquals(3, explicitTrue.get(0).line());
+        assertTrue(explicitTrue.get(0).message().contains("explicitly set to 'true'"), explicitTrue.get(0).message());
+
+        List<Finding> explicitFalse = RuleTestKit.scan("SB4-037", RuleTestKit.file(RuleTestKit.YAML,
+                "spring:\n  jpa:\n    open-in-view: false\n"), RuleTestKit.file(RuleTestKit.POM, pom));
+        assertNone(explicitFalse);
+
+        List<Finding> propsFalse = RuleTestKit.scan("SB4-037", RuleTestKit.file(RuleTestKit.PROPERTIES,
+                "spring.jpa.open-in-view=false\n"), RuleTestKit.file(RuleTestKit.POM, pom));
+        assertNone(propsFalse);
+
+        List<Finding> noDataJpa = RuleTestKit.scan("SB4-037", RuleTestKit.file(RuleTestKit.YAML,
+                "spring:\n  application:\n    name: demo\n"), RuleTestKit.file(RuleTestKit.POM, RuleTestKit.pomWith("spring-boot-starter-web")));
+        assertNone(noDataJpa, "only projects with spring-boot-starter-data-jpa are checked");
+    }
+
+    @Test
+    void openInViewFallsBackToTheBuildFileWhenThereIsNoApplicationConfig() {
+        String pom = RuleTestKit.pomWith("spring-boot-starter-data-jpa");
+        List<Finding> findings = RuleTestKit.scan("SB4-037",
+                RuleTestKit.file(RuleTestKit.POM, pom),
+                RuleTestKit.file("deploy/deployment.yaml", "spring.jpa.open-in-view: false\n"));
+        assertOnly(findings, "SB4-037", 1);
+        assertEquals(RuleTestKit.POM, findings.get(0).file(), "a non-application YAML does not satisfy the check");
+        assertEquals(1, findings.get(0).line());
+        assertNone(RuleTestKit.scan("SB4-037", RuleTestKit.file("deploy/deployment.yaml", "spring.jpa.open-in-view: false\n"),
+                RuleTestKit.file(RuleTestKit.POM, pom)), "the non-application YAML is not the anchor");
+    }
+
 }

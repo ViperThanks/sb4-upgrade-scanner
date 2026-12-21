@@ -1,6 +1,6 @@
 # Executive Summary — Spring Boot 4 Readiness
 
-Scan target: `samples/gradle-boot3-service` · Generated: 2026-12-19T19:29:51.217690Z · Tool: sb4-upgrade-scanner 0.3.0 · Rules: 55 (profile: all) · Facts verified on: 2026-12-19
+Scan target: `samples/gradle-boot3-service` · Generated: 2026-12-21T04:13:37.202990Z · Tool: sb4-upgrade-scanner 0.3.1 · Rules: 57 (profile: all) · Facts verified on: 2026-12-19
 
 ## Verdict
 

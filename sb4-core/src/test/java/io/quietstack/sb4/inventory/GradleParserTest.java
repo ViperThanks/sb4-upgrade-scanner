@@ -449,4 +449,16 @@ class GradleParserTest {
                 model.dependencies().stream().map(Dependency::coordinates).toList());
         assertEquals(List.of(6, 7, 8, 9, 10), model.dependencies().stream().map(Dependency::line).toList());
     }
+
+    @Test
+    void overflowingToolchainVersionIsTreatedAsUnknown() {
+        // 回归 S3：jvmToolchain/JavaLanguageVersion 溢出曾抛 NumberFormatException 并中止整扫。
+        assertNull(GradleParser.majorOf("VERSION_1_99999999999"));
+        assertNull(GradleParser.majorOf("JavaLanguageVersion.of(99999999999)"));
+        assertNull(GradleParser.majorOf("'99999999999'"));
+        GradleModel model = GradleParser.parse(file("build.gradle.kts",
+                "java { toolchain { languageVersion = JavaLanguageVersion.of(99999999999) } }\n"), VersionCatalog.EMPTY);
+        assertNull(model.javaRelease());
+    }
+
 }

@@ -1,6 +1,6 @@
 # Executive Summary — Spring Boot 4 Readiness
 
-Scan target: `samples/boot32-vulnerable` · Generated: 2026-12-19T19:29:50.873156Z · Tool: sb4-upgrade-scanner 0.3.0 · Rules: 55 (profile: all) · Facts verified on: 2026-12-19
+Scan target: `samples/boot32-vulnerable` · Generated: 2026-12-21T04:13:36.859889Z · Tool: sb4-upgrade-scanner 0.3.1 · Rules: 57 (profile: all) · Facts verified on: 2026-12-19
 
 ## Verdict
 
@@ -11,9 +11,9 @@ Scan target: `samples/boot32-vulnerable` · Generated: 2026-12-19T19:29:50.87315
 | Severity | Count | Meaning |
 |---|---|---|
 | P0 | 37 | Compile failure or context cannot start |
-| P1 | 46 | Compiles, but runtime behaviour changes |
-| P2 | 9 | Maintenance risk or deprecated API |
-| **Total** | **92** | across 15 files |
+| P1 | 47 | Compiles, but runtime behaviour changes |
+| P2 | 10 | Maintenance risk or deprecated API |
+| **Total** | **94** | across 15 files |
 
 ## P0 blockers (by rule)
 
@@ -34,16 +34,16 @@ Scan target: `samples/boot32-vulnerable` · Generated: 2026-12-19T19:29:50.87315
 
 ## Effort estimate
 
-- Findings effort: 27.5 h · module overhead: 4.0 h (1 module(s)) · regression guards: 58.0 h (29 guards) · CI wave: 8.0 h
-- Subtotal 97.5 h × 1.2 contingency ÷ 8 h/person-day
-- **14.6 person-days** (range 13.1–16.8), excluding product decisions and code review
+- Findings effort: 28.1 h · module overhead: 4.0 h (1 module(s)) · regression guards: 60.0 h (30 guards) · CI wave: 8.0 h
+- Subtotal 100.1 h × 1.2 contingency ÷ 8 h/person-day
+- **15.0 person-days** (range 13.5–17.3), excluding product decisions and code review
 
 ## Remediation waves
 
 | Wave | Goal | Exit criteria | Est. days |
 |---|---|---|---|
-| W0 Prep | Measurable baseline | `mvn -B verify` green; sb4-upgrade-scanner in CI as a warning job; regression guards written | 8.3 |
-| W1 Boot 3.5 latest + JDK 21 baseline | Last 3.x step | Parent at 3.5.x; `spring-boot-properties-migrator` reports zero deprecated keys (SB4-026/027); release 21, removed JVM flags/APIs gone, `spring.factories` migrated (JDK-001..020) | 0.4 |
+| W0 Prep | Measurable baseline | `mvn -B verify` green; sb4-upgrade-scanner in CI as a warning job; regression guards written | 8.5 |
+| W1 Boot 3.5 latest + JDK 21 baseline | Last 3.x step | Parent at 3.5.x; `spring-boot-properties-migrator` reports zero deprecated keys (SB4-026/027); release 21, removed JVM flags/APIs gone, `spring.factories` migrated (JDK-001..020) | 0.5 |
 | W2 Boot 4.0 → 4.x + Jackson 3 | Compile + context start | Starters renamed (SB4-001..004), Jackson 3 imports/APIs done (SB4-008..014, 035), `@MockitoBean` everywhere (SB4-015/016) | 1.6 |
 | W3 Spring Security 7 | Authorization parity | Lambda DSL only (SB4-017..023); MockMvc authz matrix green per chain | 1.3 |
 | W4 Java 25 + virtual threads | Runtime | Pool sized, ThreadLocal/MDC cleaned, platform pools justified (SB4-028..031) | 0.6 |
@@ -56,7 +56,7 @@ Scan target: `samples/boot32-vulnerable` · Generated: 2026-12-19T19:29:50.87315
 | Jackson 3 | 10 | 18 | 0 | W2 |
 | Spring Security 7 | 19 | 3 | 0 | W3 |
 | Testing | 7 | 2 | 0 | W2 |
-| Hibernate 7 / JPA | 0 | 2 | 3 | W1 |
+| Hibernate 7 / JPA | 0 | 3 | 4 | W1 |
 | JDK 8 → 21/25 runtime | 0 | 2 | 2 | W1 |
 | Configuration properties | 0 | 8 | 0 | W1 |
 | Virtual threads & Java 25 | 0 | 7 | 2 | W4 |
@@ -72,12 +72,12 @@ Scan target: `samples/boot32-vulnerable` · Generated: 2026-12-19T19:29:50.87315
 | `src/main/java/com/example/orders/config/SecurityConfig.java` | 13 | 3 | 0 |
 | `src/main/java/com/example/orders/repository/OrderEntity.java` | 0 | 1 | 0 |
 | `src/main/java/com/example/orders/repository/ReportRepository.java` | 0 | 1 | 0 |
-| `src/main/java/com/example/orders/service/InventoryClient.java` | 2 | 2 | 0 |
+| `src/main/java/com/example/orders/service/InventoryClient.java` | 2 | 3 | 0 |
 | `src/main/java/com/example/orders/service/NotificationService.java` | 0 | 0 | 1 |
 | `src/main/java/com/example/orders/service/OrderService.java` | 0 | 7 | 2 |
 | `src/main/java/com/example/orders/web/OrderController.java` | 1 | 1 | 0 |
 | `src/main/resources/application-prod.properties` | 0 | 3 | 1 |
-| `src/main/resources/application.yml` | 0 | 8 | 3 |
+| `src/main/resources/application.yml` | 0 | 8 | 4 |
 | `src/test/java/com/example/orders/OrdersApplicationTests.java` | 5 | 2 | 0 |
 | `src/test/java/com/example/orders/web/OrderControllerIT.java` | 2 | 0 | 0 |
 

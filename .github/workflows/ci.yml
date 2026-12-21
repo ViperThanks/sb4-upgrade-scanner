@@ -24,12 +24,12 @@ jobs:
         run: mvn -B clean test package
       - name: Run the CLI against the three golden fixtures (Maven, JDK 8 Maven, Gradle Kotlin DSL)
         run: |
-          JAR=sb4-cli/target/sb4-cli-0.3.0-shaded.jar
+          JAR=sb4-cli/target/sb4-cli-0.3.1-shaded.jar
           java -jar $JAR scan samples/boot32-vulnerable --out target/golden --format json,md,html,sarif --fail-on P0 || test $? -eq 2
           java -jar $JAR scan samples/jdk8-legacy-service --out target/golden-jdk8 --format json,md,html,sarif --fail-on P0 || test $? -eq 2
           java -jar $JAR scan samples/gradle-boot3-service --out target/golden-gradle --format json,md,html,sarif --fail-on P0 || test $? -eq 2
-          java -jar $JAR scan samples/boot32-vulnerable --profile sb4 --quiet --out target/sb4-profile | grep -q 'rules=35'
-          java -jar $JAR --version | grep -q 'sb4-upgrade-scanner 0.3.0'
+          java -jar $JAR scan samples/boot32-vulnerable --profile sb4 --quiet --out target/sb4-profile | grep -q 'rules=37'
+          java -jar $JAR --version | grep -q 'sb4-upgrade-scanner 0.3.1'
       - name: Golden outputs are in sync with the committed reports (JSON and SARIF)
         run: |
           for fixture in boot32-vulnerable:expected-output jdk8-legacy-service:expected-jdk8-output gradle-boot3-service:expected-gradle-output; do

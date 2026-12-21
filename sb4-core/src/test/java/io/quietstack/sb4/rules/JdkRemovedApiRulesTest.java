@@ -78,6 +78,75 @@ class JdkRemovedApiRulesTest {
                 "jakarta.activation:jakarta.activation-api:2.1.0", "org.springframework.boot:spring-boot-starter-web")));
     }
 
+    @Test
+    void placeholderVersionsResolveBeforeComparisonAndUnresolvedOnesStayP1() {
+        // 回归 B1：${jaxb.version} 曾被按 ASCII 比较误判为低于 2.3 → P0（Action 默认 fail-on: P0 直接误红）。
+        String oldPlaceholder = """
+                <project>
+                  <properties><jaxb.version>2.2.11</jaxb.version></properties>
+                  <dependencies>
+                    <dependency><groupId>javax.xml.bind</groupId><artifactId>jaxb-api</artifactId><version>${jaxb.version}</version></dependency>
+                  </dependencies>
+                </project>
+                """;
+        List<Finding> old = pom("JDK-003", oldPlaceholder);
+        assertOnly(old, "JDK-003", 1);
+        assertEquals(Severity.P0, old.get(0).severity(), "the resolved 2.2.11 really predates 2.3");
+        assertTrue(old.get(0).message().contains("2.2.11 predates"), old.get(0).message());
+
+        String goodPlaceholder = """
+                <project>
+                  <properties><jaxb.version>2.3.3</jaxb.version></properties>
+                  <dependencies>
+                    <dependency><groupId>javax.xml.bind</groupId><artifactId>jaxb-api</artifactId><version>${jaxb.version}</version></dependency>
+                  </dependencies>
+                </project>
+                """;
+        List<Finding> good = pom("JDK-003", goodPlaceholder);
+        assertOnly(good, "JDK-003", 1);
+        assertEquals(Severity.P1, good.get(0).severity(), "resolved 2.3.3 meets the JDK 11-compatible line");
+        assertTrue(good.get(0).message().contains("${jaxb.version}"), good.get(0).message());
+        assertTrue(!good.get(0).message().contains("predates"), good.get(0).message());
+
+        String unresolved = """
+                <project>
+                  <dependencies>
+                    <dependency><groupId>javax.xml.bind</groupId><artifactId>jaxb-api</artifactId><version>${inherited.jaxb.version}</version></dependency>
+                  </dependencies>
+                </project>
+                """;
+        List<Finding> unknown = pom("JDK-003", unresolved);
+        assertOnly(unknown, "JDK-003", 1);
+        assertEquals(Severity.P1, unknown.get(0).severity(), "an unresolved placeholder is version-unknown, never a P0");
+        assertTrue(unknown.get(0).message().contains("version unknown"), unknown.get(0).message());
+        assertTrue(unknown.get(0).message().contains("${inherited.jaxb.version}"), unknown.get(0).message());
+    }
+
+    @Test
+    void pluginEmbeddedDependenciesAreNotProjectDependencies() {
+        // 回归 S6：jaxb2-maven-plugin 等插件自带 javax.xml.bind 依赖，不能当成项目依赖触发 JDK-003。
+        String pluginDepPom = """
+                <project>
+                  <dependencies>
+                    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+                  </dependencies>
+                  <build>
+                    <plugins>
+                      <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>jaxb2-maven-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <dependencies>
+                          <dependency><groupId>javax.xml.bind</groupId><artifactId>jaxb-api</artifactId><version>2.2.11</version></dependency>
+                        </dependencies>
+                      </plugin>
+                    </plugins>
+                  </build>
+                </project>
+                """;
+        assertNone(pom("JDK-003", pluginDepPom));
+    }
+
     // ---------- JDK-004 ----------
     @Test
     void securityManagerAccessControllerAndThreadStop_areP0() {

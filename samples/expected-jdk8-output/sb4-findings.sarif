@@ -6,8 +6,8 @@
       "tool": {
         "driver": {
           "name": "sb4-upgrade-scanner",
-          "version": "0.3.0",
-          "semanticVersion": "0.3.0",
+          "version": "0.3.1",
+          "semanticVersion": "0.3.1",
           "informationUri": "https://github.com/ViperThanks/sb4-upgrade-scanner",
           "rules": [
             {
@@ -567,6 +567,27 @@
                 "category": "virtual-threads",
                 "unitHours": 0.5
               }
+            },
+            {
+              "id": "SB4-037",
+              "name": "jpa-open-in-view",
+              "shortDescription": {
+                "text": "spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering)"
+              },
+              "fullDescription": {
+                "text": "spring.jpa.open-in-view is not explicitly false (default true: EntityManager and JDBC connection stay open through view rendering). Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections."
+              },
+              "help": {
+                "text": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections."
+              },
+              "helpUri": "https://docs.spring.io/spring-boot/how-to/data-access.html#howto.data-access.open-in-view",
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "persistence",
+                "unitHours": 0.1
+              }
             }
           ]
         }
@@ -574,10 +595,10 @@
       "invocations": [
         {
           "executionSuccessful": true,
-          "endTimeUtc": "2026-12-19T19:29:51.051351Z",
+          "endTimeUtc": "2026-12-21T04:13:37.040180Z",
           "properties": {
             "profile": "all",
-            "rulesEvaluated": 55
+            "rulesEvaluated": 57
           }
         }
       ],
@@ -3979,6 +4000,35 @@
             "remediation": "Remove ThreadLocal state in finally blocks (or use ScopedValue on Java 25, JEP 506), propagate MDC with a TaskDecorator/ContextSnapshot, replace static SimpleDateFormats with DateTimeFormatter, and avoid MODE_INHERITABLETHREADLOCAL with pooled executors.",
             "unitHours": 0.5,
             "snippet": "private static final SimpleDateFormat INVOICE_DATE = new SimpleDateFormat(\"dd/MM/yyyy\");"
+          }
+        },
+        {
+          "ruleId": "SB4-037",
+          "ruleIndex": 26,
+          "level": "note",
+          "message": {
+            "text": "No explicit spring.jpa.open-in-view=false: Spring Boot defaults to true and keeps the EntityManager and JDBC connection open through view rendering/serialization — set spring.jpa.open-in-view=false in application.yml or application.properties"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "src/main/resources/application.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "sb4/finding/v1": "SB4-037:src/main/resources/application.yml:1"
+          },
+          "properties": {
+            "remediation": "Set spring.jpa.open-in-view=false in application.yml/application.properties (open-in-view is a warning-level performance and connection-lifetime risk, not a compile error) and fetch lazy associations inside the service transaction with fetch joins or DTO projections.",
+            "unitHours": 0.1,
+            "snippet": "server:"
           }
         }
       ]

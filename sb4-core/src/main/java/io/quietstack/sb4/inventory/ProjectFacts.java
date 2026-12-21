@@ -10,7 +10,8 @@ import java.util.Set;
 
 /**
  * Repository-level facts that rules need beyond a single file: declared dependencies (Maven and Gradle), Boot
- * parent / plugin version, compiler {@code -parameters} flag, virtual-thread and HikariCP settings.
+ * parent / plugin version, compiler {@code -parameters} flag, virtual-thread and HikariCP settings, and the
+ * interface names annotated with {@code @FeignClient}/{@code @HttpExchange}（供 SB4-036 识别 1-hop 远程调用）.
  */
 public final class ProjectFacts {
     private final List<PomModel> poms;
@@ -31,6 +32,8 @@ public final class ProjectFacts {
     private final int javaFileCount;
     private final int totalLines;
     private final String configFileForProjectFindings;
+    /** 本仓库标注 @FeignClient / @HttpExchange 的接口简单名；SB4-036 用它识别注入字段上的远程调用。 */
+    private final Set<String> remoteClientInterfaces;
 
     /** Maven-only project (convenience for tests and embedders). */
     public ProjectFacts(List<PomModel> poms, List<ConfigEntry> configEntries, Set<String> javaImports,
@@ -40,6 +43,13 @@ public final class ProjectFacts {
 
     public ProjectFacts(List<PomModel> poms, List<GradleModel> gradle, List<ConfigEntry> configEntries,
                         Set<String> javaImports, int javaFileCount, int totalLines, String configFileForProjectFindings) {
+        this(poms, gradle, configEntries, javaImports, Set.of(), javaFileCount, totalLines, configFileForProjectFindings);
+    }
+
+    /** 完整构造：额外携带 @FeignClient/@HttpExchange 接口名；旧 7 参构造视为空集合以保持测试/嵌入方兼容。 */
+    public ProjectFacts(List<PomModel> poms, List<GradleModel> gradle, List<ConfigEntry> configEntries,
+                        Set<String> javaImports, Set<String> remoteClientInterfaces, int javaFileCount, int totalLines,
+                        String configFileForProjectFindings) {
         this.poms = List.copyOf(poms);
         this.gradle = List.copyOf(gradle);
         Map<String, BuildModel> byPath = new LinkedHashMap<>();
@@ -163,6 +173,7 @@ public final class ProjectFacts {
         this.javaFileCount = javaFileCount;
         this.totalLines = totalLines;
         this.configFileForProjectFindings = configFileForProjectFindings;
+        this.remoteClientInterfaces = Set.copyOf(remoteClientInterfaces);
     }
 
     private static String firstNonEmpty(String preferred, String fallback) {
@@ -320,5 +331,10 @@ public final class ProjectFacts {
 
     public String configFileForProjectFindings() {
         return configFileForProjectFindings;
+    }
+
+    /** 标注了 @FeignClient 或 @HttpExchange 的接口简单名（如 InventoryClient）。 */
+    public Set<String> remoteClientInterfaces() {
+        return remoteClientInterfaces;
     }
 }

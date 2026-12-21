@@ -1,12 +1,12 @@
 {
   "schema": "sb4-scan/v1",
   "tool": "sb4-upgrade-scanner",
-  "toolVersion": "0.3.0",
-  "generatedAt": "2026-12-19T19:29:51.217690Z",
+  "toolVersion": "0.3.1",
+  "generatedAt": "2026-12-21T04:13:37.202990Z",
   "factsVerifiedOn": "2026-12-19",
   "target": "samples/gradle-boot3-service",
   "profile": "all",
-  "ruleCount": 55,
+  "ruleCount": 57,
   "project": {
     "modules": 1,
     "javaFiles": 9,

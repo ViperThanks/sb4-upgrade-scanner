@@ -121,6 +121,52 @@ class PomParserTest {
     }
 
     @Test
+    void pluginManagementPluginsAreParsedAsManagedAndPluginDependenciesAreIgnored() {
+        String pom = """
+                <project>
+                  <dependencies>
+                    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+                  </dependencies>
+                  <build>
+                    <pluginManagement>
+                      <plugins>
+                        <plugin>
+                          <groupId>org.apache.maven.plugins</groupId>
+                          <artifactId>maven-compiler-plugin</artifactId>
+                          <version>3.13.0</version>
+                          <configuration><release>21</release><parameters>true</parameters></configuration>
+                        </plugin>
+                      </plugins>
+                    </pluginManagement>
+                    <plugins>
+                      <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>jaxb2-maven-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <dependencies>
+                          <dependency><groupId>javax.xml.bind</groupId><artifactId>jaxb-api</artifactId><version>2.2.11</version></dependency>
+                        </dependencies>
+                      </plugin>
+                    </plugins>
+                  </build>
+                </project>
+                """;
+        PomModel model = PomParser.parse("pom.xml", pom);
+        assertEquals(1, model.dependencies().size(), "only the real project dependency; plugin dependencies are not project dependencies");
+        assertEquals("spring-boot-starter-web", model.dependencies().get(0).artifactId());
+        assertEquals(2, model.plugins().size());
+        BuildPlugin compiler = model.plugins().get(0);
+        assertEquals("maven-compiler-plugin", compiler.artifactId());
+        assertTrue(compiler.managed());
+        assertEquals("3.13.0", compiler.version());
+        assertEquals("21", compiler.configuration().get("release"));
+        assertEquals("true", compiler.configuration().get("parameters"));
+        BuildPlugin jaxbPlugin = model.plugins().get(1);
+        assertEquals("jaxb2-maven-plugin", jaxbPlugin.artifactId());
+        assertFalse(jaxbPlugin.managed());
+    }
+
+    @Test
     void malformedPomYieldsEmptyModelInsteadOfThrowing() {
         PomModel pom = PomParser.parse("broken/pom.xml", "<project><dependencies><dependency><artifactId>x</artifactId></dependency></dependencies>");
         assertNull(pom.parent());

@@ -33,7 +33,7 @@ mvn -B -q -DskipTests package      # build the CLI jar only
 CLI smoke check after packaging:
 
 ```bash
-java -jar sb4-cli/target/sb4-cli-0.3.0-shaded.jar \
+java -jar sb4-cli/target/sb4-cli-0.3.1-shaded.jar \
   scan samples/boot32-vulnerable --out /tmp/sb4-smoke --format json,md,html,sarif
 ```
 
@@ -45,7 +45,7 @@ Notes:
 - Regenerating golden files (only after an intentional rule change):
 
   ```bash
-  J=sb4-cli/target/sb4-cli-0.3.0-shaded.jar
+  J=sb4-cli/target/sb4-cli-0.3.1-shaded.jar
   java -jar $J scan samples/boot32-vulnerable --out samples/expected-output --format json,md,html,sarif
   java -jar $J scan samples/jdk8-legacy-service --out samples/expected-jdk8-output --format json,md,html,sarif
   java -jar $J scan samples/gradle-boot3-service --out samples/expected-gradle-output --format json,md,html,sarif
