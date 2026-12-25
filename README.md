@@ -1,5 +1,13 @@
 # sb4-upgrade-scanner
 
+[![JetBrains Marketplace — SB4 & Loom Guard](https://img.shields.io/badge/JetBrains%20Marketplace-SB4%20%26%20Loom%20Guard-000000?logo=intellijidea&logoColor=white)](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard)
+[![Rules](https://img.shields.io/badge/Rules-57%20Deterministic-3574f0)](#rule-catalog-57-rules)
+[![Zero Upload](https://img.shields.io/badge/Analysis-100%25%20Local%20%C2%B7%20Zero%20Upload-57c27d)](#privacy)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4b5563)](LICENSE)
+
+> **Want real-time IDE highlights & one-click quick-fixes while you code?**
+> Install the official IntelliJ IDEA plugin **[SB4 &amp; Loom Guard on JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard)** — powered by the exact same 100% local `sb4-core` engine for live editor inspections, `Alt+Enter` one-click fixes (`@MockitoBean`, Jackson 3 imports, HikariCP sizing, dead JVM flags), and in-IDE readiness reports.
+
 **Static readiness scanner for the whole JDK 8/11/17 → 21/25 + Spring Boot 3 → 4 migration funnel.** Point it at a
 repository and get every place the jump breaks: starter renames, Jackson 3 package and API moves, the `@MockBean`
 removal, Spring Security 7's gone DSL, Hibernate 7 API removals, moved configuration keys, the Java 25 virtual-thread
@@ -421,3 +429,29 @@ personal emails.
 MIT — see [LICENSE](LICENSE). The OpenRewrite recipe files under `sb4-recipes/recipes/` carry an
 `Apache-2.0` SPDX header so they can be dropped into Apache-licensed builds. Spring, Jackson, Hibernate and
 OpenRewrite are trademarks of their respective owners; this project is not affiliated with them.
+
+---
+
+<details>
+<summary><strong>中文说明 · 离线升级体检清单与深度诊断入口</strong></summary>
+
+### 适用场景
+
+如果你的 Java / Spring Boot 团队正在评估 **JDK 8/11/17 → 21/25** 或 **Spring Boot 3 → 4 + Virtual Threads（虚拟线程）** 升级，可以直接在离线内网运行本工具做一次全量体检，零源码上传、零外部依赖：
+
+1. **IDE 实时拦截 + 一键修复**：在 IntelliJ IDEA 安装官方插件 [SB4 &amp; Loom Guard (JetBrains Marketplace)](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard)，写代码时直接高亮 `@MockBean`、Jackson 3、死 JVM 参数、虚拟线程 HikariCP 连接池与 `@Transactional` 阻塞外调风险，并用 `Alt+Enter` 一键修复。
+2. **CLI 离线体检（CI / 内网仓）**：打包后执行 `java -jar sb4-cli/target/sb4-cli-0.3.1-shaded.jar scan <项目路径> --out sb4-report --format json,md,html,sarif`，直接输出 `executive-summary.md`（P0/P1/P2 阻断清单、人天估算与分波次改造路线）与离线可打开的 `report.html`。
+3. **浏览器零上传预检**：直接双击打开本仓库 `docs/index.html`，粘贴 `pom.xml`、`build.gradle.kts`、`application.yml`、`Dockerfile` 或 Java 文件即可本地秒级预览命中规则与虚拟线程连接池测算。
+
+### 升级前核心自检清单
+
+- **Wave 1（JDK 21/25 基线与启动脚本）**：清理 `Dockerfile` / 启动脚本里已被移除的 CMS、PermGen、cgroup JVM 参数（`JDK-002` / `JDK-013`），迁移 `META-INF/spring.factories` 自动装配（`JDK-001`），升级不兼容 JDK 21+ 的字节码库如低版本 Lombok / fastjson 1.x / cglib（`JDK-009`）。
+- **Wave 2（Spring Boot 4 & Jackson 3）**：替换已移除的 Starter（如 Undertow）与 `@MockBean`/`@SpyBean`，完成 `com.fasterxml.jackson.*` → `tools.jackson.*` 迁移并核查 Jackson 3 默认属性排序变更（`SB4-008` ~ `SB4-016`）。
+- **Wave 3（Spring Security 7 与持久层）**：收敛已移除的旧链式安全 DSL 到 Lambda DSL，排查 Hibernate 7 移除 API 与 `spring.jpa.open-in-view` 配置（`SB4-017` ~ `SB4-026`、`SB4-037`）。
+- **Wave 4（Project Loom 虚拟线程与连接池稳定性）**：开启 `spring.threads.virtual.enabled=true` 前，核查 HikariCP 连接池上限（`SB4-028`）、`@Transactional` 事务内直连同步 HTTP/RPC（`SB4-036`）以及 `synchronized` 包裹阻塞 I/O（`SB4-029`）。
+
+### 疑难规则与深度排查入口
+
+如在复杂多模块单体或历史遗留服务扫描中遇到自定义 Starter、私有二方库兼容或专项迁移评估需求，欢迎提交脱敏后的 `executive-summary.md` 摘要至本仓库 [GitHub Issues](https://github.com/ViperThanks/sb4-upgrade-scanner/issues) 交流排查思路。
+
+</details>
