@@ -1,13 +1,10 @@
-name: 'SB4 Upgrade Scanner'
+name: 'Spring Boot 4 & JDK 25 Upgrade Scanner'
 description: >-
-  Static readiness scan for the JDK 8/11/17 → 21/25 and Spring Boot 3 → 4 migration funnel.
-  Scans Maven (pom.xml) and Gradle (build.gradle, build.gradle.kts, libs.versions.toml) projects, writes
-  findings.json, executive-summary.md, findings.md, report.html and a SARIF 2.1.0 file that is uploaded to
-  GitHub Code Scanning. Deterministic, local, zero network at scan time.
+  Spring Boot 4, JDK 25, Jackson 3 & Virtual Threads readiness scan with SARIF & PR summary. Complements OpenRewrite.
 author: 'ViperThanks'
 branding:
-  icon: 'search'
-  color: 'orange'
+  icon: 'shield'
+  color: 'green'
 
 inputs:
   path:
@@ -23,13 +20,23 @@ inputs:
   fail-on:
     description: >-
       Fail the job (exit 1) when findings at this severity or above exist: P0, P1 or P2. Leave empty to never
-      fail; the SARIF upload still happens.
+      fail; SARIF upload and optional PR comment still run first.
     required: false
     default: 'P0'
   upload-sarif:
     description: 'Upload sb4-findings.sarif to GitHub Code Scanning (the job needs `security-events: write`).'
     required: false
     default: 'true'
+  comment-on-pr:
+    description: >-
+      Post or idempotently update a concise diagnostic summary comment on pull_request events
+      (the job needs `pull-requests: write`).
+    required: false
+    default: 'false'
+  github-token:
+    description: 'Optional GitHub token used when comment-on-pr is true; defaults to the workflow github.token.'
+    required: false
+    default: ''
   java-version:
     description: 'JDK used to run the scanner: 21 or newer.'
     required: false
@@ -40,23 +47,35 @@ inputs:
     default: '0.3.1'
 
 outputs:
-  findings-count:
-    description: 'Total number of findings.'
-    value: ${{ steps.scan.outputs.findings-count }}
   p0-count:
-    description: 'P0 findings (compile failure or context cannot start).'
+    description: 'P0 blocker count (compile failure or context cannot start).'
     value: ${{ steps.scan.outputs.p0-count }}
   p1-count:
-    description: 'P1 findings (runtime behaviour changes).'
+    description: 'P1 high-impact count (runtime behavior changes).'
     value: ${{ steps.scan.outputs.p1-count }}
   p2-count:
-    description: 'P2 findings (maintenance risk).'
+    description: 'P2 advisory count (maintenance risk or deprecated API).'
     value: ${{ steps.scan.outputs.p2-count }}
+  total-findings:
+    description: 'Total number of findings.'
+    value: ${{ steps.scan.outputs.total-findings }}
+  findings-count:
+    description: 'Total number of findings (alias of total-findings for backward compatibility).'
+    value: ${{ steps.scan.outputs.findings-count }}
+  sarif-file:
+    description: 'Absolute path of the SARIF 2.1.0 file (sb4-findings.sarif).'
+    value: ${{ steps.scan.outputs.sarif-file }}
   sarif-path:
-    description: 'Absolute path of the SARIF 2.1.0 file (also suitable for actions/upload-artifact).'
+    description: 'Absolute path of the SARIF 2.1.0 file (alias of sarif-file for backward compatibility).'
     value: ${{ steps.scan.outputs.sarif-path }}
+  report-json:
+    description: 'Absolute path of the JSON findings report (findings.json).'
+    value: ${{ steps.scan.outputs.report-json }}
+  summary-markdown:
+    description: 'Absolute path of the Markdown executive summary (executive-summary.md).'
+    value: ${{ steps.scan.outputs.summary-markdown }}
   report-dir:
-    description: 'Directory with findings.json, executive-summary.md, findings.md and report.html.'
+    description: 'Directory with findings.json, executive-summary.md, findings.md, report.html and sb4-findings.sarif.'
     value: ${{ steps.scan.outputs.report-dir }}
 
 runs:
@@ -117,17 +136,21 @@ runs:
           echo "::error::sb4-upgrade-scanner produced no findings.json (exit code $status)"
           exit 1
         fi
-        count() { grep -o "\"$1\": *[0-9]*" "$out/findings.json" | head -1 | grep -o '[0-9]*$'; }
+        count() { grep -o "\"$1\": *[0-9]*" "$out/findings.json" | head -1 | grep -o '[0-9]*$' || echo 0; }
         p0=$(count P0)
         p1=$(count P1)
         p2=$(count P2)
         total=$(count total)
         {
-          echo "findings-count=$total"
           echo "p0-count=$p0"
           echo "p1-count=$p1"
           echo "p2-count=$p2"
+          echo "total-findings=$total"
+          echo "findings-count=$total"
+          echo "sarif-file=$out/sb4-findings.sarif"
           echo "sarif-path=$out/sb4-findings.sarif"
+          echo "report-json=$out/findings.json"
+          echo "summary-markdown=$out/executive-summary.md"
           echo "report-dir=$out"
           echo "scan-status=$status"
         } >> "$GITHUB_OUTPUT"
@@ -142,8 +165,31 @@ runs:
       if: ${{ inputs.upload-sarif == 'true' }}
       uses: github/codeql-action/upload-sarif@v3
       with:
-        sarif_file: ${{ steps.scan.outputs.sarif-path }}
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
         category: sb4-upgrade-scanner
+
+    - name: Post or update PR readiness comment
+      if: ${{ inputs.comment-on-pr == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') }}
+      shell: bash
+      env:
+        SB4_REPORT_JSON: ${{ steps.scan.outputs.report-json }}
+        SB4_SARIF_FILE: ${{ steps.scan.outputs.sarif-file }}
+        SB4_TARGET: ${{ inputs.path }}
+        SB4_PROFILE: ${{ inputs.profile }}
+        SB4_REPORT_DIR: ${{ steps.scan.outputs.report-dir }}
+        GITHUB_TOKEN: ${{ inputs.github-token != '' && inputs.github-token || github.token }}
+      run: |
+        set -euo pipefail
+        input_file="$SB4_REPORT_JSON"
+        if [ ! -f "$input_file" ]; then
+          input_file="$SB4_SARIF_FILE"
+        fi
+        node "$GITHUB_ACTION_PATH/scripts/render-pr-comment.mjs" \
+          --input "$input_file" \
+          --target "$SB4_TARGET" \
+          --profile "$SB4_PROFILE" \
+          --output "$SB4_REPORT_DIR/pr-comment.md" \
+          --post
 
     - name: Apply the fail-on threshold
       shell: bash

@@ -1,12 +1,10 @@
 # sb4-upgrade-scanner
 
 [![JetBrains Marketplace — SB4 & Loom Guard](https://img.shields.io/badge/JetBrains%20Marketplace-SB4%20%26%20Loom%20Guard-000000?logo=intellijidea&logoColor=white)](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard)
+[![Browser Pre-Checker — Zero Upload](https://img.shields.io/badge/Browser%20Pre--Checker-Zero%20Upload-0f766e)](https://viperthanks.github.io/sb4-upgrade-scanner/) [![GitHub Action](https://img.shields.io/badge/GitHub%20Action-SARIF%20%2B%20PR%20Comment-2ea44f?logo=githubactions&logoColor=white)](https://github.com/ViperThanks/sb4-upgrade-scanner#github-action-sarif--pr-comment)
 [![Rules](https://img.shields.io/badge/Rules-57%20Deterministic-3574f0)](#rule-catalog-57-rules)
 [![Zero Upload](https://img.shields.io/badge/Analysis-100%25%20Local%20%C2%B7%20Zero%20Upload-57c27d)](#privacy)
 [![License: MIT](https://img.shields.io/badge/License-MIT-4b5563)](LICENSE)
-
-> **Want real-time IDE highlights & one-click quick-fixes while you code?**
-> Install the official IntelliJ IDEA plugin **[SB4 &amp; Loom Guard on JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard)** — powered by the exact same 100% local `sb4-core` engine for live editor inspections, `Alt+Enter` one-click fixes (`@MockitoBean`, Jackson 3 imports, HikariCP sizing, dead JVM flags), and in-IDE readiness reports.
 
 **Static readiness scanner for the whole JDK 8/11/17 → 21/25 + Spring Boot 3 → 4 migration funnel.** Point it at a
 repository and get every place the jump breaks: starter renames, Jackson 3 package and API moves, the `@MockBean`
@@ -16,6 +14,32 @@ I/O) — **and** the JDK runtime traps that compile green and blow up on the fir
 Dockerfile and launch scripts, `spring.factories` auto-configurations that Boot 3 silently drops, removed Java EE and
 `sun.misc` APIs, `Unsafe`, CLDR and UTF-8 default shifts, legacy bytecode libraries and toolchain pins.
 Deterministic, local, zero upload — nothing leaves your machine.
+
+### 10-line GitHub Action (PR summary comment + SARIF)
+
+```yaml
+# .github/workflows/sb4-readiness.yml
+name: Spring Boot 4 & JDK 25 Readiness
+on: [pull_request]
+permissions: { contents: read, security-events: write, pull-requests: write }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ViperThanks/sb4-upgrade-scanner@main # pin to a release tag (e.g. @v0.4.0) or commit SHA
+        with: { comment-on-pr: true, upload-sarif: true, fail-on: P0 }
+```
+
+### CI Scanner + IntelliJ Plugin + Browser Pre-Checker
+
+All three surfaces share the same 100% local, zero-upload `sb4-core` static rules (free static rules):
+
+| Surface | Where it runs | Best for | Entry point |
+|---|---|---|---|
+| **GitHub Action / CLI** | CI / PR gate & offline audits | Blocking P0 regressions on PRs, posting idempotent PR readiness summaries, uploading SARIF to GitHub Code Scanning, multi-repo readiness inventories | [GitHub Action setup](#github-action-sarif--pr-comment) |
+| **SB4 & Loom Guard** | IntelliJ IDEA (live editor) | Real-time editor highlights while coding, `Alt+Enter` one-click quick-fixes (`@MockitoBean`, Jackson 3 imports, HikariCP sizing, dead JVM flags), in-IDE readiness reports | [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard) |
+| **Browser Pre-Checker** | Local browser (zero upload) | Instant file-paste triage (`pom.xml`, `build.gradle.kts`, `application.yml`, `Dockerfile`, Java) + virtual-thread HikariCP pool calculator without installing anything | [Open Pre-Checker](https://viperthanks.github.io/sb4-upgrade-scanner/) · [Source](https://github.com/ViperThanks/sb4-upgrade-scanner/blob/main/docs/index.html) |
 
 It catches what a recipe-driven migration misses: **runtime defaults, Security 7 chain structure, virtual-thread
 behaviour, dependency landmines, JVM launch flags** — and pairs every finding with a remediation, an effort estimate
@@ -30,10 +54,10 @@ and the OpenRewrite recipe (if any) that automates the mechanical part.
 - `--profile all|sb4|jdk8-to-25`: the full funnel, or a focused JDK-upgrade readiness pass
 - Outputs `findings.json` (sorted, stable schema), `executive-summary.md` (P0 blockers, person-days, waves), a
   self-contained `report.html` (no CDN, opens offline) and `--format sarif` for **GitHub Code Scanning**
-- Drop-in GitHub Action: `uses: ViperThanks/sb4-upgrade-scanner@v0.3.1`
-- Browser pre-checker on GitHub Pages (`docs/index.html`): paste a `pom.xml`, `build.gradle.kts`, `application.yml`,
+- Drop-in GitHub Action with SARIF upload, CI gate outputs, and optional idempotent PR comments: `ViperThanks/sb4-upgrade-scanner`
+- Live zero-upload [Browser Pre-Checker](https://viperthanks.github.io/sb4-upgrade-scanner/) ([`docs/index.html`](https://github.com/ViperThanks/sb4-upgrade-scanner/blob/main/docs/index.html)): paste a `pom.xml`, `build.gradle.kts`, `application.yml`,
   `Dockerfile` or Java file and see the findings instantly — 100% client-side, no network
-- Zero runtime dependencies in `sb4-core` — designed to be embedded verbatim in a JetBrains IntelliJ Platform plugin
+- Zero runtime dependencies in `sb4-core` — embedded directly in the [SB4 & Loom Guard](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard) IntelliJ Platform plugin
 - Ships 9 Apache-2.0 OpenRewrite YAML recipes for the mechanical fixes
 - Runs on JDK 21–25 (compiled with `--release 21`)
 
@@ -69,45 +93,93 @@ sb4scan 0.3.1: 94 findings (P0=37 P1=47 P2=10) in samples/boot32-vulnerable [pro
     ...
 ```
 
-### GitHub Action (SARIF → Code Scanning)
+### GitHub Action (SARIF + PR Comment)
 
-Any Java repository — Maven or Gradle — can run the scanner as a drop-in composite action:
+Any Java repository — Maven or Gradle — can run the scanner as a drop-in composite action with Code Scanning SARIF upload, optional idempotent PR comments (`comment-on-pr: true`), and structured gate outputs:
 
 ```yaml
 # .github/workflows/sb4.yml
-name: sb4-upgrade-scanner
+name: Spring Boot 4 & JDK 25 Readiness
 on: [push, pull_request]
 permissions:
   contents: read
-  security-events: write   # needed for the SARIF upload
+  security-events: write   # needed when upload-sarif: true
+  pull-requests: write     # needed when comment-on-pr: true
 jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ViperThanks/sb4-upgrade-scanner@v0.3.1
+      - uses: ViperThanks/sb4-upgrade-scanner@main # pin to a release tag (e.g. @v0.4.0) or commit SHA
         id: sb4
         with:
           path: .                 # project directory (Maven or Gradle layout)
           profile: all            # all | sb4 | jdk8-to-25
-          fail-on: P0             # P0 | P1 | P2 | empty (never fails); the SARIF upload happens first
+          fail-on: P0             # P0 | P1 | P2 | empty (never fails); SARIF & PR comment run first
           upload-sarif: true      # push sb4-findings.sarif to GitHub Code Scanning
+          comment-on-pr: true     # post or idempotently update one readiness summary comment on PRs
           java-version: '21'      # JDK that runs the scanner
-      - run: echo "${{ steps.sb4.outputs.findings-count }} findings"
-        # outputs: findings-count, p0-count, p1-count, p2-count, sarif-path, report-dir
+      - run: |
+          echo "total=${{ steps.sb4.outputs.total-findings }} p0=${{ steps.sb4.outputs.p0-count }} p1=${{ steps.sb4.outputs.p1-count }}"
+          echo "sarif=${{ steps.sb4.outputs.sarif-file }} json=${{ steps.sb4.outputs.report-json }} md=${{ steps.sb4.outputs.summary-markdown }}"
 ```
 
 The action downloads the shaded CLI jar of the release (building it from the checkout when the asset is not
-published yet), scans `path`, writes the executive summary to the job summary, uploads the SARIF and only then
-applies the `fail-on` threshold. Pin to a tag (`@v0.3.1`) or to a commit SHA.
+published yet), scans `path`, writes the executive summary to the job summary, uploads the SARIF, posts or updates a
+single marker-tagged PR comment (when `comment-on-pr: true` on `pull_request` events), and only then applies the
+`fail-on` threshold.
+
+**Action outputs** (for downstream quality gates and artifact uploads):
+
+| Output | Description |
+|---|---|
+| `p0-count` | P0 blocker count (compile failure or context cannot start) |
+| `p1-count` | P1 high-impact count (runtime behavior changes) |
+| `p2-count` | P2 advisory count (maintenance risk or deprecated API) |
+| `total-findings` | Total findings count (also exposed as `findings-count`) |
+| `sarif-file` | Absolute path of `sb4-findings.sarif` (also exposed as `sarif-path`) |
+| `report-json` | Absolute path of `findings.json` |
+| `summary-markdown` | Absolute path of `executive-summary.md` |
+| `report-dir` | Directory containing all generated reports |
+
+**Example PR comment** (`comment-on-pr: true` updates the same comment on subsequent pushes instead of spamming):
+
+> ### Spring Boot 4 & JDK 25 Readiness — 37 P0 Blockers
+>
+> Target: `samples/boot32-vulnerable` · Profile: `all` · Scanner: `0.3.1` · Est. effort: 15 person-days
+>
+> | Severity | Count | Impact |
+> | --- | ---: | --- |
+> | **P0 Blocker** | 37 | Compile failure or context cannot start |
+> | **P1 High** | 47 | Compiles, but runtime behavior changes |
+> | **P2 Advisory** | 10 | Maintenance risk or deprecated API |
+> | **Total** | **94** | Across 15 files |
+>
+> #### Top Rules (Top 8 of 35)
+>
+> | Severity | Rule ID | Rule | Hits | Files | Automation |
+> | --- | --- | --- | ---: | ---: | --- |
+> | **P0** | `SB4-008` | jackson2-imports | 7 | 3 | `sb4-jackson-3` |
+> | **P0** | `SB4-019` | security-and-chaining | 6 | 2 | `sb4-security-7` |
+> | **P0** | `SB4-015` | mock-bean-removed | 5 | 2 | `sb4-mockito-bean` |
+> | **P0** | `SB4-021` | security-noarg-configurer-chaining | 4 | 2 | `sb4-security-7` |
+> | **P0** | `SB4-018` | security-ant-matchers | 3 | 2 | `sb4-security-7` |
+> | **P0** | `SB4-016` | spy-bean-removed | 2 | 1 | `sb4-mockito-bean` |
+> | **P0** | `SB4-017` | security-authorize-requests | 2 | 2 | `sb4-security-7` |
+> | **P0** | `SB4-020` | security-configurer-adapter | 2 | 1 | `sb4-security-7` |
+>
+> _+27 additional rules triggered (35 total). Open the workflow Job Summary or GitHub Code Scanning (SARIF) for the full report._
+>
+> ---
+> Local tools (free static rules, zero upload): [Browser Pre-Checker](#browser-pre-checker-github-pages) · [SB4 & Loom Guard for IntelliJ IDEA](https://plugins.jetbrains.com/plugin/37534-sb4--loom-guard)
 
 ### Browser pre-checker (GitHub Pages)
 
-`docs/index.html` is a single-file, zero-upload pre-checker: paste a `pom.xml`, `build.gradle.kts`/`build.gradle`,
+Try the live, single-file, zero-upload [Browser Pre-Checker](https://viperthanks.github.io/sb4-upgrade-scanner/) ([`docs/index.html`](https://github.com/ViperThanks/sb4-upgrade-scanner/blob/main/docs/index.html)): paste a `pom.xml`, `build.gradle.kts`/`build.gradle`,
 `libs.versions.toml`, `application.yml`, `Dockerfile` or a Java class — or load one of the bundled vulnerable samples —
 and see the matched SB4/JDK rules with P0/P1/P2, the remediation, a HikariCP pool-sizing calculator for virtual
-threads and copy-ready CLI / GitHub Action commands. No CDN, no fonts, no `fetch()`: the page is the whole program.
-Publish it with GitHub Pages (deploy from the `main` branch, `/docs` folder) — until then it opens from disk.
+threads and copy-ready CLI / GitHub Action commands. No CDN, no fonts, no `fetch()`: the page is the whole program and
+also opens directly from disk offline.
 
 ### Commands
 
@@ -420,9 +492,9 @@ minor releases and JDK updates — run `sb4scan facts` and cross-check the offic
 
 Reports (JSON, Markdown, HTML and SARIF) reference files by path relative to the scan root and never contain absolute
 paths, host names or environment details; the scanner performs no network access and reads only the directory you point
-it at. The GitHub Action talks to GitHub alone (the release download and the SARIF upload you opt into); the browser
-pre-checker has no network access at all. CI greps every tracked file for local paths, IP addresses, credentials and
-personal emails.
+it at. The GitHub Action talks to GitHub alone (the release download, the SARIF upload you opt into, and the optional
+PR comment when `comment-on-pr: true`); the browser pre-checker has no network access at all. CI greps every tracked
+file for local paths, IP addresses, credentials and personal emails.
 
 ## License
 

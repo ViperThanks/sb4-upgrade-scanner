@@ -67,6 +67,8 @@ jobs:
           ! grep -nE 'https?://(cdn|unpkg|jsdelivr|fonts\.googleapis|ajax)' docs/index.html
           ! grep -nE '<(script|link)[^>]+(src|href)="https?://' docs/index.html
           grep -q 'fetch(' docs/index.html && exit 1 || true
+      - name: GitHub Action PR comment renderer and Marketplace metadata tests
+        run: node --test scripts/render-pr-comment.test.mjs
       - name: Privacy audit (no local paths, IPs or credentials in tracked files)
         run: |
           ! grep -rnE "/(Users|home)/" --exclude-dir=.git --exclude-dir=target --exclude-dir=.github .

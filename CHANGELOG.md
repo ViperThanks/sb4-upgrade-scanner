@@ -6,6 +6,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **GitHub Actions Marketplace readiness & idempotent PR comments (`action.yml`, `scripts/render-pr-comment.mjs`).**
+  Added optional `comment-on-pr` (default `false`) and `github-token` inputs to post or idempotently update a single
+  marker-tagged diagnostic summary comment on pull requests (P0/P1/P2 counts, Top 8 triggered rules, and restrained
+  links to the zero-upload browser pre-checker and IntelliJ plugin). Expanded outputs with `total-findings`,
+  `sarif-file`, `report-json` and `summary-markdown` (keeping `findings-count` and `sarif-path` for compatibility), and
+  aligned Action metadata (`name`, `<= 125`-char `description`, `shield`/`green` branding) with GitHub Marketplace
+  requirements.
+
 ## [0.3.1] - 2026-12-21
 
 ### Fixed
